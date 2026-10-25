@@ -1,0 +1,49 @@
+# The Classic's option pages and the whole display, recorded with -k
+# 'AdvancedOptions: 1': the first new game's introduction skipped and
+# Zoe's first words passed, F4 opens the option menu on the Classic's
+# first page, Return to the game, the volumes, the keys and Advanced
+# options, the last, which Up reaches. Its Fullscreen display, the last
+# entry without the voices, puts the screen on the whole display, back
+# in the window and on the whole display again, the key written to
+# lba2.cfg each time, then Escape leaves both pages back to Twinsen in
+# his house.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key F4
+sleep 3
+shot options
+key Up
+sleep 1
+shot advancedsel
+key Return
+sleep 2
+shot advanced
+key Up
+sleep 1
+shot fullscreensel
+key Return
+sleep 3
+shot fullon
+key Return
+sleep 3
+shot fulloff
+key Return
+sleep 3
+shot fullon2
+key Escape
+sleep 2
+shot options2
+key Escape
+sleep 5
+shot end

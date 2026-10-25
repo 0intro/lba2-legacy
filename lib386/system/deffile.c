@@ -5,6 +5,9 @@
 #include	<system/loadsave.h>
 #include	<system/itoa.h>
 #include	<system/deffile.h>
+#ifndef	__WATCOMC__
+#include	<system/a_malloc.h>
+#endif//__WATCOMC__
 
 #include	<stdlib.h>
 #include	<string.h>
@@ -20,6 +23,12 @@ static	char	*PtrEndIdent			;
 
 static	S32	BufferSize			;
 static	char	FileName[_MAX_PATH]		;
+
+#ifndef	__WATCOMC__
+// FEATURE: the block DefFileBufferInit takes for a NULL buffer, and its size, for the keys the option pages write with AdvancedOptions. Taken from the Classic 3.2.4.
+static	char	*OwnBuffer	= NULL		;
+static	S32	OwnBufferSize	= 0		;
+#endif//__WATCOMC__
 
 //══════════════════════════════════════════════════════════════════════════
 static inline S32 ReadBufferString(char *identificateur)
@@ -94,10 +103,59 @@ static inline S32 ReadBufferString(char *identificateur)
 S32	DefFileBufferInit(char *file, void *buffer, S32 maxsize)
 {
 	S32	buffersize	;
+#ifndef	__WATCOMC__
+	S32	own		;
+#endif//__WATCOMC__
 
 	buffersize	= FileSize(file);
 
+#ifndef	__WATCOMC__
+	own = !buffer OR buffer==OrgPtrDef	;
+#endif//__WATCOMC__
+
 	OrgPtrDef = NULL	;
+
+#ifndef	__WATCOMC__
+	/*
+	 * FEATURE: a NULL buffer, or the buffer in use, which a write
+	 * passes as it reads the file again, is a block of the deffile's
+	 * own, the file's size and half again (1 KB where the file is
+	 * missing), taken anew where the file outgrows it, and another buffer
+	 * lets the block go, as TLBA2C.exe's DefFileBufferInit (0x488eb0)
+	 * takes it, so that the option pages of AdvancedOptions write
+	 * lba2.cfg while ScreenAux holds the screen under them, a key at a
+	 * time. Taken from the Classic 3.2.4.
+	 */
+	if(own)
+	{
+		S32	need	;
+
+		need = buffersize ? buffersize : 0x400	;
+
+		if(!OwnBuffer OR OwnBufferSize-3 <= need)
+		{
+			if(OwnBuffer)	Free(OwnBuffer)	;
+
+			OwnBufferSize	= need + need/2			;
+			OwnBuffer	= (char*)HostMalloc(OwnBufferSize)	;
+
+			if(!OwnBuffer)
+			{
+				LogPuts("Error: can't allocate memory for DefFile in DefFileBufferInit()");
+				return FALSE	;
+			}
+		}
+
+		buffer	= OwnBuffer	;
+		maxsize	= OwnBufferSize	;
+	}
+	else if(OwnBuffer)
+	{
+		Free(OwnBuffer)		;
+		OwnBuffer	= NULL	;
+		OwnBufferSize	= 0	;
+	}
+#endif//__WATCOMC__
 
 	if(!buffer)
 	{

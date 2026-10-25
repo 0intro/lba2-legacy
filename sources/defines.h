@@ -571,6 +571,9 @@ typedef	struct
 #include	"critical.h"
 #include	"hercule.h"
 #endif
+#ifndef	__WATCOMC__
+#include	"porttext.h"
+#endif
 
 #endif	// EDITLBA2
 

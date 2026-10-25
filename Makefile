@@ -591,15 +591,19 @@ C99MODS_windows=$(call c99mods,$(MODS_windows))
 XLATMODS=$(foreach m,$(MODS_dos),$(if $(wildcard $(m).asm),$(if $(wildcard $(m).c),$(m))))
 
 # PRAGMAMODS hold the code of the pragmas Watcom put in place of each
-# call, as C. DOSHW are LBA2.DOS's modules that drive DOS's hardware or
-# wait as DOS waited, which sys/ stands for on SDL3, and PORTMODS the
-# modules the port builds: LBA2.DOS's others, the assembly's in their C,
-# and the pragmas' code.
+# call, as C, and PORTSRC the game's new C the port alone builds, the
+# texts its features take from the Classic. DOSHW are LBA2.DOS's modules
+# that drive DOS's hardware or wait as DOS waited, which sys/ stands for
+# on SDL3, and PORTMODS the modules the port builds: LBA2.DOS's others,
+# the assembly's in their C, and the pragmas' code.
 PRAGMAMODS=\
 	lib386/3d/pragma\
 	lib386/pol_work/pragma\
 	lib386/system/pragma\
 	sources/3dext/pragma\
+
+PORTSRC=\
+	sources/porttext\
 
 DOSHW=\
 	lib386/svga/inimouse\
@@ -700,7 +704,7 @@ lint:
 	python3 -I tools/encoding.py check
 	python3 -I tools/lint.py\
 		-c $(wildcard sys/*.c sys/*.h test/*.c tools/oracle/*.c tools/oracle/*.h)\
-			$(XLATMODS:=.c) $(PRAGMAMODS:=.c)\
+			$(XLATMODS:=.c) $(PRAGMAMODS:=.c) $(PORTSRC:=.c)\
 		-p $$(git ls-files -co --exclude-standard '*.py')\
 		-b $$(git ls-files -co --exclude-standard '*.c' '*.h')\
 		-- $$(git ls-files -co --exclude-standard ':!*/placed')

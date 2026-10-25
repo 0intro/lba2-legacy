@@ -21,6 +21,9 @@ void	endwrites(void);
 /* mem.c */
 void	meminit(void);
 
+/* video.c */
+int32_t	SetFullScreen(int32_t);
+
 /* sys.c */
 int32_t	gamekey(char*);
 char*	gamekeyname(int);
@@ -34,6 +37,7 @@ void	portexit(int);
 uint64_t	sdlnanos(void);
 void	sdlsleep(uint64_t);
 void	sdlshow(void);
+void	sdlfullscreen(int);
 void	sdlpoll(void);
 void	sdlwave(const uint32_t*, int, int);
 void	sdlcd(const void*, int);

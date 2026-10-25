@@ -11,6 +11,9 @@
 
 #ifdef	__WATCOMC__
 #include	<mem.h>
+#else //__WATCOMC__
+#include	<system/deffile.h>
+#include	<system/initimer.h>
 #endif//__WATCOMC__
 #include	<ctype.h>
 
@@ -630,5 +633,42 @@ S32	InitGraphSvga(U32 resx, U32 resy, U32 depth)
 
 //--------------------------------------------------------------------------
 #endif//_WIN32
+
+#ifndef	__WATCOMC__
+//--------------------------------------------------------------------------
+/*
+ * FEATURE: the screen on the whole display where lba2.cfg's FullScreen
+ * is 1, the default (sys.c's readplatform), and in the window with 0,
+ * switched by the option menu's Fullscreen display and written to
+ * lba2.cfg at once. Taken from the Classic 3.2.4.
+ */
+S32	FullScreen = FALSE	;
+
+//--------------------------------------------------------------------------
+/*
+ * ToggleFullScreen is TLBA2C.exe 0x49e010: the screen switched, the
+ * timer held, and FullScreen written. lba2.cfg is read first into
+ * the deffile's own block, where the Classic's deffile holds it from the
+ * game's start: the 1997 game read it into ScreenAux, which holds the
+ * screen under the menu.
+ *
+ * FIXED: the Classic turns the flag over by an XOR with 1, which keeps a
+ * value written by hand, other than 0 and 1, on the whole display. The
+ * flag is turned over as a truth value.
+ */
+void	ToggleFullScreen(void)
+{
+	SaveTimer()	;
+
+	FullScreen = SetFullScreen(!FullScreen)	;
+
+	if(DefFileBufferInit(PathConfigFile, NULL, 0))
+	{
+		DefFileBufferWriteValue("FullScreen", FullScreen)	;
+	}
+
+	RestoreTimer()	;
+}
+#endif//__WATCOMC__
 
 //--------------------------------------------------------------------------

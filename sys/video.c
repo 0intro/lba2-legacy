@@ -255,6 +255,19 @@ DetectInitVESAMode(U32 ResX, U32 ResY, U32 Depth, U32 Memory)
 	return InitVESAMode((U32)DetectVESAMode(ResX, ResY, Depth, Memory));
 }
 
+/*
+ * FEATURE: SetFullScreen is TLBA2C.exe 0x49fab0: the window on the whole
+ * display or in a window (sdlfullscreen), as FullScreen says, the
+ * screen shown again whole, the flag given back as it came. Taken from
+ * the Classic 3.2.4.
+ */
+int32_t
+SetFullScreen(int32_t flag)
+{
+	sdlfullscreen(flag != 0);
+	return flag;
+}
+
 /* GetLastVESAMode and ResetLastVESAMode kept and put back DOS's text mode: the window stays. */
 void
 GetLastVESAMode(void)

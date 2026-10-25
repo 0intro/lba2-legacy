@@ -2030,7 +2030,16 @@ void    ReadConfigFile( void )
         if( DetailLevel<0 )                     DetailLevel = 0 ;
         if( DetailLevel>MAX_DETAIL_LEVEL )      DetailLevel = MAX_DETAIL_LEVEL ;
 
+#ifdef	__WATCOMC__
         VideoFullScreen  = DefFileBufferReadValueDefault( "FullScreen", TRUE ) ;
+#else
+        /*
+         * FEATURE: the videos' size in VideoFullScreen, the Classic's name
+         * for 1997's FullScreen, which names the whole display there.
+         * Taken from the Classic 3.2.4.
+         */
+        VideoFullScreen  = gamekey( "VideoFullScreen" ) ;
+#endif
 
         if( VideoFullScreen<0 OR VideoFullScreen>1 )    VideoFullScreen = TRUE ;
 
@@ -2041,6 +2050,23 @@ void    ReadConfigFile( void )
 
         // version distributeur
         DistribVersion = DefFileBufferReadValueDefault( "Version", UNKNOWN_VERSION ) ;
+
+#ifndef	__WATCOMC__
+        /*
+         * FEATURE: the option menu in the Classic's pages where
+         * AdvancedOptions is 1, the default, which the Classic shows
+         * always, and 1997's option menu with 0. Taken from the Classic
+         * 3.2.4.
+         */
+        AdvancedOptions = gamekey( "AdvancedOptions" ) ;
+
+        /*
+         * FEATURE: the port's own keys, the window's and the system
+         * keys', read here before the window shows (sys/sys.c). The
+         * port's own.
+         */
+        readplatform() ;
+#endif
 
 #ifdef	FIXES
         FlagConfigRead = TRUE ;
@@ -2059,9 +2085,31 @@ void    WriteConfigFile( void )
 
         DefFileBufferWriteValue( "Shadow", Shadow ) ;
         DefFileBufferWriteValue( "AllCameras", AllCameras ) ;
+#ifndef	__WATCOMC__
+        /*
+         * FEATURE: with AdvancedOptions, the camera's centring, which its
+         * page switches, as the Classic writes it. Taken from the Classic
+         * 3.2.4.
+         */
+        if( AdvancedOptions )   DefFileBufferWriteValue( "AutoCameraCenter", AutoCameraCenter ) ;
+#endif
         DefFileBufferWriteValue( "ReverseStereo", ReverseStereo ) ;
         DefFileBufferWriteValue( "DetailLevel", DetailLevel ) ;
+#ifdef	__WATCOMC__
         DefFileBufferWriteValue( "FullScreen", VideoFullScreen ) ;
+#else
+        /*
+         * FEATURE: the videos' size in VideoFullScreen, as the Classic
+         * writes it. Taken from the Classic 3.2.4.
+         */
+        DefFileBufferWriteValue( "VideoFullScreen", VideoFullScreen ) ;
+
+        /*
+         * FEATURE: with AdvancedOptions, the whole display, which its page
+         * switches, as the Classic writes it. Taken from the Classic 3.2.4.
+         */
+        if( AdvancedOptions )   DefFileBufferWriteValue( "FullScreen", FullScreen ) ;
+#endif
 
         if( FlagDisplayText )   DefFileBufferWriteString( "FlagDisplayText", "ON" ) ;
         else                    DefFileBufferWriteString( "FlagDisplayText", "OFF" ) ;

@@ -41,6 +41,16 @@ extern	S32	InitGraphSvga(U32 resx, U32 resy, U32 depth)	;
 //--------------------------------------------------------------------------
 extern	void	ClearGraphSvga(void)				;
 
+#ifndef	__WATCOMC__
+//--------------------------------------------------------------------------
+// FEATURE: the screen on the whole display or in a window, with FullScreen. Taken from the Classic 3.2.4.
+extern	S32	FullScreen					;
+
+extern	S32	SetFullScreen(S32 flag)				;
+
+extern	void	ToggleFullScreen(void)				;
+#endif//__WATCOMC__
+
 //--------------------------------------------------------------------------
 #ifdef	__cplusplus
 }
