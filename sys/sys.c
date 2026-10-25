@@ -78,6 +78,15 @@ void
 readplatform(void)
 {
 	/*
+	 * FEATURE: Alt+F4 refused where DisableAltF4 is 1, F4 pressed
+	 * while Alt is down kept from the game and SDL's close on it off,
+	 * and the Windows keys refused on the whole display where
+	 * DisableWindowsKeys is 1, both 1 by default. Taken from LBA1
+	 * Legacy, as LbaWin 0.8.1 made them.
+	 */
+	DisableAltF4 = DefFileBufferReadValueDefault("DisableAltF4", 1);
+	DisableWindowsKeys = DefFileBufferReadValueDefault("DisableWindowsKeys", 1);
+	/*
 	 * FEATURE: the screen on the whole display where FullScreen is 1,
 	 * the Classic's key and the default, and in the port's window with
 	 * 0. The window, made hidden, is shown here, as the Classic's

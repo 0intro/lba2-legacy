@@ -102,6 +102,7 @@ PORTOWN=\
 	sys/mem\
 	sys/replay\
 	sys/sdl\
+	sys/syskeys\
 	sys/timer\
 	sys/watcom\
 	sys/x87\
@@ -124,6 +125,7 @@ PORTAR=$(LIBS:%=$(O)/lib%.a) $(O)/libext.a $(O)/libmss.a $(O)/libsmack.a
 TESTS=\
 	cfgtest\
 	filestest\
+	syskeystest\
 	clocktest\
 
 # The unit tests' objects, each list the test's own first.
@@ -149,6 +151,13 @@ FILESTEST=\
 	test/filestest.o\
 	sys/files.o\
 	sys/compat.o\
+
+# syskeystest: sys/syskeys.c's answers to Alt+F4 and the Windows keys,
+# the hook's and the game's, held to what each event must give
+# (test/syskeystest.c).
+SYSKEYSTEST=\
+	test/syskeystest.o\
+	sys/syskeys.o\
 
 # clocktest: sys/timer.c's clock driven as the game drives it, the
 # retraces each loop of its calls waits for (test/clocktest.c).
@@ -233,6 +242,9 @@ $(O)/cfgtest$(EXE): $(addprefix $(O)/,$(CFGTEST)) $(MANIFEST)
 
 $(O)/filestest$(EXE): $(addprefix $(O)/,$(FILESTEST)) $(MANIFEST)
 	$(LINK) -lm
+
+$(O)/syskeystest$(EXE): $(addprefix $(O)/,$(SYSKEYSTEST)) $(MANIFEST)
+	$(LINK)
 
 $(O)/clocktest$(EXE): $(addprefix $(O)/,$(CLOCKTEST)) $(MANIFEST)
 	$(LINK)

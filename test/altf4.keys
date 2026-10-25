@@ -1,0 +1,28 @@
+# Alt+F4 refused, recorded with -k 'DisableAltF4: 1': the first new
+# game's introduction skipped and Zoe's first words passed, then Alt+F4
+# in Twinsen's house leaves the game going and its option menu shut,
+# F4 kept from the game with its BIOS word and its release. F4 alone
+# then opens the option menu, and Escape shuts it. The kept Xephyr runs
+# no window manager, so the keys reach the port.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key alt+F4
+sleep 3
+shot altf4
+key F4
+sleep 3
+shot options
+key Escape
+sleep 3
+shot back
