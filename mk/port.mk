@@ -127,12 +127,17 @@ OFILES=$(call portobj,$(GAME_dos:%=sources/%))\
 	$(addprefix $(O)/,$(ARRAYS))
 PORTAR=$(LIBS:%=$(O)/lib%.a) $(O)/libext.a $(O)/libmss.a $(O)/libsmack.a
 
-# TESTS lists the unit tests.
+# TESTS lists the unit tests of every target, TESTS_linux those of Linux
+# alone: padtest drives SDL's virtual gamepad.
 TESTS=\
 	cfgtest\
 	filestest\
 	syskeystest\
+	keybtest\
 	clocktest\
+
+TESTS_linux=\
+	padtest\
 
 # The unit tests' objects, each list the test's own first.
 
@@ -165,6 +170,14 @@ SYSKEYSTEST=\
 	test/syskeystest.o\
 	sys/syskeys.o\
 
+# keybtest: sys/keyb.c's gamepad, each button's key through the table
+# that holds, held to what each press and release must give
+# (test/keybtest.c).
+KEYBTEST=\
+	test/keybtest.o\
+	sys/keyb.o\
+	lib386/system/input.o\
+
 # clocktest: sys/timer.c's clock driven as the game drives it, the
 # retraces each loop of its calls waits for (test/clocktest.c).
 CLOCKTEST=\
@@ -172,8 +185,17 @@ CLOCKTEST=\
 	sys/timer.o\
 	lib386/system/timerdos.o\
 
+# padtest: sys/sdl.c's gamepad held to what each event must give, on
+# SDL's virtual gamepad (test/padtest.c).
+PADTEST=\
+	test/padtest.o\
+	sys/sdl.o\
+	sys/lba2cfg.o\
+	sys/lba2bmp.o\
+
 # all builds the game, lba2.cfg beside it and the unit tests.
-all: $(O)/lba2$(EXE) $(O)/lba2.cfg $(DLL_$(OS)) $(TESTS:%=$(O)/%$(EXE))
+all: $(O)/lba2$(EXE) $(O)/lba2.cfg $(DLL_$(OS)) $(TESTS:%=$(O)/%$(EXE))\
+	$(TESTS_$(OS):%=$(O)/%$(EXE))
 
 # The game links SDL3, and on Windows its resources.
 $(O)/lba2$(EXE): $(OFILES) $(PORTAR) $(RES_$(OS)) $(SDLLIBS_$(OS))
@@ -257,8 +279,14 @@ $(O)/filestest$(EXE): $(addprefix $(O)/,$(FILESTEST)) $(MANIFEST)
 $(O)/syskeystest$(EXE): $(addprefix $(O)/,$(SYSKEYSTEST)) $(MANIFEST)
 	$(LINK)
 
+$(O)/keybtest$(EXE): $(addprefix $(O)/,$(KEYBTEST)) $(MANIFEST)
+	$(LINK)
+
 $(O)/clocktest$(EXE): $(addprefix $(O)/,$(CLOCKTEST)) $(MANIFEST)
 	$(LINK)
+
+$(O)/padtest$(EXE): $(addprefix $(O)/,$(PADTEST)) $(MANIFEST)
+	$(LINK) $(SDLLIBS)
 
 # sys/'s files, each with the headers it reads.
 $(PORTGAME:%=$(O)/%.o): $(O)/%.o: %.c
@@ -320,10 +348,21 @@ $(O)/%.o: %.c
 		-include sys/compat.h -Ilib386/h -Isys $(SOFTFLOATAPI) $(PORTDEFS)\
 		$(call c99defs,$<) -c -o $@ $<
 
-# The unit tests, with POSIX's declarations on Linux.
-$(patsubst %,$(O)/test/%.o,$(TESTS)): $(O)/%.o: %.c
+# The unit tests, with POSIX's declarations on Linux: keybtest reads the
+# game's headers, padtest SDL's.
+$(patsubst %,$(O)/test/%.o,$(filter-out keybtest,$(TESTS))):\
+		$(O)/%.o: %.c
 	@mkdir -p $(@D)
 	$(COMPILE) $(CFLAGS) $(NEWFLAGS) $(DEFS_$(OS)) -c -o $@ $<
+
+$(O)/test/keybtest.o: test/keybtest.c
+	@mkdir -p $(@D)
+	$(COMPILE) $(CFLAGS) $(NEWFLAGS) -include sys/compat.h -Ilib386/h -c -o $@ $<
+
+# padtest reads SDL's headers.
+$(O)/test/padtest.o: test/padtest.c $(SDLDEP_$(OS))
+	@mkdir -p $(@D)
+	$(COMPILE) $(CFLAGS) $(NEWFLAGS) $(SDLCFLAGS) -c -o $@ $<
 
 # The Windows programs' resources: lba2.exe's (sys/lba2.rc) the
 # manifest, the icon and the version information, the others'

@@ -1,0 +1,41 @@
+# The Classic's inputs, recorded with -f holding a save of scene 56,
+# Desert Island's sand, with three penguins, and -k 'GamePad: 1' : the
+# main menu's Load takes the save, then 0, the next behaviour, turns
+# Normal to Sportif and Sportif to Agressif, 9, the previous one, turns
+# it back to Sportif, and N throws a penguin. F3's list of saves then
+# takes Delete, which asks whether to delete the save, and Escape leaves
+# it.
+
+sleep 20
+shot menu
+key Down
+sleep 1
+key Return
+sleep 3
+shot list
+key Return
+sleep 10
+shot scene
+key 0
+sleep 2
+shot next
+key 0
+sleep 2
+shot next2
+key 9
+sleep 2
+shot previous
+key n
+sleep 4
+shot penguin
+key F3
+sleep 4
+shot loadlist
+key Delete
+sleep 2
+shot delete
+key Escape
+sleep 2
+key Escape
+sleep 4
+shot end

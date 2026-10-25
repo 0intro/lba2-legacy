@@ -858,7 +858,21 @@ startloop:
                         InitPlasmaMenu() ;
 //                      PauseMusic( TRUE ) ;
 
+#ifdef	__WATCOMC__
                         MenuConfig() ;
+#else
+                        /*
+                         * FEATURE: the gamepad's menus' table in the keys'
+                         * configuration, with EnableGamepad, and the
+                         * Controls menu in its place with GamePad, as the
+                         * Classic's MainLoop opens it. Taken from the
+                         * Classic 3.2.4.
+                         */
+                        SetPadMenuMode( TRUE ) ;
+                        if( EnableGamepad )     ControlsMenu() ;
+                        else                    MenuConfig( 0 ) ;
+                        SetPadMenuMode( FALSE ) ;
+#endif
 
                         ClearPlasmaMenu() ;
 
@@ -923,7 +937,15 @@ startloop:
 
                         PauseMusic( FALSE ) ;
 
+#ifndef	__WATCOMC__
+                        // FEATURE: the gamepad's menus' table in the options, with EnableGamepad, as the LBA1 Classic's InGameOptions takes its menus' context. The port's own.
+                        SetPadMenuMode( TRUE ) ;
+#endif
                         OptionsMenu( FALSE ) ;
+#ifndef	__WATCOMC__
+                        // FEATURE: the gamepad's game table again, with EnableGamepad. The port's own.
+                        SetPadMenuMode( FALSE ) ;
+#endif
 
                         GameOptionMenu[5] = 26 ; // retour au menu precedent
 
@@ -966,6 +988,10 @@ startloop:
                         CopyScreen( Screen, Log ) ;
                         SaveGame( TRUE ) ;
 #else
+#ifndef	__WATCOMC__
+                        // FEATURE: the gamepad's menus' table in the saves' list, with EnableGamepad. Taken from the Classic 3.2.4.
+                        SetPadMenuMode( TRUE ) ;
+#endif
                         InitPlasmaMenu() ;
                         if( ChoosePlayerName( 42, FALSE, TRUE ) )
                         {
@@ -993,6 +1019,10 @@ startloop:
 #endif
                         }
                         ClearPlasmaMenu() ;
+#ifndef	__WATCOMC__
+                        // FEATURE: the gamepad's game table again, with EnableGamepad. Taken from the Classic 3.2.4.
+                        SetPadMenuMode( FALSE ) ;
+#endif
 #endif
                         RestoreClipWindow() ;
                         RestoreScreen() ;
@@ -1023,6 +1053,10 @@ startloop:
                         StopSpeak() ;
                         BackupScreen( TRUE ) ;
                         HQ_PauseSamples() ;
+#ifndef	__WATCOMC__
+                        // FEATURE: the gamepad's menus' table in the saves' list, with EnableGamepad. Taken from the Classic 3.2.4.
+                        SetPadMenuMode( TRUE ) ;
+#endif
                         InitPlasmaMenu() ;
                         if( ChoosePlayerName( 41, FALSE, FALSE ) )
                         {
@@ -1053,6 +1087,10 @@ startloop:
                                 HQ_ResumeSamples() ;
 
                                 ClearPlasmaMenu() ;
+#ifndef	__WATCOMC__
+                                // FEATURE: the gamepad's game table in the game loaded, with EnableGamepad. Taken from the Classic 3.2.4.
+                                SetPadMenuMode( FALSE ) ;
+#endif
 
                                 RestoreTimer() ;
 
@@ -1063,6 +1101,10 @@ startloop:
                                 // on charge pas de nouvelle partie
                                 NewCube = savenewcube ;
                                 ClearPlasmaMenu() ;
+#ifndef	__WATCOMC__
+                                // FEATURE: the gamepad's game table again, with EnableGamepad. Taken from the Classic 3.2.4.
+                                SetPadMenuMode( FALSE ) ;
+#endif
                                 RestoreClipWindow() ;
                                 RestoreScreen() ;
                                 InitDial( START_FILE_ISLAND+Island ) ;
@@ -1386,6 +1428,83 @@ startloop:
                                 InitWaitNoInput( I_WEAPON_7 ) ;
                         }
 
+#ifndef	__WATCOMC__
+                        /*
+                         * FEATURE: with ExtendedInputs the specials are
+                         * inputs 32 to 35, read in the inputs' high
+                         * word, each held until released. Taken from
+                         * the Classic 3.2.4.
+                         */
+                        if( ExtendedInputs )
+                        {
+                                if( InputHigh&I_JETPACK )
+                                {
+                                        if( ListVarGame[FLAG_PROTOPACK] )
+                                        {
+                                                U8      comp ;
+
+                                                if( TabInv[FLAG_PROTOPACK].IdObj3D==1 )
+                                                        comp = C_JETPACK ;
+                                                else    comp = C_PROTOPACK ;
+
+                                                if( Comportement==comp )
+                                                        SetComportement( C_NORMAL ) ;
+                                                else    SetComportement( comp ) ;
+                                        }
+
+                                        GetInput64( 0, I_JETPACK ) ;
+                                }
+
+                                if( InputHigh&I_PINGOUIN )
+                                {
+                                        if( ListVarGame[FLAG_MECA_PINGOUIN]>0 )
+                                        {
+                                                SaveTimer() ;
+                                                InventoryAction = FLAG_MECA_PINGOUIN ;
+                                                ThrowMecaPingouin() ;
+                                                RestoreTimer() ;
+                                        }
+
+                                        GetInput64( 0, I_PINGOUIN ) ;
+                                }
+
+                                if( InputHigh&I_PROTECTION )
+                                {
+                                        if( ListVarGame[FLAG_PROTECTION]>0
+                                        AND MagicPoint>0 )
+                                        {
+                                                SaveTimer() ;
+                                                InventoryAction = FLAG_PROTECTION ;
+                                                ToggleSortProtection() ;
+                                                RestoreTimer() ;
+                                        }
+
+                                        GetInput64( 0, I_PROTECTION ) ;
+                                }
+
+                                if( InputHigh&I_FOUDRE )
+                                {
+                                        if( ListVarGame[FLAG_ANNEAU_FOUDRE]>0
+                                        AND MagicPoint>=(MagicLevel*20) )
+                                        {
+                                                SaveTimer() ;
+                                                InventoryAction = FLAG_ANNEAU_FOUDRE ;
+                                                if( Comportement>C_DISCRET )
+                                                {
+                                                        SetComportement( C_NORMAL ) ;
+                                                }
+
+                                                InitBody( GEN_BODY_TUNIQUE, NUM_PERSO ) ;
+                                                InitAnim( GEN_ANIM_FOUDRE, ANIM_ALL_THEN, NUM_PERSO ) ;
+                                                RestoreTimer() ;
+                                        }
+
+                                        GetInput64( 0, I_FOUDRE ) ;
+                                }
+                        }
+                        else
+                        {
+#endif
                         if( CheckKey(DefKeys[33].Key1)    // ProtoPack/SuperJetPack
                         OR  CheckKey(DefKeys[33].Key2) )
                         {
@@ -1462,9 +1581,23 @@ startloop:
                                 WaitNoKey35 = TRUE ;
                         }
                         else    WaitNoKey35 = FALSE ;
+#ifndef	__WATCOMC__
+                        }
+#endif
                 }
 
+#ifdef	__WATCOMC__
                 if( (Input&(I_NORMAL|I_SPORTIF|I_AGRESSIF|I_DISCRET))
+#else
+                /*
+                 * FEATURE: with ExtendedInputs the previous and next
+                 * behaviour, inputs 36 and 37, step through the four
+                 * behaviours and switch the diving suit's two, and the
+                 * behaviours' inputs are held until released. Taken from
+                 * the Classic 3.2.4.
+                 */
+                if( ((Input&(I_NORMAL|I_SPORTIF|I_AGRESSIF|I_DISCRET)) OR (InputHigh&(I_PREVIOUS|I_NEXT)))
+#endif
                 AND (PtrComportement->Flags & CF_COMPORTEMENT)
                 AND (ptrobj->Obj.Body.Num != -1)
                 AND !(ptrobj->WorkFlags&SKATING)
@@ -1485,6 +1618,19 @@ startloop:
                                         else if( Input&I_SPORTIF )      SetComportement(C_SPORTIF) ;
                                         else if( Input&I_AGRESSIF )     SetComportement(C_AGRESSIF) ;
                                         else if( Input&I_DISCRET )      SetComportement(C_DISCRET) ;
+#ifndef	__WATCOMC__
+                                        else if( InputHigh&I_PREVIOUS )
+                                        {
+                                                if( Comportement==C_NORMAL )            SetComportement(C_DISCRET) ;
+                                                else if( Comportement<C_PROTOPACK )     SetComportement((U8)(Comportement-1)) ;
+                                                else                                    SetComportement(C_NORMAL) ;
+                                        }
+                                        else if( InputHigh&I_NEXT )
+                                        {
+                                                if( Comportement<C_DISCRET )            SetComportement((U8)(Comportement+1)) ;
+                                                else                                    SetComportement(C_NORMAL) ;
+                                        }
+#endif
 
                                         IncrustComportement( Comportement ) ;
                                         RestoreTimer() ;
@@ -1498,7 +1644,11 @@ startloop:
                                  * and Sportif. Taken from the Classic 3.2.4.
                                  */
                                 case C_SCAPH_INT_NORM:
+#ifdef	__WATCOMC__
                                         if( Input&I_SPORTIF )
+#else
+                                        if( (Input&I_SPORTIF) OR (InputHigh&(I_PREVIOUS|I_NEXT)) )
+#endif
                                         {
                                                 SaveTimer() ;
                                                 SetComportement( (U8)C_SCAPH_INT_SPOR ) ;
@@ -1512,7 +1662,11 @@ startloop:
                                         break ;
 
                                 case C_SCAPH_INT_SPOR:
+#ifdef	__WATCOMC__
                                         if( Input&I_NORMAL )
+#else
+                                        if( (Input&I_NORMAL) OR (InputHigh&(I_PREVIOUS|I_NEXT)) )
+#endif
                                         {
                                                 SaveTimer() ;
                                                 SetComportement( (U8)C_SCAPH_INT_NORM ) ;
@@ -1526,7 +1680,11 @@ startloop:
                                         break ;
 
                                 case C_SCAPH_EXT_NORM:
+#ifdef	__WATCOMC__
                                         if( Input&I_SPORTIF )
+#else
+                                        if( (Input&I_SPORTIF) OR (InputHigh&(I_PREVIOUS|I_NEXT)) )
+#endif
                                         {
                                                 SaveTimer() ;
                                                 SetComportement( (U8)C_SCAPH_EXT_SPOR ) ;
@@ -1540,7 +1698,11 @@ startloop:
                                         break ;
 
                                 case C_SCAPH_EXT_SPOR:
+#ifdef	__WATCOMC__
                                         if( Input&I_NORMAL )
+#else
+                                        if( (Input&I_NORMAL) OR (InputHigh&(I_PREVIOUS|I_NEXT)) )
+#endif
                                         {
                                                 SaveTimer() ;
                                                 SetComportement( (U8)C_SCAPH_EXT_NORM ) ;
@@ -1553,6 +1715,9 @@ startloop:
                                         }
                                         break ;
                         }
+#ifndef	__WATCOMC__
+                        if( ExtendedInputs )      GetInput64( I_NORMAL|I_SPORTIF|I_AGRESSIF|I_DISCRET, I_PREVIOUS|I_NEXT ) ;
+#endif
                 }
 
                 if( (Input&I_HOLOMAP)
@@ -1972,6 +2137,20 @@ void    ReadConfigFile( void )
 {
         char *ptr ;
 
+#ifndef	__WATCOMC__
+        /*
+         * FEATURE: the Classic's input where GamePad is 1, the default,
+         * its 39 inputs (ExtendedInputs) and the gamepad
+         * (EnableGamepad), which the Classic always takes, and 1997's 36
+         * inputs and the keyboard alone with 0, read before the inputs'
+         * keys, which the gamepad's map follows, SDL's gamepads opened as
+         * they come. Taken from the Classic 3.2.4, its two switches one
+         * key.
+         */
+        ExtendedInputs = gamekey( "GamePad" ) ;
+        EnableGamepad = ExtendedInputs ;
+        if( EnableGamepad )     InitGamepad() ;
+#endif
         ReadInputConfig() ;     // Lit Config Clavier dans LBA2.CFG
         ReadVolumeSettings() ;  // Lit Volumes dans LBA2.CFG
 

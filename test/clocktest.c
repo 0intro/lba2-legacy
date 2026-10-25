@@ -91,6 +91,11 @@ replay(uint64_t n)
 	USED(n);
 }
 
+void
+padrepeat(void)
+{
+}
+
 uint64_t
 dignext(void)
 {

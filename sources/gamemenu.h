@@ -62,6 +62,9 @@ extern S32  LanguageMenu( void );
 /*--------------------------------------------------------------------------*/
 extern S32  DoAdvancedOptions( void );
 /*--------------------------------------------------------------------------*/
+// FEATURE: the Controls menu, its pages the keys' and the gamepad's. Taken from the Classic 3.2.4.
+extern S32  ControlsMenu( void );
+/*--------------------------------------------------------------------------*/
 #endif
 extern void VolumeOptions(void);
 /*--------------------------------------------------------------------------*/

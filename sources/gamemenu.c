@@ -102,6 +102,22 @@ U16     GameLanguageMenu[] = {
 			9, 0x1002,	// Voices: language or None
 				} ;
 
+/*
+ * FEATURE: the Controls menu, TLBA2C.exe 0x85572c: Keyboard controls and
+ * Gamepad controls, the Classic's texts 6 and 7, each opening its page.
+ * Taken from the Classic 3.2.4.
+ */
+U16     GameControlsMenu[] = {
+			0,      // selected
+			3,      // nb entries
+			260,    // y center
+			0,      // .dia num
+
+			0, 26,  // menu precedent
+			0, 0x1006,	// Keyboard controls
+			0, 0x1007,	// Gamepad controls
+				} ;
+
 #define MENU_ADV_STEREO         1
 #define MENU_ADV_CAMERA         3
 #define MENU_ADV_CENTER         4
@@ -625,6 +641,31 @@ S32     FindPlayerFile(void)
 
 #define DrawCursor()    AffGraph( 0, CursorX+4, CursorY, HQR_Get(HQRPtrSprite,9) ) ;
 
+#ifndef	__WATCOMC__
+/*
+ * FEATURE: the letter picker of the name's editor, with EnableGamepad:
+ * the letters it steps through, TLBA2C.exe 0x855750, the space first,
+ * and the letter it shows after the name, 0x87d488, where the cursor
+ * blinks, 0 or the space for the cursor. Taken from the Classic 3.2.4.
+ */
+static  char    PickLetters[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$&-._" ;
+static  char    PickLetter ;
+
+#define NB_PICK_LETTERS (S32)(sizeof(PickLetters)-1)
+
+/* GetLetterIndex is TLBA2C.exe 0x461090: the place of c among the picker's letters, 0 where it is none of them. */
+static  S32     GetLetterIndex( char c )
+{
+        S32     n ;
+
+        for( n=0; n<NB_PICK_LETTERS; n++ )
+        {
+                if( PickLetters[n]==c ) return n ;
+        }
+        return 0 ;
+}
+#endif
+
 void    DrawOneString( S32 x, S32 y, char *playername, S32 draw )
 {
         S32     x0,y0,x1,y1 ;
@@ -664,7 +705,16 @@ void    DrawOneString( S32 x, S32 y, char *playername, S32 draw )
         ColorFont( CoulTextMenu ) ;
         Font( x - SizeFont( playername )/2, y-18, playername ) ;
 
+#ifdef	__WATCOMC__
         if( CursorActif )       DrawCursor() ;
+#else
+        // FEATURE: the picker's letter after the name where the cursor blinks, as TLBA2C.exe's DrawOneString (0x460290) draws it. Taken from the Classic 3.2.4.
+        if( CursorActif )
+        {
+                if( !PickLetter OR PickLetter==' ' )    DrawCursor()
+                else    CarFont( x + SizeFont( playername )/2, y-18, PickLetter ) ;
+        }
+#endif
 
         // flip
 
@@ -788,9 +838,16 @@ S32     InputPlayerName( S32 choice, char *name )
         S32     x, y ;
         S32     len ;
         S32     timeraff, timernoaff ;
+#ifndef	__WATCOMC__
+        S32     pick = 0 ;
+#endif
 
         AsciiMode = TRUE ;
         while( GetAscii() ) ;
+#ifndef	__WATCOMC__
+        // FEATURE: the picker on its first letter, the space, with EnableGamepad. Taken from the Classic 3.2.4.
+        PickLetter = EnableGamepad ? PickLetters[0] : 0 ;
+#endif
 
 	strcpy( memoplayername, name ) ;
 #ifdef	__WATCOMC__
@@ -881,7 +938,59 @@ S32     InputPlayerName( S32 choice, char *name )
                 {
                 akey = GetAscii() ;
 
+#ifdef	__WATCOMC__
                 if( !IsValidChar(akey) )        akey = 0 ;
+#else
+                /*
+                 * FEATURE: with EnableGamepad, the picker of
+                 * TLBA2C.exe's InputPlayerName (0x461230): Up and Down
+                 * step its letter, Right types it, and so does Return
+                 * while it shows one, Backspace hiding it. Taken from the
+                 * Classic 3.2.4.
+                 *
+                 * FIXED: the Classic takes the arrows' virtual keys among
+                 * the typed characters, so that the keyboard's %, &, '
+                 * and ( act as Left, Up, Right and Down. The picker reads
+                 * the arrows by their BIOS's words, and the four are
+                 * typed.
+                 *
+                 * FIXED: the Classic's Right types the picker's letter
+                 * while Backspace hides it, a 0 that leaves the name's
+                 * width as it was and its length one more, so that the
+                 * letters typed after it run past PlayerName. Right
+                 * types a letter shown alone, and the picker's typing
+                 * stops at the name's bytes.
+                 */
+                if( EnableGamepad AND !(akey&0xFF) AND (akey==A_UP OR akey==A_DOWN OR akey==A_RIGHT OR akey==A_LEFT) )
+                {
+                        if( akey==A_UP )
+                        {
+                                pick = pick+1<NB_PICK_LETTERS ? pick+1 : 0 ;
+                                PickLetter = PickLetters[pick] ;
+                                continue ;
+                        }
+                        if( akey==A_DOWN )
+                        {
+                                pick-- ;
+                                if( pick<0 )    pick = NB_PICK_LETTERS-1 ;
+                                PickLetter = PickLetters[pick] ;
+                                continue ;
+                        }
+                        if( akey==A_RIGHT )
+                        {
+                                if( PickLetter AND x<550 AND len<MAX_SIZE_PLAYER_NAME AND (len>0 OR pick) )
+                                {
+                                        PlayerName[len++] = PickLetter ;
+                                        PlayerName[len] = '\0' ;
+                                        x = 320+SizeFont(PlayerName)/2 ;
+                                        pick = 0 ;
+                                        PickLetter = PickLetters[0] ;
+                                }
+                                continue ;
+                        }
+                }
+                else if( !IsValidChar(akey) )   akey = 0 ;
+#endif
 
                 switch( akey )
                 {
@@ -892,6 +1001,21 @@ S32     InputPlayerName( S32 choice, char *name )
                                 break ;
 
                         case A_RETURN:
+#ifndef	__WATCOMC__
+                                // FEATURE: Return types the picker's letter while it shows one, with EnableGamepad. Taken from the Classic 3.2.4.
+                                if( PickLetter AND PickLetter!=' ' )
+                                {
+                                        if( x<550 AND len<MAX_SIZE_PLAYER_NAME AND (len>0 OR pick) )
+                                        {
+                                                PlayerName[len++] = PickLetter ;
+                                                PlayerName[len] = '\0' ;
+                                                x = 320+SizeFont(PlayerName)/2 ;
+                                                pick = 0 ;
+                                                PickLetter = PickLetters[0] ;
+                                        }
+                                        break ;
+                                }
+#endif
                                 if( strcmp(PlayerName,"")
                                 AND ((FindPlayerFile()==FALSE)
                                 OR (!strcmp(PlayerName,memoplayername))) )
@@ -914,6 +1038,14 @@ S32     InputPlayerName( S32 choice, char *name )
                                 {
                                         PlayerName[--len] = '\0' ;
                                         flag = 1 ;
+#ifndef	__WATCOMC__
+                                        // FEATURE: the picker hidden, the cursor in its place, with EnableGamepad. Taken from the Classic 3.2.4.
+                                        if( EnableGamepad )
+                                        {
+                                                PickLetter = 0 ;
+                                                pick = GetLetterIndex( 0 ) ;
+                                        }
+#endif
                                 }
                                 break ;
 
@@ -926,6 +1058,14 @@ S32     InputPlayerName( S32 choice, char *name )
                                         PlayerName[len++] = (char)akey ;
                                         PlayerName[len] = '\0' ;
                                         x = 320+SizeFont(PlayerName)/2 ;
+#ifndef	__WATCOMC__
+                                        // FEATURE: the picker back on the space, with EnableGamepad. Taken from the Classic 3.2.4.
+                                        if( EnableGamepad )
+                                        {
+                                                pick = 0 ;
+                                                PickLetter = PickLetters[0] ;
+                                        }
+#endif
                                 }
                                 break ;
                 }// end_switch
@@ -1098,6 +1238,10 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
 */
                         timeranotherkey = TimerRefHR + TEMPO_REPEAT_KEY ;
                         Input = MyKey = 0 ;
+#ifndef	__WATCOMC__
+                        // FEATURE: the inputs' high word cleared with the low one. Taken from the Classic 3.2.4.
+                        InputHigh = 0 ;
+#endif
                         flag = 0 ;
                 }
 
@@ -1124,6 +1268,11 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
                 }
 
                 if( TimerRefHR>timeranotherkey ) MyGetInput() ;
+#ifndef	__WATCOMC__
+                // FEATURE: the gamepad's LB and RB, the Ctrl keys of its menus' table, a page up and down, with EnableGamepad. The port's own.
+                if( MyKey==K_CTRL_LEFT AND (PadButtons&(1<<9)) )        MyKey = K_GRAY_PAGE_UP ;
+                if( MyKey==K_CTRL_RIGHT AND (PadButtons&(1<<10)) )      MyKey = K_GRAY_PAGE_DOWN ;
+#endif
 
                 DrawOneString( 320, ys, ptrlist[select], draw ) ;
                 BoxUpdate() ;
@@ -1274,9 +1423,20 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
                 }
 
                 // Effacement d'une sauvegarde
+#ifdef	__WATCOMC__
                 if( MyKey==K_D
                 OR  MyKey==K_BACKSPACE
                 OR  MyKey==K_GRAY_SUPPR )
+#else
+                /*
+                 * FEATURE: with ExtendedInputs Backspace and input 38,
+                 * Delete and D by default, delete a save. Taken from the
+                 * Classic 3.2.4.
+                 */
+                if( ExtendedInputs
+                    ? (MyKey==K_BACKSPACE OR (InputHigh&I_DELETE))
+                    : (MyKey==K_D OR MyKey==K_BACKSPACE OR MyKey==K_GRAY_SUPPR) )
+#endif
                 {
                         CopyScreen( Screen, Log ) ;
                         if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
@@ -1823,6 +1983,9 @@ S32     DoGameMenu( U16 *ptrmenu )
 
 #ifdef  _WIN32
         AsciiMode = TRUE        ;
+#elif	!defined(__WATCOMC__)
+        // FEATURE: the gamepad's typing table in the menus, as the Classic's AsciiMode gives it them. Taken from the Classic 3.2.4.
+        PadMenuAscii = TRUE ;
 #endif
 
         while( TRUE )
@@ -1872,6 +2035,8 @@ S32     DoGameMenu( U16 *ptrmenu )
                                 FadeMenu = TRUE ;
 #ifdef  _WIN32
                                 AsciiMode = FALSE ;
+#elif	!defined(__WATCOMC__)
+                                PadMenuAscii = FALSE ;	// FEATURE: the gamepad's tables again. Taken from the Classic 3.2.4.
 #endif
                                 return 9999 ;
                         }
@@ -2187,6 +2352,8 @@ S32     DoGameMenu( U16 *ptrmenu )
                         WaitNoInput() ;
 #ifdef  _WIN32
                         AsciiMode = FALSE ;
+#elif	!defined(__WATCOMC__)
+                        PadMenuAscii = FALSE ;	// FEATURE: the gamepad's tables again. Taken from the Classic 3.2.4.
 #endif
                         return ptrmenu[4 + 1 + selected*2] ; // num mess
                 }
@@ -2196,6 +2363,8 @@ S32     DoGameMenu( U16 *ptrmenu )
                 {
 #ifdef  _WIN32
                         AsciiMode = FALSE ;
+#elif	!defined(__WATCOMC__)
+                        PadMenuAscii = FALSE ;	// FEATURE: the gamepad's tables again. Taken from the Classic 3.2.4.
 #endif
                         return 1000 ;
                 }
@@ -2208,6 +2377,8 @@ S32     DoGameMenu( U16 *ptrmenu )
                         {
 #ifdef  _WIN32
                                 AsciiMode = FALSE ;
+#elif	!defined(__WATCOMC__)
+                                PadMenuAscii = FALSE ;	// FEATURE: the gamepad's tables again. Taken from the Classic 3.2.4.
 #endif
                                 return 2000 ;
                         }
@@ -2217,6 +2388,8 @@ S32     DoGameMenu( U16 *ptrmenu )
                         {
 #ifdef  _WIN32
                                 AsciiMode = FALSE ;
+#elif	!defined(__WATCOMC__)
+                                PadMenuAscii = FALSE ;	// FEATURE: the gamepad's tables again. Taken from the Classic 3.2.4.
 #endif
                                 return 2001 ;
                         }
@@ -2460,6 +2633,34 @@ S32     LanguageMenu( void )
 /*──────────────────────────────────────────────────────────────────────────*/
 
 /*
+ * ControlsMenu is TLBA2C.exe 0x45eba0: the Controls menu over the screen
+ * shown, Keyboard controls and Gamepad controls opening their pages,
+ * until Return to previous menu or Escape.
+ */
+S32     ControlsMenu( void )
+{
+        S32     select ;
+
+        CopyScreen( Log, Screen ) ;
+
+        do
+        {
+                ManageTime() ;
+                select = DoGameMenu( GameControlsMenu ) ;
+                if( select==0x1006 )            MenuConfig( 0 ) ;
+                else if( select==0x1007 )       MenuConfig( 1 ) ;
+        }
+        while( select!=26 AND select!=1000 ) ;
+
+        CopyScreen( Screen, Log ) ;
+        BoxStaticFullflip() ;
+
+        return 0 ;
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
+
+/*
  * FEATURE: the Advanced options with AdvancedOptions, DoAdvancedOptions
  * TLBA2C.exe 0x45ed60: the switches over the option menu shaded, Display
  * text offered with the voices alone, as 1997's menu offers it, and the
@@ -2606,6 +2807,8 @@ S32     OptionsMenu( S32 flagflip )
                 if( AdvancedOptions )
                 {
                         GameOptionPage[4+0+0*2+1] = GameOptionMenu[4+0+0*2+1] ;
+                        // FEATURE: Controls with GamePad, Configure keyboard without, as the Classic's page holds Controls. Taken from the Classic 3.2.4.
+                        GameOptionPage[4+0+3*2+1] = EnableGamepad ? 0x1005 : 14 ;
                         select = DoGameMenu( GameOptionPage ) ;
                 }
                 else    select = DoGameMenu( GameOptionMenu ) ;
@@ -2635,7 +2838,12 @@ S32     OptionsMenu( S32 flagflip )
                                 break ;
 
                         case 14:   // Configuration Clavier
+#ifdef	__WATCOMC__
                                 MenuConfig() ;
+#else
+                                // FEATURE: the keys' page of the Classic's Controls page. Taken from the Classic 3.2.4.
+                                MenuConfig( 0 ) ;
+#endif
                                 break ;
 
                         case 16:   // Display Text Off
@@ -2657,6 +2865,13 @@ S32     OptionsMenu( S32 flagflip )
                         // FEATURE: the Advanced options of AdvancedOptions' first page. Taken from the Classic 3.2.4.
                         case 0x100A:    // Advanced options
                                 DoAdvancedOptions() ;
+                                break ;
+
+                        // FEATURE: the Controls menu of AdvancedOptions' first page, with GamePad. Taken from the Classic 3.2.4.
+                        case 0x1005:    // Controls
+                                CopyScreen( Screen, Log ) ;
+                                BoxStaticFullflip() ;
+                                ControlsMenu() ;
                                 break ;
 #endif
 		}
@@ -2978,7 +3193,18 @@ S32     MainGameMenu( S32 load )
 
                         FlagShadeMenu = TRUE ;
 
+#ifdef	__WATCOMC__
                         ret = MainLoop() ;
+#else
+                        /*
+                         * FEATURE: the gamepad's game table in play and
+                         * the menus' table in the main menu, with
+                         * EnableGamepad. Taken from the Classic 3.2.4.
+                         */
+                        SetPadMenuMode( FALSE ) ;
+                        ret = MainLoop() ;
+                        SetPadMenuMode( TRUE ) ;
+#endif
 
                         BackupScreen( FALSE ) ;
 
@@ -3378,6 +3604,11 @@ void    GameAskChoice( S32 nummess )
                 GameChoiceMenu[4+n*2+1] = GameListChoice[n] ;   // mess
         }
 
+#ifndef	__WATCOMC__
+        // FEATURE: the gamepad's menus' table for the question and its choices, with EnableGamepad. Taken from the Classic 3.2.4.
+        SetPadMenuMode( TRUE ) ;
+#endif
+
         MyDial( nummess ) ;
 
         InitPlasmaMenu() ;
@@ -3394,6 +3625,11 @@ void    GameAskChoice( S32 nummess )
         }
 
         ClearPlasmaMenu() ;
+
+#ifndef	__WATCOMC__
+        // FEATURE: the gamepad's game table again, with EnableGamepad. Taken from the Classic 3.2.4.
+        SetPadMenuMode( FALSE ) ;
+#endif
 
         InitWaitNoKey() ;
         InitWaitNoInput( I_FIRE|I_ACTION|I_MENUS ) ;
