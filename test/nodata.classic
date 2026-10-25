@@ -118,6 +118,10 @@ AdvancedOptions: 1
 
 ; The videos doubled to fill the screen (1), or at their own size (0)
 VideoFullScreen: 1
+
+; Each save's file named after the name it is saved under, as the
+; Classic names them (1), or S and a number (0)
+LongSaveNames: 1
 Input0_1: 200
 Input0_2: 72
 Input1_1: 208

@@ -270,7 +270,8 @@ extern  S32     EscTimer ;
 
 char    PathSave[_MAX_PATH] ;
 char    GamePathname[_MAX_PATH] ;
-#ifdef	_WIN32
+#if	defined(_WIN32)||!defined(__WATCOMC__)
+// FEATURE: the save to delete once saved under a new name, the port's too with LongSaveNames. Taken from the Classic 3.2.4, as LBA2.EXE names them.
 char    OldGamePathname[_MAX_PATH] ;
 #endif
 char    PlayerName[MAX_SIZE_PLAYER_NAME+1] ;
@@ -908,7 +909,12 @@ S32     InputPlayerName( S32 choice, char *name )
         x = 320+SizeFont(PlayerName)/2 ;
 #endif
 
-#ifdef	_WIN32
+#if	defined(_WIN32)||!defined(__WATCOMC__)
+#ifndef	__WATCOMC__
+	// FEATURE: the save picked kept to delete once saved under a new name, with LongSaveNames. Taken from the Classic 3.2.4, as LBA2.EXE names them.
+	if( LongSaveNames )
+	{
+#endif
 	/*
 	 * FIXED: LBA2.EXE keeps OldGamePathname, the save to delete once
 	 * saved under a new name, from an entry left with Escape, and a new
@@ -929,6 +935,9 @@ S32     InputPlayerName( S32 choice, char *name )
 	{
 		strcpy( OldGamePathname, GamePathname ) ;
 	}
+#ifndef	__WATCOMC__
+	}
+#endif
 #endif
 
 	len = strlen( PlayerName ) ;
@@ -1146,7 +1155,8 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
         U32     newcube = NewCube ;
         char    memoplayername[MAX_SIZE_PLAYER_NAME+1] ;
 
-#ifdef	_WIN32
+#if	defined(_WIN32)||!defined(__WATCOMC__)
+	// FEATURE: no save to delete yet, the port's too with LongSaveNames. Taken from the Classic 3.2.4, as LBA2.EXE names them.
 	strcpy( OldGamePathname, "" ) ;
 #endif
 
@@ -1558,6 +1568,16 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
 						 * until one is free. Taken from the Classic
 						 * 3.2.4.
 						 */
+#ifndef	__WATCOMC__
+						// FEATURE: a new save's file named after the name it is saved under, once, with LongSaveNames. Taken from the Classic 3.2.4, as LBA2.EXE names them.
+						if( LongSaveNames )
+						{
+							strcpy( GamePathname, PathSave ) ;
+							strncat( GamePathname, PlayerName, _MAX_PATH-(strlen(GamePathname)+1) ) ;
+							AddExt( GamePathname, ".LBA" ) ;
+						}
+						else
+#endif
 #if	!defined(_WIN32)||!defined(FIXES)
                                                 do
                                                 {
@@ -1578,6 +1598,22 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
                                         }
                                         else    // renommer une sauvegarde
 					{
+#ifndef	__WATCOMC__
+						/*
+						 * FEATURE: a renamed save's file named after its
+						 * new name with LongSaveNames, but where a folder
+						 * the port only reads, the Classic's, holds its
+						 * file, which keeps its name. Taken from the
+						 * Classic 3.2.4, as LBA2.EXE names them.
+						 */
+						if( LongSaveNames AND !FileReadOnly( memoname ) )
+						{
+							strcpy( GamePathname, PathSave ) ;
+							strncat( GamePathname, PlayerName, _MAX_PATH-(strlen(GamePathname)+1) ) ;
+							AddExt( GamePathname, ".LBA" ) ;
+						}
+						else
+#endif
 #ifdef  _WIN32  // Gestion des noms longs (renomme la sauvegarde)
 						strcpy( GamePathname, PathSave ) ;
 						strncat( GamePathname, PlayerName, _MAX_PATH-(strlen(GamePathname)+1) ) ;
@@ -3532,7 +3568,8 @@ load_game:                                      firstloop = FALSE ;
 						CopyScreen( Screen, Log ) ;
 #ifdef	FIXES
                                                 SaveGame( TRUE ) ;
-#ifdef	_WIN32
+#if	defined(_WIN32)||!defined(__WATCOMC__)
+						// FEATURE: the renamed save's old file deleted, the port's too with LongSaveNames. Taken from the Classic 3.2.4, as LBA2.EXE names them.
 						/*
 						 * FIXED: LBA2.EXE deletes a renamed save's old
 						 * file before it writes the save, which a name

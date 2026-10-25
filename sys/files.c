@@ -2234,6 +2234,21 @@ portremove(const char *name)
 }
 
 /*
+ * FileReadOnly is the game's LongSaveNames' question: whether a bind,
+ * which the port reads alone, holds the file of the DOS path name in
+ * C:\LBA2, under the preferences' copy or alone, as the Classic's saves
+ * lie, whose files the port neither removes nor renames.
+ */
+int32_t
+FileReadOnly(char *name)
+{
+	char rel[Ndos];
+	Place p;
+
+	return where(name, rel, sizeof rel) == Wgame && rel[0] != '\0' && locate(0, rel, &p) == 0 && !p.dir;
+}
+
+/*
  * portutime is the C library's utime for the 1997 code: the
  * preferences' file dated, in the view and on the disk, a file's bytes
  * on their way dated now by their write, a game's file left as it is.

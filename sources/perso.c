@@ -995,7 +995,8 @@ startloop:
                                 CopyScreen( Screen, Log ) ;
 #ifdef	FIXES
                                 SaveGame( TRUE ) ;
-#ifdef  _WIN32
+#if	defined(_WIN32)||!defined(__WATCOMC__)
+                                // FEATURE: the renamed save's old file deleted, the port's too with LongSaveNames. Taken from the Classic 3.2.4, as LBA2.EXE names them.
                                 /*
                                  * FIXED: LBA2.EXE deletes a renamed save's old
                                  * file before it writes the save, which a name
@@ -2227,6 +2228,14 @@ void    ReadConfigFile( void )
         DistribVersion = DefFileBufferReadValueDefault( "Version", UNKNOWN_VERSION ) ;
 
 #ifndef	__WATCOMC__
+        /*
+         * FEATURE: each save's file named after the name it is saved
+         * under where LongSaveNames is 1, the default, as the Classic
+         * always names them, and S and a number with 0. Taken from the
+         * Classic 3.2.4, as LBA2.EXE names them.
+         */
+        LongSaveNames = gamekey( "LongSaveNames" ) ;
+
         /*
          * FEATURE: the option menu in the Classic's pages where
          * AdvancedOptions is 1, the default, which the Classic shows
