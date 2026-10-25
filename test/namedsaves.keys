@@ -1,0 +1,70 @@
+# Each save's file named after the name it is saved under (-k
+# 'LongSaveNames: 1'): a new game
+# from the menu, the introduction skipped, Zoe's first two pages turned,
+# F2 and a new save typed mon jeu once she has walked to Twinsen, then
+# F2 over it typed mon jeu 2, which renames its file, then F2, Return on
+# it and Escape, and a new save autre, which leaves mon jeu 2 as it is,
+# and F3 and the list of the two. Each step waits long, Return and the
+# function keys held 0.4 s, the arrow 0.1 s, below the lists' repeat at
+# 150 ms, for a busy machine.
+
+sleep 45
+key Down
+sleep 4
+hold 0.4
+key Return
+sleep 40
+key Escape
+sleep 10
+key space
+sleep 5
+key space
+sleep 20
+key F2
+sleep 8
+shot list
+key Return
+sleep 4
+hold 0.15
+key m o n space j e u
+sleep 2
+shot named
+hold 0.4
+key Return
+sleep 12
+key F2
+sleep 8
+shot list2
+key Return
+sleep 4
+hold 0.15
+key space 2
+sleep 2
+shot renamed
+hold 0.4
+key Return
+sleep 12
+key F2
+sleep 8
+shot list3
+key Return
+sleep 4
+key Escape
+sleep 5
+hold 0.1
+key Down
+sleep 3
+shot onnew
+hold 0.4
+key Return
+sleep 4
+hold 0.15
+key a u t r e
+sleep 2
+shot other
+hold 0.4
+key Return
+sleep 12
+key F3
+sleep 8
+shot loadlist

@@ -41,7 +41,7 @@ extern U8   *BufSpeak       ;
 
 extern  char   	PathSave[] ;
 extern  char   	GamePathname[] ;
-#ifdef	_WIN32
+#if	defined(_WIN32)||!defined(__WATCOMC__)
 extern  char   	OldGamePathname[] ;
 #endif
 extern	char	PlayerName[MAX_SIZE_PLAYER_NAME+1] ;
@@ -209,6 +209,7 @@ extern	S32    RaiseMagicAddPenguins ;
 extern	S32    ExtendedInputs ;
 extern	S32    AdvancedOptions ;
 extern	S32    EnableGamepad ;
+extern	S32    LongSaveNames ;
 #endif
 
 extern	S32    ScaleFactorSprite ;

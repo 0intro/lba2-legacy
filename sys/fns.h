@@ -34,6 +34,7 @@ int	bindtext(int, char*, const char*, char*, int);
 int	setprogdir(const char*);
 void	bindconfig(char*, const char*);
 int	findhost(const char*, const char*, char*, int);
+int32_t	FileReadOnly(char*);
 int	portcoded(int);
 int	codedplaces(char*, int);
 void	setwriter(void(*)(int));

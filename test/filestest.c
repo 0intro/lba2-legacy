@@ -69,18 +69,19 @@
  * the private names, and elsewhere 8.3 names in upper case, each dated
  * as its file within DOS's dates. A Save bound read only at SAVE, as
  * the Classic's, lists under the preferences' copy a write over one of
- * its files makes, and comes back when a removal takes that copy. A
- * file whose host's path runs past the port's 1024 bytes is read from
- * the next game directory that holds it, never under its name cut to
- * fit, and a write of it is refused. A name kept with ISO 9660's last
- * dot, README., is read as README where the name itself is missing. The
- * CD, D:, is read alone. Given the Classic's Common, a game directory,
- * each jingle MUSIC\NAME.WAV, LOGADPCM, JADPCM01 and TADPCM1, which it
- * holds as Music\NAME.ogg and Music\track1.ogg, is a WAV file of 16-bit
- * samples, its header that of its OGG's rate, channels and frames, its
- * samples those the decoder gives from the start, read through in parts
- * and sought back and forth, and a jingle it lacks opens none, nor one
- * of its Music as the CD's root. Each failure is a line, and filestest
+ * its files makes, and comes back when a removal takes that copy, and
+ * FileReadOnly holds for its files alone. A file whose host's path runs
+ * past the port's 1024 bytes is read from the next game directory that
+ * holds it, never under its name cut to fit, and a write of it is
+ * refused. A name kept with ISO 9660's last dot, README., is read as
+ * README where the name itself is missing. The CD, D:, is read alone.
+ * Given the Classic's Common, a game directory, each jingle
+ * MUSIC\NAME.WAV, LOGADPCM, JADPCM01 and TADPCM1, which it holds as
+ * Music\NAME.ogg and Music\track1.ogg, is a WAV file of 16-bit samples,
+ * its header that of its OGG's rate, channels and frames, its samples
+ * those the decoder gives from the start, read through in parts and
+ * sought back and forth, and a jingle it lacks opens none, nor one of
+ * its Music as the CD's root. Each failure is a line, and filestest
  * exits 1 after any.
  */
 
@@ -1003,11 +1004,15 @@ bound(void)
 	}
 	lists("C:\\LBA2\\SAVE\\*.LBA", "En prison.LBA 9\nParachutes.LBA 13\nZOE 31 .LBA 10\n");
 	reads("C:\\LBA2\\SAVE\\En prison.LBA", "classic's");
+	if (!FileReadOnly("C:\\LBA2\\SAVE\\Parachutes.LBA"))
+		fail("SAVE\\Parachutes.LBA, the bound Save's: FileReadOnly false");
 	writeall("C:\\LBA2\\SAVE\\En prison.LBA", O_WRONLY|O_CREAT|O_TRUNC, "port's own");
 	reads("C:\\LBA2\\SAVE\\En prison.LBA", "port's own");
 	lists("C:\\LBA2\\SAVE\\*.LBA", "En prison.LBA 10\nParachutes.LBA 13\nZOE 31 .LBA 10\n");
 	holds("pref/SAVE/En prison.LBA", "port's own");
 	holds("classic/Save/En prison.LBA", "classic's");
+	if (!FileReadOnly("SAVE\\En prison.LBA"))
+		fail("SAVE\\En prison.LBA, the preferences' copy over the bound Save's: FileReadOnly false");
 	removes("C:\\LBA2\\SAVE\\Parachutes.LBA", -1);
 	holds("classic/Save/Parachutes.LBA", "classic's ten");
 	removes("C:\\LBA2\\SAVE\\En prison.LBA", 0);
@@ -1015,6 +1020,13 @@ bound(void)
 	lists("C:\\LBA2\\SAVE\\*.LBA", "En prison.LBA 9\nParachutes.LBA 13\nZOE 31 .LBA 10\n");
 	missing("pref/SAVE/En prison.LBA");
 	holds("classic/Save/En prison.LBA", "classic's");
+	writeall("C:\\LBA2\\SAVE\\Mine.LBA", O_WRONLY|O_CREAT|O_TRUNC, "mine");
+	if (FileReadOnly("SAVE\\Mine.LBA"))
+		fail("SAVE\\Mine.LBA, the preferences' alone: FileReadOnly true");
+	if (FileReadOnly("SAVE\\None.LBA"))
+		fail("SAVE\\None.LBA, missing: FileReadOnly true");
+	if (FileReadOnly("SAVE"))
+		fail("SAVE, a directory: FileReadOnly true");
 }
 
 /* The CD, read alone. */
