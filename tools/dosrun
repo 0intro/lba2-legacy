@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+#
+# dosrun: run the 1997 game, or a build of ours, in DOSBox, in our Xephyr
+# (xrun).
+#
+#     dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-e exe] [-c dosbox-command]...
+#
+# C: is a hard disk install made as the CD's installer makes one, from the
+# release -v names (eu, the default, is the EU CD's LBA2 directory, and us
+# and usoem the US retail and OEM CDs' TWINSEN directory): its configuration,
+# HQR, island and object files, the programs (LBA2.EXE or TWINSEN.EXE,
+# LBA2.DOS, DOS4GW.EXE), DRIVERS, SAVE and SAVE\SHOOT, VOX with the English
+# voices EN_000.VOX and EN_GAM.VOX, as the EU CD's INSTALE.SCR copies them,
+# and lba2.cfg with English for both languages. The game starts as a player
+# starts it, by the name of its PE (the DOS stub runs dos4gw.exe on
+# lba2.dos). D: is the release's CD: for eu, GOG's image of the first
+# pressing (LBA2.GOG) with the audio track of the Internet Archive's rip,
+# for us and usoem their Redump images, under $LBA2TMP/cd as SOURCES.md
+# there says.
+#
+# -s sets the sound: Miles' DRIVERS\DIG.INI for DOSBox's Sound Blaster 16
+# (sb16, the default, SB16.DIG at 220h, IRQ 7, DMAs 1 and 5), the CD's
+# own (sbpro), or none (no DIG.INI). Every run starts from a fresh install
+# in $LBA2TMP/dos/run unless -k keeps the last one (and its saves). -q
+# mutes DOSBox: the sound is still made, but SDL plays it nowhere. -e runs
+# another LBA2.DOS, copied over the release's. -p leaves DOSBox at the
+# prompt when the game ends. Screenshots (Ctrl+F5) go to $LBA2TMP/cap/dos.
+# Under xrun (XRUN_DISPLAY set) DOSBox uses that display, otherwise dosrun
+# starts xrun itself. -n draws on no display, through SDL's offscreen
+# video and the mouse left free, for a run that needs no keys.
+#
+# LBA2TMP is ../lba2-tmp beside the tree unless set.
+
+set -Eeuo pipefail
+
+TOOLS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+TOP=$(cd -- "$TOOLS/../.." && pwd)
+LBA2TMP=${LBA2TMP:-$TOP/lba2-tmp}
+
+rel=eu
+keep=
+mute=
+nodisplay=
+prompt=
+sound=sb16
+exe=
+cmds=()
+argv=("$@")	# for the run under xrun: the loop below shifts them away
+while (( $# )); do
+	case $1 in
+	-v) rel=${2:?}; shift 2 ;;
+	-k) keep=1; shift ;;
+	-p) prompt=1; shift ;;
+	-q) mute=1; shift ;;
+	-n) nodisplay=1; shift ;;
+	-s)
+		sound=${2:?}
+		case $sound in
+		sb16|sbpro|none) ;;
+		*) echo "dosrun: -s $sound: sb16, sbpro or none" >&2; exit 2 ;;
+		esac
+		soundset=1
+		shift 2
+		;;
+	-e) exe=${2:?}; shift 2 ;;
+	-c) cmds+=("${2:?}"); shift 2 ;;
+	*) echo "usage: dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-e exe] [-c dosbox-command]..." >&2; exit 2 ;;
+	esac
+done
+[[ -z $keep || -z ${soundset:-} ]] || { echo "dosrun: -k keeps the last install's sound: -s sets a fresh one's" >&2; exit 2; }
+
+case $rel in
+eu)
+	src=$LBA2TMP/cd/eu/files/LBA2 dir=LBA2 pe=LBA2.EXE
+	img=$LBA2TMP/gog/lba2/Speedrun/Windows/LBA2.GOG
+	trk=$LBA2TMP/cd/eu/track02.wav ;;
+us|usoem)
+	src=$LBA2TMP/cd/$rel/files/TWINSEN dir=TWINSEN pe=TWINSEN.EXE
+	img='' trk='' ;;
+*) echo "dosrun: the release is eu, us or usoem" >&2; exit 2 ;;
+esac
+[[ -d $src ]] || { echo "dosrun: no $src: unpack the CD as $LBA2TMP/SOURCES.md says" >&2; exit 1; }
+
+if [[ -z $nodisplay && -z ${XRUN_DISPLAY:-} ]]; then
+	exec "$TOOLS/xrun" "$TOOLS/dosrun" "${argv[@]}"
+fi
+
+hd=$LBA2TMP/dos/run
+run=$hd/$dir
+if [[ -z $keep || ! -d $run ]]; then
+	rm -rf -- "${hd:?}"
+	mkdir -p "$run/SAVE/SHOOT" "$run/VOX" "$run/DRIVERS"
+	for f in "$src"/*.CFG "$src"/*.BAT "$src"/*.HQR "$src"/*.ILE "$src"/*.OBL \
+		"$src/$pe" "$src/LBA2.DOS" "$src/DOS4GW.EXE"; do
+		[[ -e $f ]] && cp -- "$f" "$run/"
+	done
+	cp -- "$src"/DRIVERS/* "$run/DRIVERS/"
+	[[ -d $src/SAVE ]] && find "$src/SAVE" -maxdepth 1 -type f -exec cp -- {} "$run/SAVE/" \;
+	cp -- "$src/VOX/EN_000.VOX" "$src/VOX/EN_GAM.VOX" "$run/VOX/"
+	chmod -R u+w "$hd"
+	cfg=$run/LBA2.CFG
+	set_cfg() { sed -i "s/^$1:.*\$/$1: $2\r/" "$cfg"; }
+	set_cfg Language English
+	set_cfg LanguageCD English
+	case $sound in
+	sb16)
+		printf '%s\r\n' ';' ';Miles Sound System V3.6B of 8-Mar-97' ';' '' \
+			'DEVICE      Creative Labs Sound Blaster 16 or AWE32' \
+			'DRIVER      SB16.DIG' 'IO_ADDR     220h' 'IRQ         7' \
+			'DMA_8_BIT   1' 'DMA_16_BIT  5' > "$run/DRIVERS/DIG.INI" ;;
+	sbpro) ;;
+	none) rm -f -- "$run/DRIVERS/DIG.INI" ;;
+	*) echo "dosrun: sound is sb16, sbpro or none" >&2; exit 2 ;;
+	esac
+fi
+[[ -n $exe ]] && cp -- "$exe" "$run/LBA2.DOS"
+
+mkdir -p "$LBA2TMP/cap/dos"
+conf=$hd.conf
+cue=$hd.cue
+if [[ $rel == eu ]]; then
+	printf 'FILE "%s" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\nFILE "%s" WAVE\n  TRACK 02 AUDIO\n    PREGAP 00:02:00\n    INDEX 01 00:00:00\n' \
+		"$img" "$trk" > "$cue"
+else
+	cp -- "$LBA2TMP/cd/$rel"/image/*.cue "$cue"
+	sed -i "s#FILE \"#FILE \"$LBA2TMP/cd/$rel/image/#" "$cue"
+fi
+{
+	printf '[capture]\ncapture_dir = %s\n' "$LBA2TMP/cap/dos"
+	[[ -n $nodisplay ]] && printf '[mouse]\nmouse_capture = nomouse\n'
+	printf '[autoexec]\nmount c "%s"\nimgmount d "%s" -t cdrom\nc:\ncd \\%s\n' "$hd" "$cue" "$dir"
+	(( ${#cmds[@]} )) && printf '%s\n' "${cmds[@]}"
+	printf '%s\n' "${pe%.EXE}"
+	[[ -n $prompt ]] || printf 'exit\n'
+} > "$conf"
+[[ -n $mute ]] && export SDL_AUDIODRIVER=dummy
+[[ -n $nodisplay ]] && export SDL_VIDEODRIVER=offscreen
+# --exit: DOSBox refuses the shell's exit after a program that ran under a
+# second, as a probe does
+end=()
+[[ -n $prompt ]] || end=(--exit)
+exec dosbox --noprimaryconf --nolocalconf --conf "$TOOLS/dosbox.conf" --conf "$conf" "${end[@]}"
