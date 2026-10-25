@@ -27,6 +27,11 @@
 
 InitMatrix3DSF	PROC
 
+		; FIXED: LBA2.DOS and LBA2.EXE load here three floats of the
+		; matrix and three of one at ESI, which the convention leaves
+		; unset, and leave the six on the 387's stack, which a second
+		; call overflows. Load none: the rest reads none of them.
+IFNDEF	FIXES
 		fld	[edi].MAT_M11
 		fld	[edi].MAT_M12
 		fld	[edi].MAT_M13
@@ -34,7 +39,7 @@ InitMatrix3DSF	PROC
 		fld	[esi].MAT_M11
 		fld	[esi].MAT_M21
 		fld	[esi].MAT_M31
-
+ENDIF
 		and	eax,4095
 		and	ebx,4095
 

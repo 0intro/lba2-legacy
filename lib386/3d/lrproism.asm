@@ -106,7 +106,14 @@ LongRotateProjectPointIsoM proc
 		movdf		ecx, mm7
 
 		mov		edx, CameraY
+		; FIXED: LBA2.DOS and LBA2.EXE subtract the turned point's z
+		; in ECX from its x, where the other forms subtract CameraX.
+		; Subtract CameraX.
+IFDEF	FIXES
+		sub		eax, CameraX
+ELSE
 		sub		eax, ecx
+ENDIF
 
 		sub		ebx, edx
 		mov		edx, CameraZ

@@ -353,6 +353,14 @@ Fill_VLGouraudTexture1::add	edi,SIZE_VIDEOLINE
 			pop	edi
 
 @@FastInit:
+			; FIXED: LBA2.DOS and LBA2.EXE build the texel's index in
+			; AX and AND RepMask with all of EAX, whose high word holds
+			; what the slopes or a long line's products left there, so
+			; that a RepMask of more than 16 bits reads past the
+			; texture, here and in the three fillers below. Clear it.
+IFDEF	FIXES
+			xor	eax,eax
+ENDIF
 			mov	ebx,esi
 			mov	edx,ebp
 
@@ -579,6 +587,9 @@ Fill_VLGouraudTexture2::add	edi,SIZE_VIDEOLINE
 			pop	edi
 
 @@FastInit:
+IFDEF	FIXES
+			xor	eax,eax
+ENDIF
 			mov	ebx,esi
 			mov	edx,ebp
 
@@ -825,6 +836,9 @@ Fill_VLGouraudTexture3::add	edi,SIZE_VIDEOLINE
 			pop	edi
 
 @@FastInit:
+IFDEF	FIXES
+			xor	eax,eax
+ENDIF
 			mov	ebx,esi
 			mov	edx,ebp
 
@@ -1083,6 +1097,9 @@ Fill_VLGouraudTexture4::add	edi,SIZE_VIDEOLINE
 			pop	edi
 
 @@FastInit:
+IFDEF	FIXES
+			xor	eax,eax
+ENDIF
 			mov	ebx,esi
 			mov	edx,ebp
 

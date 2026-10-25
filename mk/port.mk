@@ -75,18 +75,14 @@ $(O)/asmreplay$(EXE): $(patsubst %,$(R)/%.o,$(ORACLEMAIN) $(ORACLETESTS) $(XLATM
 # make c99: the C as C99, the target's compiler reading each module a
 # port builds, sys/compat.h first, in the configuration of neither 1997
 # build, the port's, and with every warning on the new C. A diagnostic
-# fails the check, but clang's at the faults the old C keeps as it
-# shipped them (C99OLDFLAGS): a comparison out of its type's range and a
-# loop emptied by its semicolon.
+# fails the check.
 C99FLAGS=-std=c99 -pedantic -Werror -fsyntax-only -funsigned-char\
 	-include sys/compat.h -Ilib386/h
 C99NEWFLAGS=-Wall -Wextra -Wno-unknown-pragmas -Isys $(SOFTFLOATAPI)
-C99OLDFLAGS_clang=-Wno-empty-body -Wno-tautological-constant-out-of-range-compare
 
 $(O)/c99/%.ok: %.c sys/compat.h sys/dos.h
 	@mkdir -p $(@D)
-	$(COMPILE) $(C99FLAGS)\
-		$(if $(filter $*,$(XLATMODS) $(PRAGMAMODS)),$(C99NEWFLAGS),$(C99OLDFLAGS_$(CC)))\
+	$(COMPILE) $(C99FLAGS) $(if $(filter $*,$(XLATMODS) $(PRAGMAMODS)),$(C99NEWFLAGS))\
 		-MMD -MP -MF $(@:.ok=.d) -MT $@ $(call c99defs,$<) $<
 	touch $@
 

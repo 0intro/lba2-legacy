@@ -45,7 +45,15 @@ RotateM		proc
 		movdt		mm0, SinTab[edx]; mm0 = 0  0  .  S	Penalty of 3 cycles with 50% chances
 		punpcklwd	mm7, mm6	; mm7 = .  .  Z  X
 
+		; FIXED: LBA2.DOS and LBA2.EXE read the cosine with the word
+		; after it, which at angle 4095 lies past SinTab. Read the
+		; cosine alone.
+IFDEF	FIXES
+		movzx		edx, word ptr CosTab[edx]
+		movdt		mm1, edx	; mm1 = 0  0  0  C
+ELSE
 		movdt		mm1, CosTab[edx]; mm1 = 0  0  .  C	If penalty above then another 3 cyles penalty
+ENDIF
 		punpckldq	mm7, mm7	; mm7 = Z  X  Z  X
 
 		psubw		mm2, mm0	; mm2 = 0  0  . -S

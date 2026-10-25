@@ -28,6 +28,14 @@
 ;	modify exact	[ecx esi edi]
 
 RotTransListF	proc
+		; FIXED: LBA2.DOS and LBA2.EXE test the count after each point,
+		; so that from 0 or less they run through memory. Return at
+		; once for it.
+IFDEF	FIXES
+		test	ecx, ecx
+		jle	RetList
+ENDIF
+
 		lea	esi, [esi+ecx*8]
 		lea	ecx, [ecx*8]
 
@@ -123,6 +131,10 @@ EnterLoop:
 
 		fistp	word ptr[edi+ecx-4]
 
+IFDEF	FIXES
+		ret
+RetList:
+ENDIF
 		ret
 RotTransListF	endp
 

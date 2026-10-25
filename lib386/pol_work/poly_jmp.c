@@ -199,14 +199,17 @@ Jmp_SolidFogZBuf(U32 color, S32 Nb_Points, Struc_Point *Ptr_Points)
 	return Fill_PolyClip(Nb_Points, Ptr_Points);
 }
 
-/*
- * Jmp_TrameFogZBuf is poly_jmp.asm Jmp_TrameFogZBuf, which takes the
- * color of Fill_Logical_Palette's first entry, whatever the polygon's.
- */
+/* Jmp_TrameFogZBuf is poly_jmp.asm Jmp_TrameFogZBuf */
 static S32
 Jmp_TrameFogZBuf(U32 color, S32 Nb_Points, Struc_Point *Ptr_Points)
 {
-	color = (color & ~0xffu) | Fill_Logical_Palette[0];
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE take Fill_Logical_Palette's first
+	 * entry, whatever the polygon's color, here and in Jmp_TrameFogNZW.
+	 * The assembly and the C take its color's entry, as Jmp_TrameFog
+	 * does.
+	 */
+	color = (color & ~0xffu) | Fill_Logical_Palette[color];
 	Fill_Filler = Filler_TrameZBuf;
 	Fill_Trame_Parity = 0;
 	Fill_Color = color;
@@ -256,11 +259,11 @@ Jmp_SolidFogNZW(U32 color, S32 Nb_Points, Struc_Point *Ptr_Points)
 	return Fill_PolyClip(Nb_Points, Ptr_Points);
 }
 
-/* Jmp_TrameFogNZW is poly_jmp.asm Jmp_TrameFogNZW, which takes Fill_Logical_Palette's first color as Jmp_TrameFogZBuf */
+/* Jmp_TrameFogNZW is poly_jmp.asm Jmp_TrameFogNZW */
 static S32
 Jmp_TrameFogNZW(U32 color, S32 Nb_Points, Struc_Point *Ptr_Points)
 {
-	color = (color & ~0xffu) | Fill_Logical_Palette[0];
+	color = (color & ~0xffu) | Fill_Logical_Palette[color];
 	Fill_Filler = Filler_TrameNZW;
 	Fill_Trame_Parity = 0;
 	Fill_Color = color;

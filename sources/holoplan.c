@@ -268,7 +268,17 @@ void	DrawListHoloPlan(void)
 
 	timer = TimerRefHR*2	;
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE read DecalTimerRef at NumObjectif
+	 * when it holds 1000, the hero, past the array, and take the
+	 * timer from a word that holds 3072 there. The test reads the
+	 * array alone.
+	 */
 	if (( NumObjectif != OldObjectif )
+#ifdef	FIXES
+	AND ( NumObjectif >= 0 )
+	AND ( NumObjectif < MAX_OBJECTIF+MAX_CUBE )
+#endif
 	AND ( DecalTimerRef[NumObjectif] == 3072 ))
 	{
 		DecalTimerRef[NumObjectif] -= timer	;
@@ -540,13 +550,28 @@ S32	FindNearestOutsideArrow( S32 xt, S32 yt, S32 zt )
 			if ( dist < min )
 			{
 				arrow = i	;
+#ifdef	FIXES
+				min = dist	;
+#else
 				dist = min	;
+#endif
 			}
 		}
 	}
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE write dist = min where min = dist
+	 * was meant, then test the last arrow's dist, 9999 once an arrow
+	 * is nearer than that, so that the search answers -1 at every
+	 * place. min keeps the nearest arrow's distance, which the test
+	 * reads.
+	 */
 	if (( arrow != -1 )
+#ifdef	FIXES
+	AND ( min <= DISTANCE_EXT ))	return(arrow)	;
+#else
 	AND ( dist <= DISTANCE_EXT ))	return(arrow)	;
+#endif
 
 	return(-1)	;
 }
@@ -591,6 +616,16 @@ void	InitObjectifIsland(void)
 
 	}
 	else	SearchFirstValidObjectifIsland()	;
+
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE read TabArrow[-1] for the
+	 * reticule's place when no arrow of the zoomed island is valid.
+	 * NumObjectif stays -1, for which AffReticule returns at once, and
+	 * the reticule's place keeps its last value.
+	 */
+#ifdef	FIXES
+	if ( NumObjectif == -1 )	return	;
+#endif
 
 	if ( NumObjectif != 1000 )
 	{

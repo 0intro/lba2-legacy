@@ -148,9 +148,21 @@ SetTargetCamera::
 
 		push	edx
 
+		; FIXED: LBA2.DOS and LBA2.EXE subtract CameraZ from ECX and
+		; CameraY from EBX, where the pragma passes y in ECX and z in
+		; EBX, so that the camera aims at the target's x, z and y.
+		; Subtract each from its own, and give GetAngleVector3D y in
+		; EBX and z in ECX.
+IFDEF	FIXES
+		sub	ecx, CameraY
+		sub	ebx, CameraZ
+		sub	eax, CameraX
+		xchg	ebx, ecx
+ELSE
 		sub	ecx, CameraZ
 		sub	ebx, CameraY
 		sub	eax, CameraX
+ENDIF
 
 		call	GetAngleVector3D
 

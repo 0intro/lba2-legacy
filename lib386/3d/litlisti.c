@@ -15,15 +15,16 @@ LightListI(TYPE_MAT *Mat, S16 *Dst, TYPE_VT16 *Src, S32 NbPt)
 {
 	S32 lx, ly, l, k;
 
-	if (NbPt == 0)
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE return for a count of 0 alone, and
+	 * from one below 0 run through memory. The assembly and the C return
+	 * for it too.
+	 */
+	if (NbPt <= 0)
 		return;
 	InverseRotatePointI(Mat, CameraXLight, CameraYLight, CameraZLight);
 	lx = X0;
 	ly = Y0;
-	/*
-	 * FIXED: the assembly counts its points down to 0 after each, and
-	 * from a count below 0 runs through memory. The C tests it before each.
-	 */
 	for (k = 0; k < NbPt; k++) {
 		l = (S32)((U32)Src[k].X*(U32)lx + (U32)Src[k].Y*(U32)ly + (U32)Src[k].Z*(U32)Z0);
 		if (l < 0)

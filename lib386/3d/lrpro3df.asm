@@ -61,8 +61,47 @@ LongRotateProjectPoint3DF::
 		mov	[Yp], ebx
 
 		mov	[Xp], eax
-					; 0  1  2  3  4  5  6  7
 
+		; FIXED: LBA2.DOS and LBA2.EXE pair x with the matrix's third
+		; column and z with its first, add into registers they have
+		; emptied, and leave the 387's stack deeper than they found
+		; it. Turn the point by the matrix's rows, as LongRotatePointF
+		; does, and leave Z", Y' and X' alone on the stack.
+					; 0  1  2  3  4  5  6  7
+IFDEF	FIXES
+		fild	[Xp]		; X
+		fild	[Yp]		; Y  X
+		fild	dword ptr[esp]	; Z  Y  X
+		fld	st(2)		; X  Z  Y  X
+		fmul	[esi].MAT_M11	; X1 Z  Y  X
+		fld	st(2)		; Y  X1 Z  Y  X
+		fmul	[esi].MAT_M12	; Y1 X1 Z  Y  X
+		faddp	st(1), st(0)	; P1 Z  Y  X
+		fld	st(1)		; Z  P1 Z  Y  X
+		fmul	[esi].MAT_M13	; Z1 P1 Z  Y  X
+		faddp	st(1), st(0)	; X' Z  Y  X
+		fld	st(3)		; X  X' Z  Y  X
+		fmul	[esi].MAT_M21	; X2 X' Z  Y  X
+		fld	st(3)		; Y  X2 X' Z  Y  X
+		fmul	[esi].MAT_M22	; Y2 X2 X' Z  Y  X
+		faddp	st(1), st(0)	; P2 X' Z  Y  X
+		fld	st(2)		; Z  P2 X' Z  Y  X
+		fmul	[esi].MAT_M23	; Z2 P2 X' Z  Y  X
+		faddp	st(1), st(0)	; Y' X' Z  Y  X
+		fxch	st(4)		; X  X' Z  Y  Y'
+		fmul	[esi].MAT_M31	; X3 X' Z  Y  Y'
+		fxch	st(3)		; Y  X' Z  X3 Y'
+		fmul	[esi].MAT_M32	; Y3 X' Z  X3 Y'
+		faddp	st(3), st(0)	; X' Z  P3 Y'
+		fxch	st(1)		; Z  X' P3 Y'
+		fmul	[esi].MAT_M33	; Z3 X' P3 Y'
+		faddp	st(2), st(0)	; X' Z' Y'
+		fild	[CameraZrClip]	; ZC X' Z' Y'
+		fsubrp	st(2), st(0)	; X' Z" Y'
+		fxch	st(2)		; Y' Z" X'
+		fxch	st(1)		; Z" Y' X'
+		fst	dword ptr[esp]	; Z" Y' X'
+ELSE
 		fild	dword ptr[esp]  ; Z
 
 		fild	[Yp]		; Y  Z
@@ -129,7 +168,7 @@ LongRotateProjectPoint3DF::
 		fxch	st(1)		; X3 Z" Y' P3
 
 		faddp	st(3), st(0)	; Z" Y' X'
-
+ENDIF
 		pop	eax
 
 		test	eax, eax

@@ -61,7 +61,6 @@ void	polysetraw(void*, uint32_t);
 void	polysetptr(void*, void*);
 void	polysetrnd(void*);
 void	polycolor(int32_t, int32_t);
-int	polysafe(const void*, int, int32_t);
 void	polyours(int);
 int	polyboth(void (*)(int, void*), void*, char*);
 

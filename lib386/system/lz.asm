@@ -50,6 +50,16 @@ ENDIF
 			push	ebp
 
 			mov	ebp, ecx		; EBP = decomp size
+
+			; FIXED: LBA2.DOS and LBA2.EXE end at a count of exactly
+			; 0, so that a copy past the end of damaged data, or a
+			; size of 0, runs on through memory. End at 0 or below,
+			; here and after each copy. Taken from the Classic 3.2.4.
+IFDEF	FIXES
+			test	ebp, ebp
+			jle	termine
+ENDIF
+
 			mov	dl, 8			; 1 octet info pour 8 data de 8 ou
 							; 16 bits (ca depend du bit...)
 boucle:
@@ -120,7 +130,11 @@ okw:
 			rep	movsw			; on fait la recopie
 
 			test	ebp, ebp		; il en reste ?
+IFDEF	FIXES
+			jle	termine			; ...
+ELSE
 			je	termine			; ...
+ENDIF
 
 			dec	dl			; il reste des bits d'info ?
 			jne	next                    ; ...
@@ -151,7 +165,11 @@ ALIGN_Ok:
 			inc	edi
 Fast_Done:
 			test	ebp, ebp		; il en reste ?
+IFDEF	FIXES
+			jle	termine			; ...
+ELSE
 			je	termine			; ...
+ENDIF
 
 			dec	dl			; il reste des bits d'info ?
 			jne	next                    ; ...

@@ -226,7 +226,17 @@ void	InitGrilleExt( U32 numcube )
 		case 0:
 			if( TEMPETE_FINIE )
 			{
+				/*
+				 * FIXED: LBA2.DOS and LBA2.EXE seek "citabeau" in a
+				 * name that holds "citabau", so that the island loads
+				 * again at each change of cube. The name sought is
+				 * "citabau".
+				 */
+#ifdef	FIXES
+				if( !strstr(IslandName,"citabau") )
+#else
 				if( !strstr(IslandName,"citabeau") )
+#endif
 					LastIsland = 1 ;	// pour que le chargement s'effectue
 
 				strcpy( IslandName, PATH_RESSOURCE ) ;
@@ -738,6 +748,18 @@ void	ReajustPosExt( U8 col )
 	}
 	else
 	{
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE take CalculAltitudeObjet's -1
+		 * for a position off the island, below every island's ground,
+		 * for the terrain's altitude, so that an object whose step
+		 * takes it off the island drops to -1 for a frame. Off the
+		 * island the terrain lies at the object's old altitude.
+		 */
+#ifdef	FIXES
+		if( Nxw<0 OR Nxw>64*SIZE_BRICK_XZ-1
+		OR  Nzw<0 OR Nzw>64*SIZE_BRICK_XZ-1 )	coly = OldY ;
+#endif
+
 		if( Nyw>=coly ) // on se trouve au-dessus de la pente du polygone
 		{
 			if( APtObj->CarryBy==-1 )
@@ -1188,6 +1210,18 @@ S32    GetSkateBeta( S32 nx, S32 nz )
 
 	xi = nx>>9 ;	// div512
 	zi = nz>>9 ;	// div512
+
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE index MapSommetY with the cell of a
+	 * position off the island, before or past its 65 by 65 vertices.
+	 * The cell is held to 0 to 63, as GiveTriangle holds its own.
+	 */
+#ifdef	FIXES
+	if( xi < 0 )	xi = 0 ;
+	if( xi > 63 )	xi = 63 ;
+	if( zi < 0 )	zi = 0 ;
+	if( zi > 63 )	zi = 63 ;
+#endif
 
 	zi *= 65 ;
 

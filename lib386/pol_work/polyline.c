@@ -91,10 +91,11 @@ struct Ends
 };
 
 /*
- * a times b over c, as imul and idiv compute it. FIXED: idiv faults
- * where the quotient takes more than 32 bits, as ends whose differences
- * wrap, or a DZ of -2^31 clipped from its whole length, can make it:
- * the C takes its low 32 bits.
+ * a times b over c, as imul and LongIDiv compute it. FIXED: LBA2.DOS and
+ * LBA2.EXE divide by idiv, which faults where the quotient takes more
+ * than 32 bits, as ends whose differences wrap, or a DZ of -2^31
+ * clipped from its whole length, can make it. The assembly, through
+ * LongIDiv, and the C keep its low 32 bits.
  */
 static U32
 muldiv(U32 a, U32 b, U32 c)
@@ -322,9 +323,7 @@ plot:
 /*
  * The ends of a line of the Z buffer moved onto the window, Z1 and Z2
  * with them, as Line_ZBuffer and Line_ZBuffer_NZW clip it, and what is
- * left to draw. As the assembly does, a horizontal line whose first end
- * lies right of the window falls out where its second end lies right of
- * the window's left edge, the test of ClipXMax there made on ClipXMin.
+ * left to draw.
  */
 static int
 clipz(Ends *l)
@@ -369,7 +368,13 @@ clipz(Ends *l)
 				Z1 -= muldiv((U32)l->x0 - (U32)ClipXMin, DZ, dx);
 				l->x0 = ClipXMin;
 			} else if (l->x0 > ClipXMax) {
-				if (l->x1 > ClipXMin)
+				/*
+				 * FIXED: LBA2.DOS and LBA2.EXE test x1 against
+				 * ClipXMin here, so that a horizontal line coming in
+				 * from the window's right vanishes. The assembly and
+				 * the C test it against ClipXMax.
+				 */
+				if (l->x1 > ClipXMax)
 					return Done;
 				Z1 -= muldiv((U32)l->x0 - (U32)ClipXMax, DZ, dx);
 				l->x0 = ClipXMax;
@@ -448,26 +453,23 @@ colorz(S32 coul)
 	Color = c;
 }
 
-/* Z's step along a line of n steps, DZ over n, its sign turned where step is negative, as idiv divides */
+/*
+ * Z's step along a line of n steps, DZ over n, as idiv divides. FIXED:
+ * LBA2.DOS and LBA2.EXE negate it where the line steps left along X or
+ * up along Y, so that Z runs away from Z2 there. The assembly and the C
+ * step it from Z1 to Z2 whatever the line's way.
+ */
 static U32
-zstep(U32 step, U32 n)
+zstep(U32 n)
 {
-	U32 dz;
-
-	dz = DZ;
-	if ((S32)step < 0)
-		dz = 0 - dz;
-	return (U32)((S32)dz / (S32)n);
+	return (U32)((S32)DZ / (S32)n);
 }
 
 /*
  * Line_ZBuffer is polyline.asm Line_ZBuffer: the line from x0, y0 to x1,
  * y1 in coul's low byte, through the fog's palette where Fill_Flag_Fog
  * says so, clipped to the window, where the Z buffer holds its Z or
- * more, which it then takes, Z from z0 to z1 in 16.16. As the assembly
- * does, Z's step is the opposite of what it should be where the line
- * runs to the left along X or upward along Y, and a line of one point
- * is plotted whatever the Z buffer holds.
+ * more, which it then takes, Z from z0 to z1 in 16.16.
  */
 void
 Line_ZBuffer(S32 x0, S32 y0, S32 z0, S32 x1, S32 y1, S32 z1, S32 coul)
@@ -490,6 +492,17 @@ Line_ZBuffer(S32 x0, S32 y0, S32 z0, S32 x1, S32 y1, S32 z1, S32 coul)
 	case Plot:
 		if (l.y0 < ClipYMin || l.y0 > ClipYMax)
 			return;
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE plot a line of one point
+		 * whatever the Z buffer holds. The assembly and the C plot it
+		 * where the Z buffer holds its Z or more, which it then takes,
+		 * as the other lines' points.
+		 */
+		off = PTR_TabOffLine[l.y0] + (U32)l.x0;
+		z = (U16)((S32)Z1 >> 16);
+		if (PtrZBuffer[off] < z)
+			return;
+		PtrZBuffer[off] = z;
 		*pixel(l.x0, l.y0) = Color;
 		return;
 	}
@@ -510,7 +523,7 @@ Line_ZBuffer(S32 x0, S32 y0, S32 z0, S32 x1, S32 y1, S32 z1, S32 coul)
 		patch_Line_ZBuffer_DY = dy;
 		patch_Line_ZBuffer_DX = dx;
 		patch_Line_ZBuffer_DX1 = dx;
-		q = zstep(xstep, dx);
+		q = zstep(dx);
 		patch_Line_ZBuffer_DZ = q << 16;
 		patch_Line_ZBuffer_IZ = (U32)((S32)q >> 16);
 		patch_Line_ZBuffer_Line = ystep;
@@ -541,7 +554,7 @@ Line_ZBuffer(S32 x0, S32 y0, S32 z0, S32 x1, S32 y1, S32 z1, S32 coul)
 	patch_Line_ZBuffer_YDX = dx;
 	patch_Line_ZBuffer_YDY = dy;
 	patch_Line_ZBuffer_YDY1 = dy;
-	q = zstep(ystep, dy);
+	q = zstep(dy);
 	patch_Line_ZBuffer_YDZ = q << 16;
 	patch_Line_ZBuffer_YIZ = (U32)((S32)q >> 16);
 	patch_Line_ZBuffer_Row = xstep;
@@ -594,6 +607,10 @@ Line_ZBuffer_NZW(S32 x0, S32 y0, S32 z0, S32 x1, S32 y1, S32 z1, S32 coul)
 	case Plot:
 		if (l.y0 < ClipYMin || l.y0 > ClipYMax)
 			return;
+		off = PTR_TabOffLine[l.y0] + (U32)l.x0;
+		z = (U16)((S32)Z1 >> 16);
+		if (PtrZBuffer[off] < z)
+			return;
 		*pixel(l.x0, l.y0) = Color;
 		return;
 	}
@@ -614,7 +631,7 @@ Line_ZBuffer_NZW(S32 x0, S32 y0, S32 z0, S32 x1, S32 y1, S32 z1, S32 coul)
 		patch_Line_ZBuffer_NZW_DY = dy;
 		patch_Line_ZBuffer_NZW_DX = dx;
 		patch_Line_ZBuffer_NZW_DX1 = dx;
-		q = zstep(xstep, dx);
+		q = zstep(dx);
 		patch_Line_ZBuffer_NZW_DZ = q << 16;
 		patch_Line_ZBuffer_NZW_IZ = (U32)((S32)q >> 16);
 		patch_Line_ZBuffer_NZW_Line = ystep;
@@ -642,7 +659,7 @@ Line_ZBuffer_NZW(S32 x0, S32 y0, S32 z0, S32 x1, S32 y1, S32 z1, S32 coul)
 	patch_Line_ZBuffer_NZW_YDX = dx;
 	patch_Line_ZBuffer_NZW_YDY = dy;
 	patch_Line_ZBuffer_NZW_YDY1 = dy;
-	q = zstep(ystep, dy);
+	q = zstep(dy);
 	patch_Line_ZBuffer_NZW_YDZ = q << 16;
 	patch_Line_ZBuffer_NZW_YIZ = (U32)((S32)q >> 16);
 	patch_Line_ZBuffer_NZW_Row = xstep;

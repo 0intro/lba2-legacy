@@ -393,7 +393,18 @@ void	DrawArrowGlobe( T_SORT *ptt )
 
 	if ( ptt->Num == 2 )//	Twinsen is on me!
 	{//	Recup Y ZV Obj Fleche & Rot to match Arrow Angles...
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE take the arrow's length from
+		 * YMax, where ScaleRotBody3D stored the scaled XMax, which
+		 * equals the small arrow's length. ScaleRotBody3D turns the
+		 * arrow's Y into Z and keeps each value in its field: the
+		 * length is ZMax.
+		 */
+#ifdef	FIXES
+		RotateVector( buf->ZMax+10, ptt->XMin, ptt->YMin, 0 )	;
+#else
 		RotateVector( buf->YMax+10, ptt->XMin, ptt->YMin, 0 )	;
+#endif
 
 		ptt->Xw += X0	;
 		ptt->Yw += Y0	;
@@ -426,7 +437,17 @@ void	DrawListHoloGlobe(S32 pos)
 
 	timer = TimerRefHR*2	;
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE read DecalTimerRef at NumObjectif
+	 * when it holds -1, no objective, before the array, and take the
+	 * timer from a word that holds 3072 there. The test reads the
+	 * array alone.
+	 */
 	if (( NumObjectif != OldObjectif )
+#ifdef	FIXES
+	AND ( NumObjectif >= 0 )
+	AND ( NumObjectif < MAX_OBJECTIF+MAX_CUBE )
+#endif
 	AND ( DecalTimerRef[NumObjectif] == 3072 ))
 	{
 		DecalTimerRef[NumObjectif] -= timer	;

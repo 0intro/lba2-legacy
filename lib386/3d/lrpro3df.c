@@ -9,12 +9,10 @@ Func_LongWorldRotateProjectPoint	LongWorldRotateProjectPoint3DF;
 
 /*
  * LongRotateProjectPoint3DF is lrpro3df.asm LongRotateProjectPoint3DF:
- * meant to turn the point (x, y, z) by Mat on the 387 and project it in
+ * the point (x, y, z) turned by Mat on the 387 and projected in
  * perspective into (Xp, Yp), Xp and Yp both 0x80000000 behind the near
- * plane. Its stack goes astray: it pairs x with the matrix's third
- * column and z with its first, adds into registers it has emptied, and
- * leaves the 387's stack deeper than it found it. The C computes the
- * same. t is the long the assembly pushes, z then the depth as a float.
+ * plane. t is the long the assembly pushes, z then the depth as a
+ * float.
  */
 void
 LongRotateProjectPoint3DF(TYPE_MAT *Mat, S32 x, S32 y, S32 z)
@@ -24,43 +22,45 @@ LongRotateProjectPoint3DF(TYPE_MAT *Mat, S32 x, S32 y, S32 z)
 	t = z;
 	Yp = y;
 	Xp = x;
-	fild32(&t);
-	fild32(&Yp);
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE pair x with the matrix's third column
+	 * and z with its first, add into registers they have emptied, and
+	 * leave the 387's stack deeper than they found it. The assembly and
+	 * the C turn the point by the matrix's rows, as LongRotatePointF
+	 * does, and leave Z", Y' and X' alone on the stack.
+	 */
 	fild32(&Xp);
+	fild32(&Yp);
+	fild32(&t);
 	fldst(2);
-	fmul32(&Mat->F.M31);
-	fldst(2);
-	fmul32(&Mat->F.M32);
-	fldst(2);
-	fmul32(&Mat->F.M33);
-	fldst(5);
-	fmul32(&Mat->F.M21);
-	fldst(5);
-	fmul32(&Mat->F.M22);
-	fxch(3);
-	faddp(4);
-	fxch(6);
 	fmul32(&Mat->F.M11);
-	fxch(6);
-	fldst(4);
-	fmul32(&Mat->F.M23);
-	fxch(1);
-	faddp(3);
-	fxch(5);
+	fldst(2);
 	fmul32(&Mat->F.M12);
-	fild32(&CameraZrClip);
-	fxch(2);
-	faddp(4);
-	fxch(4);
+	faddp(1);
+	fldst(1);
 	fmul32(&Mat->F.M13);
+	faddp(1);
+	fldst(3);
+	fmul32(&Mat->F.M21);
+	fldst(3);
+	fmul32(&Mat->F.M22);
+	faddp(1);
+	fldst(2);
+	fmul32(&Mat->F.M23);
+	faddp(1);
 	fxch(4);
-	faddp(6);
-	fsubrp(2);
-	faddp(5);
+	fmul32(&Mat->F.M31);
+	fxch(3);
+	fmul32(&Mat->F.M32);
 	faddp(3);
-	fst32((float*)&t);
 	fxch(1);
-	faddp(3);
+	fmul32(&Mat->F.M33);
+	faddp(2);
+	fild32(&CameraZrClip);
+	fsubrp(2);
+	fxch(2);
+	fxch(1);
+	fst32((float*)&t);
 	if (t < 0) {
 		Xp = INT32_MIN;
 		Yp = INT32_MIN;

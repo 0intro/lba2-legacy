@@ -85,9 +85,10 @@ timerms(void)
 		ms = 1000 * d / 1193181;
 	}
 	/*
-	 * FIXED: the assembly's division faults where the quotient passes 32
-	 * bits, past 4294967 seconds of the timers: the C keeps its low 32
-	 * bits.
+	 * FIXED: LBA2.DOS divides by 1000 in one div, which faults where the
+	 * quotient passes 32 bits, past 4294967 seconds of the timers, 49.7
+	 * days of the game's 200 Hz timer. The assembly, in two steps at
+	 * L8ce7e, and the C keep its low 32 bits.
 	 */
 	q = (uint64_t)pitperiod * ticks / 1000;
 	ms += (U32)q + timerbasems;

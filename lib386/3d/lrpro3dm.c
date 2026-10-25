@@ -10,8 +10,8 @@ Func_LongWorldRotateProjectPoint	LongWorldRotateProjectPoint3DM;
 extern S32	MMX_DEMI2[2];
 
 /*
- * Whether idiv divides the 64 bits n by d, its quotient in *q: it
- * faults where d is 0 or the quotient leaves the longs.
+ * Whether LongIDiv divides the 64 bits n by d, its quotient in *q: it
+ * sets the carry where d is 0 or the quotient leaves the longs.
  */
 static int
 idiv(int64_t n, S32 d, S32 *q)
@@ -42,9 +42,10 @@ project(S32 x, S32 y, S32 z)
 	dy = (S32)((U32)y - (U32)CameraYr);
 	dz = (S32)((U32)z - (U32)CameraZr);
 	/*
-	 * FIXED: the assembly's idiv faults where dz is 0 or the quotient
-	 * leaves the longs, which the game's points keep away from. The C
-	 * takes the point as behind.
+	 * FIXED: LBA2.DOS and LBA2.EXE divide by idiv, which faults where
+	 * dz is 0 or the quotient leaves the longs, which the game's points
+	 * keep away from. The assembly, through LongIDiv, and the C take
+	 * the point as behind.
 	 */
 	if (!idiv((int64_t)dx * LFactorX, dz, &qx) || !idiv((int64_t)dy * LFactorY, dz, &qy))
 		goto behind;

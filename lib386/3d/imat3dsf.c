@@ -7,25 +7,20 @@
 /*
  * InitMatrix3DSF is imat3dsf.asm InitMatrix3DSF: MatDst the rotation of
  * 3D Studio's camera, by gamma about z, then alpha about x, then beta
- * about y, in floats on the 387, its translation 0. The assembly first
- * loads six floats it leaves on the 387's stack.
+ * about y, in floats on the 387, its translation 0.
  */
 void
 InitMatrix3DSF(TYPE_MAT *MatDst, S32 alpha, S32 beta, S32 gamma)
 {
 	float *sa, *ca, *sb, *cb, *sg, *cg;
 
-	fld32(&MatDst->F.M11);
-	fld32(&MatDst->F.M12);
-	fld32(&MatDst->F.M13);
 	/*
-	 * FIXED: the assembly loads the next three, M11, M21 and M31, from
-	 * the matrix at ESI, which its convention leaves unset, and faults
-	 * where ESI points nowhere. The C loads them from MatDst.
+	 * FIXED: LBA2.DOS and LBA2.EXE first load three floats of the
+	 * matrix and three of one at ESI, which the convention leaves
+	 * unset, and leave the six on the 387's stack, which a second call
+	 * overflows. The assembly and the C load none: the rest reads none
+	 * of them.
 	 */
-	fld32(&MatDst->F.M11);
-	fld32(&MatDst->F.M21);
-	fld32(&MatDst->F.M31);
 	sa = &SinTabF[alpha & 4095];
 	ca = &CosTabF[alpha & 4095];
 	sb = &SinTabF[beta & 4095];

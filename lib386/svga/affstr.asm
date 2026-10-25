@@ -8,6 +8,12 @@
 ;----------------------------------------------------------------------------
 			EXTRN	SYSCALL	Log		:DWORD
 			EXTRN	SYSCALL	TabOffLine	:DWORD
+IFDEF	FIXES
+			EXTRN	SYSCALL	ClipXMin	:DWORD
+			EXTRN	SYSCALL	ClipYMin	:DWORD
+			EXTRN	SYSCALL	ClipXMax	:DWORD
+			EXTRN	SYSCALL	ClipYMax	:DWORD
+ENDIF
 
 ;----------------------------------------------------------------------------
 			PUBLIC	SYSCALL SizeChar
@@ -298,6 +304,36 @@ AffString		PROC	uses ebp
 			test	esi, esi
 			jz	exit
 
+			; FIXED: LBA2.DOS and LBA2.EXE draw the string whatever
+			; the clip, past the screen where it lies off it. Draw
+			; nothing of a string whose lines leave the clip's, skip
+			; the characters left of the clip, and end before the
+			; first past its right. Taken from the Classic 3.2.4.
+IFDEF	FIXES
+			mov	ecx, [SizeChar]
+			cmp	ebx, ClipYMin
+			jl	exit
+			mov	edx, ClipYMax
+			inc	edx
+			sub	edx, ebx
+			cmp	edx, ecx
+			jl	exit
+			jmp	TestLeft
+SkipLeft:
+			cmp	byte ptr[esi], 0
+			je	exit
+			inc	esi
+			add	eax, ecx
+TestLeft:
+			cmp	eax, ClipXMin
+			jl	SkipLeft
+
+			mov	edx, ClipXMax
+			inc	edx
+			sub	edx, eax
+			push	edx			; the clip's pixels left
+ENDIF
+
 			mov	ebp, TabOffLine[ebx*4]
 
 			add	ebp, Log
@@ -314,7 +350,15 @@ Read_Char:
 			imul	eax, [SizeChar]
 
 			test	eax, eax
+IFDEF	FIXES
+			jz	exit2			; 0 is end of string
+
+			mov	edx, [SizeChar]
+			sub	[esp], edx
+			jl	exit2			; past the clip
+ELSE
 			jz	exit			; 0 is end of string
+ENDIF
 
 			mov	edi, ebp
 			mov	dh, byte ptr[SizeChar]
@@ -348,6 +392,10 @@ skip:
 
 			add	ebp, [SizeChar]
 			jmp	Read_Char		; next char
+IFDEF	FIXES
+exit2:
+			pop	edx
+ENDIF
 exit:
 			ret
 

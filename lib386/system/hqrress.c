@@ -130,6 +130,25 @@ void	HQR_Free_Ressource(T_HQR_HEADER *header)
 // retourne le pointeur mémoire de la fiche (index) demandée
 T_HQR_BLOC	*HQR_GiveBloc(S32 index, S32 nbindex, T_HQR_BLOC *bloc)	;
 
+/*
+ * FIXED: LBA2.DOS and LBA2.EXE shift the count into a byte offset, which
+ * wraps below 0 and from 2^28 entries, so that the search runs on
+ * through memory. Count the entries: none below 1, all from 2^28.
+ */
+#ifdef	FIXES
+#pragma aux HQR_GiveBloc       =               	\
+"               test    ecx, ecx        "       \
+"               jle     notfound        "       \
+"se0:           cmp     edx, [eax]      "       \
+"               je      quit            "       \
+"               add     eax, 16         "       \
+"               dec     ecx             "       \
+"               jnz     se0             "       \
+"notfound:      xor     eax, eax        "       \
+"quit:                                  "       \
+        parm    [edx] [ecx] [eax]               \
+	modify	[ebx]
+#else
 #pragma aux HQR_GiveBloc       =               	\
 "               shl     ecx, 4          "       \
 "               jz      notfound        "       \
@@ -151,6 +170,7 @@ T_HQR_BLOC	*HQR_GiveBloc(S32 index, S32 nbindex, T_HQR_BLOC *bloc)	;
 "quit:                                  "       \
         parm    [edx] [ecx] [eax]               \
 	modify	[ebx]
+#endif
 
 //──────────────────────────────────────────────────────────────────────────
 // supprime une fiche dans le buffer d'une ressource

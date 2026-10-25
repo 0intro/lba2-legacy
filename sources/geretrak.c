@@ -248,7 +248,17 @@ void	DoTrack( U8 numobj )
 			AND CinemaMode>1 )
 			{
 				ResetCinemaMode() ;
+				/*
+				 * FIXED: LBA2.DOS and LBA2.EXE set flag to -1,
+				 * which ends DoLife's loop, but DoTrack's goes on
+				 * while flag is nonzero, and runs the track on.
+				 * FALSE ends it.
+				 */
+#ifdef	FIXES
+				flag = FALSE ;	// sort de la boucle
+#else
 				flag = -1 ;	// sort de la boucle
+#endif
 			}
 			else
 			{

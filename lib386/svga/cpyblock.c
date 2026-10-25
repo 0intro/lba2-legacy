@@ -58,11 +58,12 @@ CopyBlock(S32 x0, S32 y0, S32 x1, S32 y1, void *src, S32 xd, S32 yd, void *dst)
 	if (y1 > ClipYMax)
 		y1 = ClipYMax;
 	/*
-	 * FIXED: the assembly takes the block for empty where x1 less x0, or
-	 * y1 less y0, comes out below 0. One whose right or bottom edge lies
-	 * more than 2^31 short of its left or top wraps above 0, and the
-	 * assembly copies 2^31 lines or more of it until it faults. The C
-	 * compares the edges, and copies nothing of such a block.
+	 * FIXED: LBA2.DOS and LBA2.EXE take the block for empty where x1
+	 * less x0, or y1 less y0, comes out below 0, so that one whose edges
+	 * lie more than 2^31 apart, the right or bottom short of the left or
+	 * top, wraps above 0 and 2^31 lines or more of it are copied until
+	 * they fault. The assembly and the C compare the edges, and copy
+	 * nothing of such a block. Taken from the Classic 3.2.4.
 	 */
 	if (x1 < x0 || y1 < y0)
 		return;

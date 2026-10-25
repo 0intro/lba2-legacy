@@ -172,6 +172,15 @@ ENDIF
 
 NextPointRotListI::
 
+		; FIXED: LBA2.DOS and LBA2.EXE test the end after each point
+		; for its very address, so that from a count of 0 or less
+		; they run through memory. Test it before the first point,
+		; and go on while below it.
+IFDEF	FIXES
+		cmp	edi, End_Loop
+		jae	EndList
+NextPoint:
+ENDIF
 patch_Delta0::	movsx	ebp, word ptr[edi+12345678h]	; X			1
 
 patch_Delta1::	movsx	edx, word ptr[edi+12345678h]	; Y
@@ -236,8 +245,12 @@ patch_End::	cmp	edi, 12345678h			;			16
 		mov	[edi-6], ax
 		mov	[edi-4], ebp
 
+IFDEF	FIXES
+		jb	NextPoint
+EndList:
+ELSE
 		jne	NextPointRotListI
-
+ENDIF
 		pop	ebp
 		ret
 RotateListIEnd::

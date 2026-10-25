@@ -77,15 +77,32 @@ AffGraph		proc	uses ebp
 
 ;----------------------------------------------- Test Clipping
 
+			; FIXED: LBA2.DOS and LBA2.EXE take the right and bottom
+			; edges as they wrap, so that a sprite whose edge wraps
+			; past 2^31 passes the clip's tests and is drawn far from
+			; the screen until it faults. Draw nothing where an edge
+			; wraps, EAX its bottom edge as for a sprite outside the
+			; clip.
+IFNDEF	FIXES
 			add	edx, ebx
 			add	eax, ecx
+ENDIF
 			dec	edx
 			dec	eax
 
 			mov	[ScreenXMin], ebx
 			mov	[ScreenYMin], ecx
+IFDEF	FIXES
+			add	edx, ebx
+			mov	[ScreenXMax], edx
+			jo	WrapGraph
+			add	eax, ecx
+			mov	[ScreenYMax], eax
+			jo	EndGraph
+ELSE
 			mov	[ScreenXMax], edx
 			mov	[ScreenYMax], eax
+ENDIF
 
 			cmp	ebx, ClipXMin
 			jl	ClippingGraph
@@ -172,6 +189,14 @@ JumpZero:		inc	esi
 			dec	bh		; NbLine--
 			jne	NextLine	; Next Line
 			ret
+
+IFDEF	FIXES
+;----------------------------------------------- Right Edge Wrapped
+
+WrapGraph:		add	eax, ecx
+			mov	[ScreenYMax], eax
+			ret
+ENDIF
 
 ;-------------------------------------------------------------------- Clipping
 ;		Graph : ( EBX, ECX ) ( EDX, EAX )

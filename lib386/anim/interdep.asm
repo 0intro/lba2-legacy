@@ -81,6 +81,12 @@ skiptrans:
 		mov	[ebx].Status, STATUS_CHANGE
 
 		sub	ecx, ebp		; ecx = nb steps
+		; FIXED: LBA2.DOS and LBA2.EXE divide by the frame's time,
+		; which faults where it is 0, the clock behind the last
+		; timer. Take such a frame for reached.
+IFDEF	FIXES
+		jz	timesup
+ENDIF
 		sub	eax, ebp		; eax = delta steps
 		mov	ebp, ecx
 		inc	ecx

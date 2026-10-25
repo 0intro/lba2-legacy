@@ -821,7 +821,17 @@ void	GereAnimAction( T_OBJET *ptrobj, U8 numobj )
 						vitesse,
 						poids ) ;
 			}
+			/*
+			 * FIXED: LBA2.DOS and LBA2.EXE skip 8 bytes past the
+			 * frame, where the action's arguments take 7, so that an
+			 * action after it would be read from its second byte.
+			 * The skip is 7.
+			 */
+#ifdef	FIXES
+			else	ptrc += 7 ;
+#else
 			else	ptrc += 8 ;
+#endif
 			break ;
 
 		case F_SHIELD:

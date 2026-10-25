@@ -117,7 +117,15 @@ LongRotateM	proc
 		movq		mm7, mm6	; mm7 = Zh Xh Zl Xl
 		psrlw		mm6, 1		; mm6 = .  .  Zl Xl	(>>1)
 
+		; FIXED: LBA2.DOS and LBA2.EXE read the cosine with the word
+		; after it, which at angle 4095 lies past SinTab. Read the
+		; cosine alone.
+IFDEF	FIXES
+		movzx		edx, word ptr CosTab[edx]
+		movdt		mm1, edx	; mm1 = 0  0  0  C
+ELSE
 		movdt		mm1, CosTab[edx]; mm1 = 0  0  .  C	If penalty above then another 3 cyles penalty
+ENDIF
 		psrlq		mm7, 32		; mm7 = 0  0  Zh Xh
 
 		punpckldq	mm6, mm7	; mm6 = Zh Xh Zl Xl	(>>0  >>1)

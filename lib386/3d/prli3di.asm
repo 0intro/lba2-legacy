@@ -27,6 +27,10 @@
 
 		.CODE
 
+IFDEF	FIXES
+		extrn	SYSCALL	LongIDiv:PROC
+ENDIF
+
 ;*══════════════════════════════════════════════════════════════════════════*
 
 		public	SYSCALL	ProjectList3DI
@@ -41,6 +45,14 @@
 ;WARING: OrgX, OrgY OrgZ pushed on the stack
 
 ProjectList3DI proc
+
+		; FIXED: LBA2.DOS and LBA2.EXE test the count after each point,
+		; so that from 0 or less they run through memory. Return at
+		; once for it.
+IFDEF	FIXES
+		test	ecx, ecx
+		jle	RetProj
+ENDIF
 
 		push	ebp
 		lea	ebp, [ecx*4]
@@ -76,13 +88,29 @@ EnterLoop:
 
 		neg	ebx			; -Y
 
+		; FIXED: LBA2.DOS and LBA2.EXE divide by idiv, which faults
+		; where z is 0 or the quotient leaves the longs. Divide
+		; through LongIDiv, and take the point as clipped where it
+		; sets the carry.
 		imul	[LFactorX]		; X
+IFDEF	FIXES
+		push	ecx
+		call	LongIDiv		; / Z
+		jc	OverFlow
+ELSE
 		idiv	ecx			; / Z
+ENDIF
 
 		xchg	eax, ebx
 
 		imul	[LFactorY]              ; -Y
+IFDEF	FIXES
+		push	ecx
+		call	LongIDiv		; / Z
+		jc	OverFlow
+ELSE
 		idiv	ecx			; / Z
+ENDIF
 
 		mov	ecx, [XCentre]
 		mov	edx, [YCentre]
@@ -152,6 +180,10 @@ OverFlow:
 
 		jmp	Exit
 
+IFDEF	FIXES
+RetProj:
+		ret
+ENDIF
 ProjectList3DI endp
 
 ;*══════════════════════════════════════════════════════════════════════════*

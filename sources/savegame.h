@@ -23,7 +23,11 @@ extern void SaveGame(S32 flagmess);
 /*--------------------------------------------------------------------------*/
 extern void LoadGameNumCube(void);
 /*--------------------------------------------------------------------------*/
+#ifdef	FIXES
+extern S32 LoadGamePlayerName(void);
+#else
 extern void LoadGamePlayerName(void);
+#endif
 /*--------------------------------------------------------------------------*/
 extern U8   *LoadGameScreen(void);
 /*--------------------------------------------------------------------------*/
@@ -35,5 +39,9 @@ extern void SaveContexte( S32 savetimerrefhr ) ;
 /*--------------------------------------------------------------------------*/
 extern S32  LoadContexte( S32 *savetimerrefhr ) ;
 /*--------------------------------------------------------------------------*/
+#ifdef	FIXES
+extern S32  ContexteHolds( U8 *p, S32 size ) ;
+/*--------------------------------------------------------------------------*/
+#endif
 
 #endif	// SAVEGAME_H

@@ -71,16 +71,18 @@ SetAngleCamera(S32 alpha, S32 beta, S32 gamma)
 	SetCamera(CameraX, CameraY, CameraZ);
 }
 
-/*
- * SetTargetCamera is camera.asm SetTargetCamera: the camera's angles
- * toward (x, y, z). The assembly takes y, which the pragma passes in
- * ECX, for the third coordinate and z for the second: so does the C.
- */
+/* SetTargetCamera is camera.asm SetTargetCamera: the camera's angles toward (x, y, z) */
 void
 SetTargetCamera(S32 x, S32 y, S32 z, S32 gamma)
 {
-	GetAngleVector3D((S32)((U32)x - (U32)CameraX), (S32)((U32)z - (U32)CameraY),
-		(S32)((U32)y - (U32)CameraZ));
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE subtract CameraZ from y and CameraY
+	 * from z, which they take for the third coordinate and the second,
+	 * so that the camera aims at the target's x, z and y. The assembly
+	 * and the C subtract each from its own, in its place.
+	 */
+	GetAngleVector3D((S32)((U32)x - (U32)CameraX), (S32)((U32)y - (U32)CameraY),
+		(S32)((U32)z - (U32)CameraZ));
 	SetAngleCamera(X0, Y0, gamma);
 }
 

@@ -131,12 +131,13 @@ linestart(U32 x, U32 xmin, U32 s)
 
 /*
  * The texel's index of U and V 8.16 ANDed with mask: V's integer's low
- * byte in the high byte, U's in the low. FIXED: Filler_TextureGouraud,
- * Filler_TextureDither and their chroma key's forms AND RepMask with all
- * of EAX, whose high word holds what Fill_Gouraud_XSlope,
- * Fill_MapU_XSlope or a long line's products left there, so that a
- * RepMask of more than 16 bits (the game's have 16) reads past the
- * texture. The C takes U's and V's bytes alone.
+ * byte in the high byte, U's in the low. FIXED: LBA2.DOS and LBA2.EXE's
+ * Filler_TextureGouraud, Filler_TextureDither and their chroma key's
+ * forms AND RepMask with all of EAX, whose high word holds what
+ * Fill_Gouraud_XSlope, Fill_MapU_XSlope or a long line's products left
+ * there, so that a RepMask of more than 16 bits (the game's have 16)
+ * reads past the texture. The assembly, clearing EAX, and the C take U's
+ * and V's bytes alone.
  */
 static U32
 texel(U32 u, U32 v, U32 mask)

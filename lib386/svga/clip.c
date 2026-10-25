@@ -21,15 +21,24 @@ S32	MemoClipWindowXMax;
 S32	MemoClipWindowYMax;
 
 /*
- * SetClipWindow is clip.asm SetClipWindow: the window set, its right and
- * bottom kept within the mode, and the clip set again within it. The
- * assembly's test before each jae leaves the carry clear, so that its
- * left and top stay as given, below 0 too.
+ * SetClipWindow is clip.asm SetClipWindow: the window set, its left and
+ * top at 0 or more, its right and bottom kept within the mode, and the
+ * clip set again within it.
  */
 void
 SetClipWindow(S32 x0, S32 y0, S32 x1, S32 y1)
 {
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE test the left and the top with jae
+	 * after a test, which always jumps, so that a left or a top below 0
+	 * is kept. The assembly and the C hold them at 0. Taken from the
+	 * Classic 3.2.4.
+	 */
+	if (x0 < 0)
+		x0 = 0;
 	ClipWindowXMin = x0;
+	if (y0 < 0)
+		y0 = 0;
 	ClipWindowYMin = y0;
 	if ((U32)x1 >= ModeResX)
 		x1 = ModeResX - 1;

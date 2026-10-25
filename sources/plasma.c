@@ -34,13 +34,13 @@ step(U32 a, U32 b, int il)
  * pixels, the heights between each point and the one under it, the last
  * line going to the first, each pixel the color of its height.
  *
- * FIXED: the assembly counts the lines and the control points with a
- * byte, and the points between two control points with a long, each
- * from its number or its number less one, and runs 256 lines, 256
- * control points or 2^32 points where it has none to run: a plasma of
- * no control point, of one, or of an Interleave of 0 writes far past
- * TabVirgule and the texture. The C counts each up to its number, which
- * ends such a loop at once.
+ * FIXED: LBA2.DOS and LBA2.EXE count the lines and the control points
+ * with a byte, and the points between two control points with a long,
+ * each from its number or its number less one, and run 256 lines, 256
+ * control points or 2^32 points where there is none to run: a plasma
+ * of no control point, of one, or of an Interleave of 0 writes far past
+ * TabVirgule and the texture. The assembly leaves each such loop at
+ * once, and the C counts each up to its number, which ends it at once.
  */
 void
 Do_Plasma(U8 *PtrEffectStruct)

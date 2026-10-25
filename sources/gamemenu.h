@@ -26,7 +26,11 @@ extern void DrawFireBar( S32 xmin, S32 ymin, S32 xmax, S32 ymax, S32 coul ) ;
 /*--------------------------------------------------------------------------*/
 extern int  my_sort_function( const void *a, const void *b) ;
 /*--------------------------------------------------------------------------*/
+#ifdef	FIXES
+extern S32  PlayerGameList(char **ptrlistname,char *listname,char *endlistname,S32 flagnew);
+#else
 extern S32  PlayerGameList(char **ptrlistname,char *listname,S32 flagnew);
+#endif
 /*--------------------------------------------------------------------------*/
 extern S32  FindPlayerFile(void);
 /*--------------------------------------------------------------------------*/

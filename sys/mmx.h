@@ -33,6 +33,7 @@ void	pand(int, int);
 void	pandm(int, const void*);
 void	por(int, int);
 void	pxor(int, int);
+void	pcmpeqd(int, int);
 void	pcmpgtd(int, int);
 
 void	psllw(int, int);

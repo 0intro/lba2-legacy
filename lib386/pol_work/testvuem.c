@@ -13,7 +13,7 @@ xy(const Struc_Point *p)
 
 /*
  * TestVuePolyM is testvuem.asm TestVuePolyM: TestVuePolyI's test by
- * MMX, its cross product above 0, as pcmpgtd finds it, leaving the MMX
+ * MMX, its cross product above -1, as pcmpgtd finds it, leaving the MMX
  * registers as they are.
  */
 S32
@@ -43,7 +43,13 @@ TestVuePolyM(Struc_Point *ptr)
 	psubw(3, 1);
 	pmaddwd(0, 5);
 	pmaddwd(3, 4);
-	pxor(2, 2);
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE compare the cross product with 0, so
+	 * that a flat triangle counts as hidden, where TestVuePolyI and
+	 * TestVuePolyF count it as facing. The assembly and the C compare it
+	 * with -1.
+	 */
+	pcmpeqd(2, 2);
 	psubd(0, 3);
 	movq(1, 0);
 	psrlq(0, 32);

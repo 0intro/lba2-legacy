@@ -276,6 +276,8 @@ void    LoadListAnim3DS( void )
 #ifdef	FIXES
                 // Charge table de description des anims
                 ListAnim3DS     = (T_ANIM_3DS *)LoadMalloc_HQR( PATH_RESSOURCE"anim3ds.hqr", n ) ;
+                // FIXED: the list's entries.
+                if( ListAnim3DS )       NbAnim3DS = (S32)(LoadMallocFileSize/sizeof(T_ANIM_3DS)) ;
         }
 #else
         }
@@ -965,10 +967,26 @@ startloop:
                         {
                                 NumVersion = NUM_VERSION|SAVE_COMPRESS ;
                                 CopyScreen( Screen, Log ) ;
+#ifdef	FIXES
+                                SaveGame( TRUE ) ;
+#ifdef  _WIN32
+                                /*
+                                 * FIXED: LBA2.EXE deletes a renamed save's old
+                                 * file before it writes the save, which a name
+                                 * Windows refuses, a ? or a *, then loses. The
+                                 * old file goes once the save lies under its new
+                                 * name.
+                                 */
+                                if( stricmp(OldGamePathname,GamePathname)
+                                AND FileSize(GamePathname)
+                                AND FileSize(OldGamePathname) ) Delete( OldGamePathname ) ;
+#endif
+#else
 #ifdef  _WIN32
                                 if( FileSize(OldGamePathname) ) Delete( OldGamePathname ) ;
 #endif
                                 SaveGame( TRUE ) ;
+#endif
                         }
                         ClearPlasmaMenu() ;
 #endif
@@ -1900,6 +1918,9 @@ startloop:
  *══════════════════════════════════════════════════════════════════════════*/
 /*──────────────────────────────────────────────────────────────────────────*/
 
+#ifdef	FIXES
+static  S32     FlagConfigRead = FALSE ;
+#endif
 
 void    ReadConfigFile( void )
 {
@@ -1917,7 +1938,16 @@ void    ReadConfigFile( void )
 
         // LastSave
         ptr = DefFileBufferReadString( "LastSave" ) ;
+        /*
+         * FIXED: LBA2.DOS and LBA2.EXE copy LastSave into PlayerName
+         * whatever its length, up to the 255 characters of a line of
+         * lba2.cfg. A name longer than MAX_SIZE_PLAYER_NAME is passed by.
+         */
+#ifdef	FIXES
+        if( ptr AND strcmp(ptr,"") AND strlen(ptr)<=MAX_SIZE_PLAYER_NAME )    strcpy( PlayerName, ptr ) ;
+#else
         if( ptr AND strcmp(ptr,"") )    strcpy( PlayerName, ptr ) ;
+#endif
 
         Shadow = DefFileBufferReadValueDefault( "Shadow", 3 ) ;
         AllCameras = DefFileBufferReadValueDefault( "AllCameras", TRUE ) ;
@@ -1942,6 +1972,9 @@ void    ReadConfigFile( void )
         // version distributeur
         DistribVersion = DefFileBufferReadValueDefault( "Version", UNKNOWN_VERSION ) ;
 
+#ifdef	FIXES
+        FlagConfigRead = TRUE ;
+#endif
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/
@@ -2161,7 +2194,19 @@ void    TheEndInfo(void)
                         break ;
         }
 
+        /*
+         * FIXED: LBA2.DOS registers TheEndInfo at main's start, so that
+         * an exit before ReadConfigFile writes the settings at their
+         * initial values: the one at a missing lba2.cfg makes the file of
+         * them, and one at a sound driver that fails to start writes them
+         * over the player's, each input's key a 0. The settings are
+         * written once ReadConfigFile has read them.
+         */
+#ifdef	FIXES
+        if( FlagConfigRead )    WriteConfigFile() ;
+#else
         WriteConfigFile() ;
+#endif
 
         Clear3dExt() ;
 }
@@ -2532,13 +2577,25 @@ int main(S32 argc, char *argv[])
 
         PtrZvExtra = (S16 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_GOODIES_GPC ) ;
         if( !PtrZvExtra )       TheEndCheckFile( RESS_HQR_NAME ) ;
+        // FIXED: the table's rows.
+#ifdef	FIXES
+        NbZvExtra = (S32)(LoadMallocFileSize/16) ;
+#endif
 
         PtrZvExtraRaw   = (S16 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_GOODRAW_GPC ) ;
         if( !PtrZvExtraRaw )    TheEndCheckFile( RESS_HQR_NAME ) ;
+        // FIXED: the table's rows.
+#ifdef	FIXES
+        NbZvExtraRaw = (S32)(LoadMallocFileSize/16) ;
+#endif
 
 #ifndef DEMO
         PtrZvAnim3DS    = (S16 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_ANIM3DS_GPC ) ;
         if( !PtrZvAnim3DS )     TheEndCheckFile( RESS_HQR_NAME ) ;
+        // FIXED: the table's rows.
+#ifdef	FIXES
+        NbZvAnim3DS = (S32)(LoadMallocFileSize/16) ;
+#endif
 #endif
 
 //-------------------   buffer sprites
@@ -2659,6 +2716,19 @@ int main(S32 argc, char *argv[])
 			strcpy( GamePathname, ArgV[1] ) ;
 			load = TRUE ;
 		}
+#ifdef	FIXES
+		else if( strlen(PathSave)+strlen(ArgV[1])+sizeof(".LBA") > _MAX_PATH )
+		{
+			/*
+			 * FIXED: LBA2.DOS and LBA2.EXE append the command line's
+			 * name and .LBA to PathSave in GamePathname whatever its
+			 * length, and a name of lba2.cfg's CmdLine, up to 254
+			 * characters, runs past it. A name whose path
+			 * GamePathname cannot hold loads nothing.
+			 */
+			strcpy( GamePathname, "" ) ;
+		}
+#endif
 		else
 		{
 			strcpy( GamePathname, PathSave ) ;
@@ -2953,13 +3023,25 @@ int main(S32 argc, char *argv[])
 
         PtrZvExtra = (S16 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_GOODIES_GPC ) ;
         if( !PtrZvExtra )       TheEndCheckFile( RESS_HQR_NAME ) ;
+        // FIXED: the table's rows.
+#ifdef	FIXES
+        NbZvExtra = (S32)(LoadMallocFileSize/16) ;
+#endif
 
         PtrZvExtraRaw   = (S16 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_GOODRAW_GPC ) ;
         if( !PtrZvExtraRaw )    TheEndCheckFile( RESS_HQR_NAME ) ;
+        // FIXED: the table's rows.
+#ifdef	FIXES
+        NbZvExtraRaw = (S32)(LoadMallocFileSize/16) ;
+#endif
 
 #ifndef DEMO
         PtrZvAnim3DS    = (S16 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_ANIM3DS_GPC ) ;
         if( !PtrZvAnim3DS )     TheEndCheckFile( RESS_HQR_NAME ) ;
+        // FIXED: the table's rows.
+#ifdef	FIXES
+        NbZvAnim3DS = (S32)(LoadMallocFileSize/16) ;
+#endif
 #endif
 
 //-------------------   buffer sprites
@@ -3080,6 +3162,19 @@ int main(S32 argc, char *argv[])
 			strcpy( GamePathname, ArgV[1] ) ;
 			load = TRUE ;
 		}
+#ifdef	FIXES
+		else if( strlen(PathSave)+strlen(ArgV[1])+sizeof(".LBA") > _MAX_PATH )
+		{
+			/*
+			 * FIXED: LBA2.DOS and LBA2.EXE append the command line's
+			 * name and .LBA to PathSave in GamePathname whatever its
+			 * length, and a name of lba2.cfg's CmdLine, up to 254
+			 * characters, runs past it. A name whose path
+			 * GamePathname cannot hold loads nothing.
+			 */
+			strcpy( GamePathname, "" ) ;
+		}
+#endif
 		else
 		{
 			strcpy( GamePathname, PathSave ) ;

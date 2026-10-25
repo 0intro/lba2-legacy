@@ -30,13 +30,12 @@ LightListM(TYPE_MAT *Mat, S16 *Dst, TYPE_VT16 *Src, S32 NbPt)
 	U8 *s, *d;
 	S32 c, rest;
 
-	if (NbPt == 0)
-		return;
 	/*
-	 * FIXED: the assembly takes its count by fours and the rest, and
-	 * from a count below 0 runs through memory. The C returns at once.
+	 * FIXED: LBA2.DOS and LBA2.EXE return for a count of 0 alone, and
+	 * from one below 0 run through memory. The assembly and the C return
+	 * for it too.
 	 */
-	if (NbPt < 0)
+	if (NbPt <= 0)
 		return;
 	InverseRotatePointM(Mat, CameraXLight, CameraYLight, CameraZLight);
 	rest = NbPt;

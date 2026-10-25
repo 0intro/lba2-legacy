@@ -86,6 +86,15 @@ okx:
 		test	ebx,ebx
 		jle	@@CareFactorY
 oky:
+		; FIXED: LBA2.DOS and LBA2.EXE divide 2^32 by each factor,
+		; signed, which faults for 1 and 2: their quotients pass 2^31.
+		; Draw nothing for those, as for a factor of 0.
+IFDEF	FIXES
+		cmp	[factorx],3
+		jl	exit
+		cmp	[factory],3
+		jl	exit
+ENDIF
 		mov	edx,[esi+ecx*4]
 		xor	eax,eax
 
@@ -172,8 +181,15 @@ ENDIF
 		jge	No_ClipXMin
 
 		mov	[ScreenXMin],ebx
+IFNDEF	FIXES
 		dec	ebx
+ENDIF
 
+		; FIXED: LBA2.DOS and LBA2.EXE step the start a pixel less
+		; than the sprite's part left of the clip, and add the start
+		; to that, so that a sprite cut at the clip's left or top is
+		; drawn from the wrong part of it. Set the start, its steps
+		; the pixels cut, here and at the top.
 		mov	edx,[Start_X]
 		sub	ebx,edi
 
@@ -182,7 +198,11 @@ ENDIF
 		add	edx,ebx
 		mov	ebx,[ClipXMin]
 
+IFDEF	FIXES
+		mov	[Start_X],edx		; 16:16
+ELSE
 		add	[Start_X],edx		; 16:16
+ENDIF
 No_ClipXMin:
 		add	edi,ecx			; EDI = Right_X
 
@@ -266,7 +286,9 @@ No_ClipXMax:
 		jge	No_ClipYMin
 
 		mov	[ScreenYMin],ebx
+IFNDEF	FIXES
 		dec	ebx
+ENDIF
 
 		mov	edx,[Start_Y]
 		sub	ebx,edi
@@ -276,7 +298,11 @@ No_ClipXMax:
 		add	edx,ebx
 		mov	ebx,[ClipYMin]
 
+IFDEF	FIXES
+		mov	[Start_Y],edx		; 16:16
+ELSE
 		add	[Start_Y],edx		; 16:16
+ENDIF
 No_ClipYMin:
 		add	edi,ecx			; EDI = Low_Y
 

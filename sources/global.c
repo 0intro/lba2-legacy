@@ -216,6 +216,13 @@ T_HQR_HEADER	*HQRPtrAnim3DS ;
 S16	*PtrZvExtra ;
 S16	*PtrZvExtraRaw ;
 S16	*PtrZvAnim3DS	;
+// FIXED: the rows of 8 words of the sprites' tables and ListAnim3DS's entries, which a save's sprites keep within.
+#ifdef	FIXES
+S32	NbZvExtra ;
+S32	NbZvExtraRaw ;
+S32	NbZvAnim3DS ;
+S32	NbAnim3DS ;
+#endif
 
 /*--------- moteur 3D ----------------------------*/
 U8	*BufferAnim ;

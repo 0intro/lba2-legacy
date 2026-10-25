@@ -29,6 +29,10 @@
 
 		.CODE
 
+IFDEF	FIXES
+		extrn	SYSCALL	LongIDiv:PROC
+ENDIF
+
 ;*══════════════════════════════════════════════════════════════════════════*
 
 		public	SYSCALL	LongProjectPoint3DI
@@ -52,14 +56,30 @@ LongProjectPoint3DI proc
 		sub	ecx, [CameraZr]
 
 		imul	[LFactorX]		; -X
+		; FIXED: LBA2.DOS and LBA2.EXE divide by idiv, which
+		; faults where z is 0 or the quotient leaves the longs.
+		; Divide through LongIDiv, and take the point as behind
+		; where it sets the carry.
+IFDEF	FIXES
+		push	ecx
+		call	LongIDiv		; / -Z
+		jc	error
+ELSE
 		idiv	ecx			; / -Z
+ENDIF
 		add	eax, [XCentre]
 
 		mov	[Xp], eax		; result
 
 		mov	eax, ebx
 		imul	[LFactorY]              ; Y
+IFDEF	FIXES
+		push	ecx
+		call	LongIDiv		; / -Z
+		jc	error
+ELSE
 		idiv	ecx			; / -Z
+ENDIF
 		add	eax, [YCentre]
 
 		mov	[Yp], eax		; result

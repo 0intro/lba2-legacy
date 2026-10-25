@@ -177,10 +177,12 @@ enum
 	Ldl,	/* a long read */
 	Ldf,	/* a float read */
 	Ldd,	/* a double read */
+	Ldq,	/* a quad read */
 	Stw,	/* f(m), a word written at [ecx] */
 	Stl,	/* a long written */
 	Stf,	/* a float written */
 	Std,	/* a double written */
+	Stq,	/* a quad written */
 	Ldcw,	/* f(m), the control word read */
 	Stcw,	/* the control word written */
 	Mm,	/* f(d, s) on MMX registers, d<<3 | s added to the last byte */
@@ -207,10 +209,12 @@ struct Insn
 		void	(*ldl)(const int32_t*);
 		void	(*ldf)(const float*);
 		void	(*ldd)(const double*);
+		void	(*ldq)(const int64_t*);
 		void	(*stw)(int16_t*);
 		void	(*stl)(int32_t*);
 		void	(*stf)(float*);
 		void	(*std)(double*);
+		void	(*stq)(int64_t*);
 		void	(*ldcw)(const uint16_t*);
 		void	(*stcw)(uint16_t*);
 		void	(*mm)(int, int);
@@ -233,6 +237,7 @@ static const Insn x87insns[] = {
 	X87("fld st(i)", Sti, sti, fldst, 0xd9, 0xc0),
 	X87("fild word", Ldw, ldw, fild16, 0xdf, 0x01),
 	X87("fild dword", Ldl, ldl, fild32, 0xdb, 0x01),
+	X87("fild qword", Ldq, ldq, fild64, 0xdf, 0x29),
 	X87("fldz", None, none, fldz, 0xd9, 0xee),
 	X87("fld1", None, none, fld1, 0xd9, 0xe8),
 	X87("fst dword", Stf, stf, fst32, 0xd9, 0x11),
@@ -245,6 +250,7 @@ static const Insn x87insns[] = {
 	X87("fistp word", Stw, stw, fistp16, 0xdf, 0x19),
 	X87("fist dword", Stl, stl, fist32, 0xdb, 0x11),
 	X87("fistp dword", Stl, stl, fistp32, 0xdb, 0x19),
+	X87("fistp qword", Stq, stq, fistp64, 0xdf, 0x39),
 	X87("fadd dword", Ldf, ldf, fadd32, 0xd8, 0x01),
 	X87("fadd qword", Ldd, ldd, fadd64, 0xdc, 0x01),
 	X87("fadd st, st(i)", Sti, sti, faddst, 0xd8, 0xc0),
@@ -303,6 +309,7 @@ static const Insn mmxinsns[] = {
 	MMX("pand mm, qword", Mmld, mmld, pandm, 0xdb, 0x01),
 	MMX("por", Mm, mm, por, 0xeb, 0xc0),
 	MMX("pxor", Mm, mm, pxor, 0xef, 0xc0),
+	MMX("pcmpeqd", Mm, mm, pcmpeqd, 0x76, 0xc0),
 	MMX("pcmpgtd", Mm, mm, pcmpgtd, 0x66, 0xc0),
 	MMX("psllw", Mmsh, mm, psllw, 0x71, 0xf0),
 	MMX("pslld", Mmsh, mm, pslld, 0x72, 0xf0),
@@ -685,6 +692,9 @@ insnone(const Insn *t, int a, int b)
 	case Ldd:
 		t->f.ldd((double*)ourm);
 		break;
+	case Ldq:
+		t->f.ldq((int64_t*)ourm);
+		break;
 	case Stw:
 		t->f.stw((int16_t*)ourm);
 		break;
@@ -696,6 +706,9 @@ insnone(const Insn *t, int a, int b)
 		break;
 	case Std:
 		t->f.std((double*)ourm);
+		break;
+	case Stq:
+		t->f.stq((int64_t*)ourm);
 		break;
 	case Ldcw:
 		t->f.ldcw((uint16_t*)ourm);

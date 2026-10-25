@@ -18,9 +18,7 @@ iso(U32 x, U32 y, U32 z)
 /*
  * LongRotateProjectPointIsoM is lrproism.asm LongRotateProjectPointIsoM:
  * the point (x, y, z) turned by Mat as LongRotatePointM turns it, then
- * projected in isometry into (Xp, Yp). The assembly subtracts the turned
- * point's z from its x, where the other forms subtract CameraX: so does
- * the C.
+ * projected in isometry into (Xp, Yp).
  */
 void
 LongRotateProjectPointIsoM(TYPE_MAT *Mat, S32 x, S32 y, S32 z)
@@ -72,5 +70,10 @@ LongRotateProjectPointIsoM(TYPE_MAT *Mat, S32 x, S32 y, S32 z)
 	yr = (S32)movdf(0);
 	paddd(7, 6);
 	zr = (S32)movdf(7);
-	iso((U32)xr - (U32)zr, (U32)yr - (U32)CameraY, (U32)zr - (U32)CameraZ);
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE subtract the turned point's z from
+	 * its x, where the other forms subtract CameraX. The assembly and
+	 * the C subtract CameraX.
+	 */
+	iso((U32)xr - (U32)CameraX, (U32)yr - (U32)CameraY, (U32)zr - (U32)CameraZ);
 }

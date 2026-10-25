@@ -49,10 +49,10 @@ ClipperZ(STRUC_CLIPVERTEX dst[], STRUC_CLIPVERTEX src[], U32 nbvertex, S32 zclip
 	int out;
 
 	/*
-	 * FIXED: the assembly reads the last vertex's offset from
+	 * FIXED: LBA2.DOS and LBA2.EXE read the last vertex's offset from
 	 * Precalc_Offset[nbvertex-1], before the table where nbvertex is 0
-	 * and past it above 16, and then runs through memory to that
-	 * vertex: the C returns 0 for those.
+	 * and past it above 16, and then run through memory to that vertex.
+	 * The assembly and the C return 0 for those.
 	 */
 	if (nbvertex - 1 >= sizeof Precalc_Offset / sizeof Precalc_Offset[0])
 		return 0;
@@ -84,9 +84,10 @@ ClipperZ(STRUC_CLIPVERTEX dst[], STRUC_CLIPVERTEX src[], U32 nbvertex, S32 zclip
 }
 
 /*
- * edx:eax / d, as idiv divides. FIXED: idiv faults where the quotient
- * takes more than 32 bits, as Z's differences that wrap can make it:
- * the C takes its low 32 bits.
+ * edx:eax / d, as LongIDiv divides. FIXED: LBA2.DOS and LBA2.EXE divide
+ * by idiv, which faults where the quotient takes more than 32 bits, as
+ * Z's differences that wrap can make it. The assembly, through LongIDiv,
+ * and the C keep its low 32 bits.
  */
 static U32
 idiv(int64_t n, S32 d)

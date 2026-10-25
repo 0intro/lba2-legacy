@@ -136,6 +136,9 @@ static void ParseString(char *str)
 void	GetCmdLineWin(char *cmdline)
 {
 	static	char modulefilename[_MAX_PATH] ;
+#ifdef	FIXES
+	static	char cmdlinebuf[MAX_EXTRA_CMD] ;
+#endif
 	char	*ptr	;
 
 	GetModuleFileName(NULL, modulefilename, _MAX_PATH)	;
@@ -153,8 +156,18 @@ void	GetCmdLineWin(char *cmdline)
 	}
 
 	// process cmdline
+	/*
+	 * FIXED: LBA2.EXE copies the command line into ExtraCmd, over the
+	 * words of lba2.cfg's CmdLine that ArgV holds, which then read the
+	 * command line's bytes. The command line has a buffer of its own.
+	 */
+#ifdef	FIXES
+	strncpy(cmdlinebuf, cmdline, MAX_EXTRA_CMD-2)	;
+	ParseString(cmdlinebuf)	;
+#else
 	strncpy(ExtraCmd, cmdline, MAX_EXTRA_CMD-2)	;
 	ParseString(ExtraCmd)	;
+#endif
 }
 
 //----------------------------------------------------------------------------

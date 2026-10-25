@@ -156,7 +156,18 @@ S32	IntersectZV(	S32  x1, S32  y1, S32  z1,
 				);
 		}
 
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE take the second crossing's
+		 * tt, y2-dy1's, for the fourth, which then finds what the
+		 * second finds: the moving box's top crossing the other box's
+		 * top went untested. tt is y2+dy2-dy1's, as on the X and Z
+		 * planes.
+		 */
+#ifdef	FIXES
+		tt = ((y2+dy2-yp1-dy1)<<12)/(y1-yp1);
+#else
 		tt = ((y2-yp1-dy1)<<12)/(y1-yp1);
+#endif
 		if ( (tt>=0) && (tt<=4096) )
 		{
 			TESTINZV(xp1+( (tt*(x1-xp1)) >>12 ),

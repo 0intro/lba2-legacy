@@ -61,7 +61,15 @@ TestVuePolyM		PROC	; Pentium 13
 			pmaddwd		mm0, mm5	; MM0 = Y1(X2-X0) Y0(X0-X2)
 
 			pmaddwd		mm3, mm4	; MM3 = Y2(X1-X0) Y0(X0-X1)
+			; FIXED: LBA2.DOS and LBA2.EXE compare the cross product
+			; with 0, so that a flat triangle counts as hidden, where
+			; TestVuePolyI and TestVuePolyF count it as facing. Compare
+			; it with -1.
+IFDEF	FIXES
+			pcmpeqd		mm2, mm2
+ELSE
 			pxor		mm2, mm2
+ENDIF
 
 			psubd		mm0, mm3	; MM0 = Y1(X2-X0)-Y2(X1-X0) Y0(X0-X2)-Y0(X0-X1)
 

@@ -61,11 +61,24 @@ CopyBlock		proc	,\
 			jle	@@NoClipYMax
 			mov	edx,edi
 @@NoClipYMax:
+			; FIXED: LBA2.DOS and LBA2.EXE take the block for empty
+			; where x1 less x0, or y1 less y0, comes out below 0, so
+			; that one whose edges lie more than 2^31 apart, the right
+			; or bottom short of the left or top, wraps above 0 and
+			; 2^31 lines or more of it are copied until they fault.
+			; Compare the edges. Taken from the Classic 3.2.4.
 			sub	ecx, eax
+IFDEF	FIXES
+			jl	endcopy
+
+			sub	edx, ebx
+			jl	endcopy
+ELSE
 			js	endcopy
 
 			sub	edx, ebx
 			js	endcopy
+ENDIF
 
 			mov	edi,[xd]
 			cmp	edi,[ClipXMin]

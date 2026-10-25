@@ -20,7 +20,8 @@ over(S32 v)
  * long, Over off the words, the box ScreenXMin to ScreenYMax grown to
  * take them in. Each point's Z and Grp take, as a long, half the sum of
  * its X and Z, by which the points are sorted. The result is the last
- * long written.
+ * long written, and where NbPt is 0 or less EAX as the assembly found
+ * it, which the C gives as 0.
  */
 S32
 ProjectListIso(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 OrgZ)
@@ -30,8 +31,9 @@ ProjectListIso(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 O
 
 	v = 0;
 	/*
-	 * FIXED: the assembly tests its count after each point, and from 0
-	 * or less runs through memory. The C tests it before each.
+	 * FIXED: LBA2.DOS and LBA2.EXE test the count after each point, so
+	 * that from 0 or less they run through memory. The assembly and the
+	 * C return at once for it.
 	 */
 	for (k = 0; k < NbPt; k++) {
 		x = Src[k].X;

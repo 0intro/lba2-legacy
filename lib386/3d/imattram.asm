@@ -22,9 +22,21 @@
 
 InitMatrixTransM	PROC
 
+			; FIXED: LBA2.DOS and LBA2.EXE pack the translation's
+			; words in EAX, EBX and ECX, which the pragma says this
+			; keeps. Write the words from them, and keep them.
 			mov	[edi+32], eax
 			mov	[edi+36], ebx
 
+IFDEF	FIXES
+			mov	[edi+40], ecx
+
+			mov	[edi+24], ax
+			mov	[edi+26], bx
+
+			mov	[edi+28], cx
+			mov	word ptr [edi+30], 0
+ELSE
 			shl	ebx, 16
 			and	eax, 0FFFFh
 
@@ -35,6 +47,7 @@ InitMatrixTransM	PROC
 			mov	[edi+24], eax
 
 			mov	[edi+28], ecx
+ENDIF
 
 			ret
 
