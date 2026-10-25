@@ -22,7 +22,8 @@ name: C
 # installs each container job's packages in three tries at most, each
 # cut at 5 minutes, as Fedora's mirrors can stall. make check reads the
 # game's files in $LBA2TMP: the EU CD's (cd/eu), the CDs' images (cd/,
-# gog/) and the records (e2e/): it runs where they are.
+# gog/), GOG's install (gog/) and the records (e2e/): it runs where they
+# are.
 
 on:
   push:

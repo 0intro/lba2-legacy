@@ -40,23 +40,29 @@
  * handles of the port's own, Hport and on, and whose audio tracks are
  * TRACK02.WAV and on at its root, WAV files of 16-bit stereo at 44100
  * Hz, as tools/cdtracks.py writes them. Each part of a path is found
- * whatever its case. A file opened to write is the preferences', the
- * directories leading to it made, held in memory while open, a handle
- * of the port's own, its bytes the file's, the game's copied, or empty
- * with O_TRUNC, and goes to the disk whole at its close, as LBA1's port
- * puts its own: a job writes a file's bytes to a private name beside
- * it, syncs them and renames that over the file, or removes a file.
- * With a writer (setwriter, its thread sdl.c's), the jobs wait for it
- * in the order asked, and each directory of the preferences is read
- * once, at its first use, into a view that every lookup of it answers
- * from, so that the game sees its writes at once and waits neither on
- * the disk nor on a directory, which a rename holds while ext4 flushes
- * the file's data. Without a writer each job is done at once and the
- * disk answers. A stream fopen opens to write goes to the disk at once,
- * the bytes on their way first, and the view takes its file's size and
- * date at its close. C:\ holds LBA2 alone, and the other drives
- * nothing. The old code calls the C library's functions that take a
- * path, or a handle these give, through sys/compat.h's names for these.
+ * whatever its case. In the game's directories, a jingle the 1997 code
+ * names MUSIC\NAME.WAV where they hold none is the Classic's
+ * Music\NAME.ogg, TADPCMn's its Music\trackn.ogg, as its ListJingle
+ * names them, decoded (decode.c) and read through a handle of the
+ * port's own as a WAV file of 16-bit samples at the file's rate, which
+ * MSS's streams play as they play the CD's IMA ADPCM files. A file
+ * opened to write is the preferences', the directories leading to it
+ * made, held in memory while open, a handle of the port's own, its
+ * bytes the file's, the game's copied, or empty with O_TRUNC, and goes
+ * to the disk whole at its close, as LBA1's port puts its own: a job
+ * writes a file's bytes to a private name beside it, syncs them and
+ * renames that over the file, or removes a file. With a writer
+ * (setwriter, its thread sdl.c's), the jobs wait for it in the order
+ * asked, and each directory of the preferences is read once, at its
+ * first use, into a view that every lookup of it answers from, so that
+ * the game sees its writes at once and waits neither on the disk nor on
+ * a directory, which a rename holds while ext4 flushes the file's data.
+ * Without a writer each job is done at once and the disk answers. A
+ * stream fopen opens to write goes to the disk at once, the bytes on
+ * their way first, and the view takes its file's size and date at its
+ * close. C:\ holds LBA2 alone, and the other drives nothing. The old
+ * code calls the C library's functions that take a path, or a handle
+ * these give, through sys/compat.h's names for these.
  */
 
 #ifndef O_BINARY
@@ -990,6 +996,29 @@ below(const char *path, const char *rel)
 	return NULL;
 }
 
+/*
+ * The Classic's music file of rel, a jingle MUSIC\NAME.WAV, under the
+ * host's directory dir: Music\NAME.ogg, or for TADPCM1 to TADPCM5, the
+ * CD's tunes in ADPCM, Music\track1.ogg to track5.ogg, as the Classic's
+ * ListJingle names them. Its path in out: 0 if found.
+ */
+static int
+classic(const char *dir, const char *rel, char *out, size_t n)
+{
+	char name[Ndos];
+	size_t k;
+
+	k = strlen(rel);
+	if (k < 11 || watcomstrnicmp(rel, "MUSIC/", 6) != 0 || strchr(rel+6, '/') != NULL
+	|| watcomstricmp(rel+k-4, ".WAV") != 0)
+		return -1;
+	if (k == 17 && watcomstrnicmp(rel+6, "TADPCM", 6) == 0 && rel[12] >= '1' && rel[12] <= '5')
+		snprintf(name, sizeof name, "Music/track%c.ogg", rel[12]);
+	else
+		snprintf(name, sizeof name, "Music/%.*s.ogg", (int)(k-10), rel+6);
+	return under(dir, name, out, n, 0);
+}
+
 /* Where rel lies in the first bind, on the CD's drive with cd set, that holds it: 0 if found. */
 static int
 locate(int cd, const char *rel, Place *p)
@@ -1023,6 +1052,11 @@ locate(int cd, const char *rel, Place *p)
 		if (b->img == NULL) {
 			if (under(b->dir, q, p->path, sizeof p->path, 0) == 0) {
 				p->dir = isdir(p->path);
+				return 0;
+			}
+			if (!cd && classic(b->dir, q, p->path, sizeof p->path) == 0 && !isdir(p->path)) {
+				p->coded = 1;
+				p->dir = 0;
 				return 0;
 			}
 			continue;
