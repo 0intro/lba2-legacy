@@ -3,14 +3,14 @@
 char	ConfigTxt[MAX_INPUT][100] = {
 	"Avancer",
 	"Reculer",
-	"Tourner à Gauche",
-	"Tourner à droite",
+	"Tourner \205 Gauche",
+	"Tourner \205 droite",
 	"Utilisation arme",
 	"Comportement Menu",
 	"Inventaire",
 	"Action du Comportement",
 	"Dialogue/Fouille",
-	"Recentrage caméra",
+	"Recentrage cam\202ra",
 	"Menus",
 	"Holomap",
 	"Pause",
@@ -24,8 +24,8 @@ char	ConfigTxt[MAX_INPUT][100] = {
 	"Charger",
 	"Options Menu",
 	"Tourner la camera",
-	"Niveau Caméra suivant",
-	"Niveau Caméra Precedent",
+	"Niveau Cam\202ra suivant",
+	"Niveau Cam\202ra Precedent",
 	"Arme 1",
 	"Arme 2",
 	"Arme 3",
@@ -33,7 +33,7 @@ char	ConfigTxt[MAX_INPUT][100] = {
 	"Arme 5",
 	"Arme 6",
 	"Arme 7",
-	"MécaPingouin",
+	"M\202caPingouin",
 	"Jetpack On/Off",
 	"Sort de Protection",
 	"Sort de Foudre",
@@ -68,7 +68,7 @@ char	KeysTxt[89][13] = {
 	"P",		// K_P		25
 	"^",		// K_CHAPEAU	26
 	"$",		// K_DOLLAR	27
-	"Entrée",	// K_ENTER	28
+	"Entr\202e",	// K_ENTER	28
 	"CTRL",		// K_CTRL	29
 	"Q",		// K_Q		30
 	"S",		// K_S		31
@@ -80,8 +80,8 @@ char	KeysTxt[89][13] = {
 	"K",		// K_K		37
 	"L",		// K_L		38
 	"M",		// K_M		39
-	"ù",		// K_OU		40
-	"²",		// K_CARRE	41
+	"\227",		// K_OU		40
+	"\375",		// K_CARRE	41
 	"Shift Gauche",	// K_SHIFT_LEFT	42
 	"*",		// K_MUL	43
 	"W",		// K_W		44
@@ -111,7 +111,7 @@ char	KeysTxt[89][13] = {
 	"F10",		// K_F10	68
 	"Verr Num",	// K_NUMLOCK	69
 	"Scroll Lock",	// K_SCROLL_LCK	70
-	"Début",	// K_HOME	71
+	"D\202but",	// K_HOME	71
 	"Haut",		// K_UP		72
 	"PageUp",	// K_PAGE_UP	73
 	"-",		// K_MOINS	74

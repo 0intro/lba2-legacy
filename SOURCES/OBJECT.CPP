@@ -1488,7 +1488,7 @@ void	ChangeCube()
 #if defined(DEBUG_TOOLS) || defined(TEST_TOOLS)
 		if( (NumVersion&MASK_NUM_VERSION)!=NUM_VERSION )
 		{
-			Message( "Warning: Sauvegarde trop ancienne. Je vais tenter de la charger, mais méfie !!", TRUE ) ;
+			Message( "Warning: Sauvegarde trop ancienne. Je vais tenter de la charger, mais m\202fie !!", TRUE ) ;
 
 			flagload = LoadGameOldVersion() ;
 //			flagload = FALSE ;	// en essai

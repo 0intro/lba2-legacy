@@ -2659,8 +2659,8 @@ void	MenuCreateExtZones()
 	BackupScreen( TRUE ) ;
 
 	OpenMenu( &menu, 15, 9 ) ;
-	AddText(   &menu,     0, 0, 15,1, FLAG_CENTRE+FLAG_CONTOUR, "Création des zones" ) ;
-	AddButton( &menu, 98, 0, 1,  1,1, NO_FLAG, "■" ) ;
+	AddText(   &menu,     0, 0, 15,1, FLAG_CENTRE+FLAG_CONTOUR, "Cr\202ation des zones" ) ;
+	AddButton( &menu, 98, 0, 1,  1,1, NO_FLAG, "\376" ) ;
 
 	AddSwitch( &menu,  1, 0, 1, 15,1, FLAG_CENTRE, "ZONE NORD", &zones, CREATE_ZONE_NORD ) ;
 	AddSwitch( &menu,  2, 0, 2, 15,1, FLAG_CENTRE, "ZONE SUD",  &zones, CREATE_ZONE_SUD ) ;
