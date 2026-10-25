@@ -68,6 +68,10 @@ Demo:
 ; The camera centred on Twinsen in the exteriors, as the Classic centres
 ; it (1), or 1997's camera (0)
 AutoCameraCenter: 1
+
+; An island's cubes crossed 16 units from their edge, as the Classic
+; crosses them (1), or half a brick from it (0)
+SeamlessCubeChange: 1
 Input0_1: 200
 Input0_2: 72
 Input1_1: 208

@@ -204,6 +204,12 @@ S32	ReverseStereo = FALSE ;
  * from the Classic 3.2.4.
  */
 S32	AutoCameraCenter = TRUE ;
+/*
+ * FEATURE: an island's cubes crossed 16 units from their edge where
+ * lba2.cfg's SeamlessCubeChange is 1, the default, and half a brick
+ * from it with 0. Taken from the Classic 3.2.4.
+ */
+S32	SeamlessCubeChange = TRUE ;
 #endif
 S32	Island = 0	;
 S32	Planet = 0	;

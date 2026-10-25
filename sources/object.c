@@ -8079,6 +8079,7 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 			S32	x, y, z ;
 #ifndef	__WATCOMC__
 			S32	dx = 0, dz = 0 ;
+			S32	marge ;
 #endif
 
 			x = ptrobj->Obj.X ;
@@ -8108,11 +8109,21 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 			else if( CubeMode==CUBE_EXTERIEUR
 			AND  (TabArrow[MAX_OBJECTIF+ptrz->Num].FlagHolo&4) )
 			{
+#ifndef	__WATCOMC__
+				/*
+				 * FEATURE: with SeamlessCubeChange Twinsen lands 16 units
+				 * into the next cube, where DoAnimExt holds him from the
+				 * edge. Taken from the Classic 3.2.4.
+				 */
+				marge = SeamlessCubeChange ? 16 : DEMI_BRICK_XZ ;
+#endif
 				if( ptrz->Info2==(32768-1024) )// ZONE_NORD
 				{
 					if( !FlagHeroOutZ )	return FALSE ;
+#ifdef	__WATCOMC__
 					NewPosZ = 32768-DEMI_BRICK_XZ ;
-#ifndef	__WATCOMC__
+#else
+					NewPosZ = 32768-marge ;
 					dz = z-(NewPosZ-32768) ;
 #endif
 					flagz = FALSE ;
@@ -8122,8 +8133,10 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 				if( ptrz->Info2==512 )// ZONE_SUD
 				{
 					if( !FlagHeroOutZ )	return FALSE ;
+#ifdef	__WATCOMC__
 					NewPosZ = DEMI_BRICK_XZ ;
-#ifndef	__WATCOMC__
+#else
+					NewPosZ = marge ;
 					dz = z-(NewPosZ+32768) ;
 #endif
 					flagz = FALSE ;
@@ -8133,8 +8146,10 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 				if( ptrz->Info0==(32768-1024) )// ZONE_OUEST
 				{
 					if( !FlagHeroOutX )	return FALSE ;
+#ifdef	__WATCOMC__
 					NewPosX = 32768-DEMI_BRICK_XZ ;
-#ifndef	__WATCOMC__
+#else
+					NewPosX = 32768-marge ;
 					dx = x-(NewPosX-32768) ;
 #endif
 					flagx = FALSE ;
@@ -8144,8 +8159,10 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 				if( ptrz->Info0==512 )// ZONE_EST
 				{
 					if( !FlagHeroOutX )	return FALSE ;
+#ifdef	__WATCOMC__
 					NewPosX = DEMI_BRICK_XZ ;
-#ifndef	__WATCOMC__
+#else
+					NewPosX = marge ;
 					dx = x-(NewPosX+32768) ;
 #endif
 					flagx = FALSE ;
@@ -8165,7 +8182,25 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 			}
 
 			NewCube = ptrz->Num ;
+#ifndef	__WATCOMC__
+			// FEATURE: with SeamlessCubeChange, Twinsen below 0 crosses at his height before the move. Taken from the Classic 3.2.4.
+			if( SeamlessCubeChange AND y<0 )	y = OldY ;
+#endif
 			NewPosY = y - ptrz->Y0 + ptrz->Info1 ;
+#ifndef	__WATCOMC__
+			/*
+			 * FEATURE: with SeamlessCubeChange, across an exterior's
+			 * border Twinsen keeps his place along it and his angle.
+			 * Taken from the Classic 3.2.4.
+			 */
+			if( SeamlessCubeChange AND (!flagx OR !flagz) )
+			{
+				if( flagx )	NewPosX = x ;
+				else		NewPosZ = z ;
+			}
+			else
+			{
+#endif
 			newbeta = (-ptrz->Info3*1024)&4095 ;
 
 			LongRotate( x-ptrz->X0, z-ptrz->Z0, newbeta ) ;
@@ -8175,11 +8210,23 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 
 			ptrobj->Obj.Beta += newbeta ;
 			ptrobj->Obj.Beta &= 4095 ;
+#ifndef	__WATCOMC__
+			}
+#endif
 
 			if( ptrz->Info6&ZONE_DONT_REAJUST_POS_TWINSEN )	FlagReajustPosTwinsen = FALSE ;
 			else						FlagReajustPosTwinsen = TRUE ;
 
 			FlagChgCube = 1 ;
+#ifndef	__WATCOMC__
+			// FEATURE: with SeamlessCubeChange, the move's coordinates are Twinsen's landing. Taken from the Classic 3.2.4.
+			if( SeamlessCubeChange )
+			{
+				Nxw = NewPosX ;
+				Nyw = NewPosY ;
+				Nzw = NewPosZ ;
+			}
+#endif
 			return TRUE ;
 		}
 	}

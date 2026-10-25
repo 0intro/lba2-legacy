@@ -2004,6 +2004,14 @@ void    ReadConfigFile( void )
          * camera with 0. Taken from the Classic 3.2.4.
          */
         AutoCameraCenter = gamekey( "AutoCameraCenter" ) ;
+
+        /*
+         * FEATURE: an island's cubes crossed 16 units from their edge
+         * where SeamlessCubeChange is 1, the default, the Classic's way,
+         * which it always takes, half a brick from it with 0. Taken from
+         * the Classic 3.2.4.
+         */
+        SeamlessCubeChange = gamekey( "SeamlessCubeChange" ) ;
 #endif
         ReverseStereo = DefFileBufferReadValueDefault( "ReverseStereo", FALSE ) ;
 
