@@ -3,7 +3,7 @@
 # dosrun: run the 1997 game, or a build of ours, in DOSBox, in our Xephyr
 # (xrun).
 #
-#     dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-d dir] [-e exe] [-c dosbox-command]...
+#     dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-d dir] [-e exe] [-c dosbox-command]... [arg...]
 #
 # C: is a hard disk install made as the CD's installer makes one, from the
 # release -v names (eu, the default, is the EU CD's LBA2 directory, and us
@@ -13,10 +13,11 @@
 # voices EN_000.VOX and EN_GAM.VOX, as the EU CD's INSTALE.SCR copies them,
 # and lba2.cfg with English for both languages. The game starts as a player
 # starts it, by the name of its PE (the DOS stub runs dos4gw.exe on
-# lba2.dos). D: is the release's CD: for eu, GOG's image of the first
-# pressing (LBA2.GOG) with the audio track of the Internet Archive's rip,
-# for us and usoem their Redump images, under $LBA2TMP/cd as SOURCES.md
-# there says.
+# lba2.dos), the arguments after the options its parameters (a save's
+# name, /CpuMMX=0). D: is the release's CD: for eu, GOG's image of the
+# first pressing (LBA2.GOG) with the audio track of the Internet Archive's
+# rip, for us and usoem their Redump images, under $LBA2TMP/cd as
+# SOURCES.md there says.
 #
 # -s sets the sound: Miles' DRIVERS\DIG.INI for DOSBox's Sound Blaster 16
 # (sb16, the default, SB16.DIG at 220h, IRQ 7, DMAs 1 and 5), the CD's
@@ -68,9 +69,11 @@ while (( $# )); do
 	-d) dir=${2:?}; shift 2 ;;
 	-e) exe=${2:?}; shift 2 ;;
 	-c) cmds+=("${2:?}"); shift 2 ;;
-	*) echo "usage: dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-d dir] [-e exe] [-c dosbox-command]..." >&2; exit 2 ;;
+	-*) echo "usage: dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-d dir] [-e exe] [-c dosbox-command]... [arg...]" >&2; exit 2 ;;
+	*) break ;;
 	esac
 done
+[[ -z $dir || $# == 0 ]] || { echo "dosrun: -d runs no game to take $*" >&2; exit 2; }
 [[ -z $keep || -z ${soundset:-} ]] || { echo "dosrun: -k keeps the last install's sound: -s sets a fresh one's" >&2; exit 2; }
 
 case $rel in
@@ -150,7 +153,7 @@ fi
 		printf '[autoexec]\nmount c "%s"\nimgmount d "%s" -t cdrom\nc:\ncd \\%s\n' "$hd" "$cue" "$sub"
 	fi
 	(( ${#cmds[@]} )) && printf '%s\n' "${cmds[@]}"
-	[[ -n $dir ]] || printf '%s\n' "${pe%.EXE}"
+	[[ -n $dir ]] || printf '%s\n' "${pe%.EXE}${*:+ $*}"
 	[[ -n $prompt ]] || printf 'exit\n'
 } > "$conf"
 [[ -n $mute ]] && export SDL_AUDIODRIVER=dummy
@@ -159,4 +162,21 @@ fi
 # second, as a probe does
 end=()
 [[ -n $prompt ]] || end=(--exit)
-dosbox --noprimaryconf --nolocalconf --conf "$TOOLS/dosbox.conf" --conf "$conf" "${end[@]}"
+# DOSBox takes the script's place, so that a kill of the script ends it,
+# but for a run of -d, whose trap removes its configuration: the script
+# passes TERM, INT and HUP on to it and waits for its end, so that a
+# timeout -k, whose kill comes only while the script lives, ends a DOSBox
+# that a TERM left running
+if [[ -n $dir ]]; then
+	dosbox --noprimaryconf --nolocalconf --conf "$TOOLS/dosbox.conf" --conf "$conf" "${end[@]}" &
+	pid=$!
+	trap 'kill "$pid" 2> /dev/null || true' TERM INT HUP
+	st=0
+	wait "$pid" || st=$?
+	while kill -0 "$pid" 2> /dev/null; do
+		wait "$pid" || st=$?
+	done
+	exit "$st"
+else
+	exec dosbox --noprimaryconf --nolocalconf --conf "$TOOLS/dosbox.conf" --conf "$conf" "${end[@]}"
+fi

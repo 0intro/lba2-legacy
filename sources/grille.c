@@ -128,7 +128,7 @@ S32	LoadUsedBrick(void)
 
 		for ( j = 0 ; j < maxbrk ; j++, ptw += 2 )
 		{
-			brick = *ptw	;
+			brick = PeekU16(ptw)	;
 
 			if ( brick )
 			{
@@ -211,7 +211,7 @@ S32	LoadUsedBrick(void)
 
 		for ( j = 0 ; j < maxbrk ; j++, ptw += 2 )
 		{
-			if ( *ptw )	*ptw = tabflag[(*ptw)-1]	;
+			if ( PeekU16(ptw) )	PokeU16(ptw, tabflag[PeekU16(ptw)-1])	;
 		}
 	}
 

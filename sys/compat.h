@@ -4,7 +4,8 @@
  * file (-include), so it stands alone and includes the headers it
  * needs: the C library's that declare the names renamed below, first, so
  * that the names rename only the old files' calls (mingw declares
- * _splitpath as imported from its DLL), then dos.h.
+ * _splitpath as imported from its DLL), then dos.h, which sys/files.c
+ * shares.
  */
 
 /*
@@ -15,6 +16,7 @@
 #ifndef	DOS
 #define	FIXES
 #endif
+
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -66,8 +68,9 @@
  * Functions of Watcom's library, under names of ours: the C libraries
  * lack them, give their names other meanings (POSIX's mkdir takes a
  * mode), or compute them otherwise (rand's numbers, the order qsort
- * leaves equal elements in: sys/watcom.c).
+ * leaves equal elements in: sys/watcom.c, atoi's value past 32 bits).
  */
+#define atoi		watcomatoi
 #define rand		watcomrand
 #define srand		watcomsrand
 #define qsort		watcomqsort
@@ -85,6 +88,7 @@
 #define chdir		watcomchdir
 #define mkdir		watcommkdir
 
+int	watcomatoi(const char*);
 int	watcomrand(void);
 void	watcomsrand(unsigned);
 void	watcomqsort(void*, size_t, size_t, int (*)(const void*, const void*));
@@ -100,6 +104,61 @@ void*	watcomexpand(void*, size_t);
 char*	watcomgetcwd(char*, int);
 int	watcomchdir(const char*);
 int	watcommkdir(const char*);
+
+/*
+ * The C library's functions that take a path, on DOS's paths for the
+ * old files, and those that take the handles open gives, a file of the
+ * preferences in memory among them, and the streams' close:
+ * sys/files.c's. write takes its arguments, as sources/lzss.c names a
+ * variable write.
+ */
+#define open		portopen
+#define fopen		portfopen
+#define fclose		portfclose
+#define remove		portremove
+#define unlink		portremove
+#define utime		portutime
+#define close		portclose
+#define read		portread
+#define write(fd, buf, n)	portwrite(fd, buf, n)
+#define lseek		portlseek
+#define exit		portexit
+
+int	portopen(const char*, int, ...);
+FILE*	portfopen(const char*, const char*);
+int	portfclose(FILE*);
+int	portremove(const char*);
+int	portutime(const char*, struct utimbuf*);
+#ifdef __GNUC__
+__attribute__((noreturn))
+#endif
+void	portexit(int);
+int	portclose(int);
+int	portread(int, void*, unsigned);
+int	portwrite(int, const void*, unsigned);
+long	portlseek(int, long, int);
+
+/*
+ * The Windows build's loops that wait, and its main loop at the top of
+ * each frame, call ManageTime, which moves its clocks. DOS's interrupts
+ * moved them, and its ManageTime is empty: the port's pumps, and waits
+ * for the retrace where none came since its last call (sys/timer.c).
+ * DoTextureAnimation, which reads the clock inside a frame, pumps alone.
+ */
+#define ManageTime()	framesync()
+
+void	framesync(void);
+void	pump(void);
+
+/*
+ * A structure with pointers as the DOS build laid it out, for the old
+ * files that write and read it whole: sys/mem.c's.
+ */
+uint8_t*	dosput(uint8_t*, const void*, size_t, int, size_t);
+uint8_t*	dosget(uint8_t*, void*, size_t, int, size_t);
+
+/* The program starts in sys/sdl.c, which calls the game's main once SDL runs. */
+#define main		lbamain
 
 #include "dos.h"
 

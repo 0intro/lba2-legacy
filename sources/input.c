@@ -117,7 +117,13 @@ void	InitInput( void )
 
 	for( NbInput=0; NbInput<MAX_INPUT*2; )
 	{
+#ifdef	__WATCOMC__
 		mask = (1<<(NbInput/2)) ;
+#else//	__WATCOMC__
+		// the 386 took the count's 5 low bits, which the & takes: C
+		// leaves a shift past 31 undefined, and inputs 32 to 35 pass it
+		mask = (1<<((NbInput/2)&31)) ;
+#endif//__WATCOMC__
 
 		TabInputBit[NbInput++] = mask ;
 		TabInputBit[NbInput++] = mask ;

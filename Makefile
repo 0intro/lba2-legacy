@@ -2,26 +2,30 @@
 # the target that OS, ARCH and CC name, into build/<target>. Plain make
 # lists the goals.
 
-# OS, ARCH and CC name the target: dos or windows, 386, and watcom
+# OS, ARCH and CC name the target: linux or windows, 386 or amd64, and
+# gcc or clang, the game on SDL3, or dos or windows, 386, and watcom
 # (Watcom C/C++ 10.6 and 11.0, which built them), the CD's LBA2.DOS of
-# July 3, 1997 and its LBA2.EXE of June 25, or linux or windows, 386 or
-# amd64, and gcc or clang, which build asmreplay, the oracle's tests
-# without LBA2.DOS's image, and check the C as C99 in the port's
-# configuration. FIXES=1 builds a watcom target with the fixes of their
-# faults, which the code holds under FIXES and the port's configuration
-# takes always.
-OS=dos
-ARCH=386
-CC=watcom
+# July 3, 1997 and its LBA2.EXE of June 25. FIXES=1 builds a watcom
+# target with the fixes of their faults, which the code holds under
+# FIXES and the port takes always. SANITIZE=ubsan or SANITIZE=asan adds
+# a sanitizer to a linux-amd64 target.
+OS=linux
+ARCH=amd64
+CC=gcc
 FIXES=
+SANITIZE=
 
-# LBA2TMP holds the game's files, the downloads and the tools, by
-# default ../lba2-tmp beside the tree, and the scripts the recipes run
-# read it from the environment. GAMEDIR is the game's directory there,
-# the EU CD's LBA2.
+# LBA2TMP holds the game's files, the records, the downloads and the
+# tools, by default ../lba2-tmp beside the tree, and the scripts the
+# recipes run read it from the environment. GAMEDIR is the game's
+# directory there, the EU CD's LBA2. The recipes' PWD is the tree's path
+# as make has it, CURDIR, which gcc records as the build's directory and
+# mk/port.mk's map takes out, where a symbolic link leading to the tree
+# gave the shell's another path.
 LBA2TMP?=../lba2-tmp
 override LBA2TMP:=$(abspath $(LBA2TMP))
 export LBA2TMP
+export PWD:=$(CURDIR)
 GAMEDIR=$(LBA2TMP)/cd/eu/files/LBA2
 
 # TARGETS lists the targets, each named as its directory.
@@ -46,38 +50,48 @@ $(error FIXES=1 or nothing, where FIXES=$(FIXES))
 endif
 ifneq ($(FIXES),)
 ifneq ($(CC),watcom)
-$(error FIXES=1 builds CC=watcom alone: the port's configuration takes the fixes always)
+$(error FIXES=1 builds CC=watcom alone: the port takes the fixes always)
+endif
+endif
+ifneq ($(filter-out ubsan asan,$(SANITIZE)),)
+$(error SANITIZE=ubsan or SANITIZE=asan, where SANITIZE=$(SANITIZE))
+endif
+ifneq ($(SANITIZE),)
+ifneq ($(OS)-$(ARCH),linux-amd64)
+$(error SANITIZE builds a linux-amd64 target alone)
 endif
 endif
 
 # TARGET names the build, O its directory, D its distribution, the
-# folder dist builds, and ARCHIVE that folder's archive, a zip file.
-# DATE is the time of LBA2.DOS's build in UTC, its version string's
-# 16:37:50 in France: the archives' files take it.
-TARGET=$(OS)-$(ARCH)-$(CC)$(if $(FIXES),-fixes)
+# folder dist builds, and ARCHIVE that folder's archive: a gzipped tar
+# file for Linux, a zip file for Windows and DOS. DATE is the time of
+# LBA2.DOS's build in UTC, its version string's 16:37:50 in France: the
+# archives' files take it.
+TARGET=$(OS)-$(ARCH)-$(CC)$(if $(FIXES),-fixes)$(SANITIZE:%=-%)
 O=build/$(TARGET)
 D=dist/$(TARGET)
+ARCHIVE_linux=.tar.gz
 ARCHIVE_windows=.zip
 ARCHIVE_dos=.zip
 ARCHIVE=dist/lba2-$(TARGET)$(ARCHIVE_$(OS))
 DATE=1997-07-03T14:37:50Z
 
 # make keeps the target's variables out of the recipes' environment.
-unexport OS ARCH CC FIXES
+unexport OS ARCH CC FIXES SANITIZE
 
 .DELETE_ON_ERROR:
 .PHONY: usage fetch all dist test check c99 replay oracles vectors asan lint clean
 
 # usage lists the goals.
 usage::
-	@echo 'usage: make goal ... [OS=dos|windows|linux] [ARCH=386|amd64]'
-	@echo '                     [CC=watcom|gcc|clang] [FIXES=1]'
+	@echo 'usage: make goal ... [OS=linux|windows|dos] [ARCH=386|amd64]'
+	@echo '                     [CC=gcc|clang|watcom] [FIXES=1] [SANITIZE=ubsan|asan]'
 	@echo ''
-	@echo 'the target that OS, ARCH, and CC name (dos, 386, watcom unless given):'
+	@echo 'the target that OS, ARCH, and CC name (linux, amd64, gcc unless given):'
 	@echo '  fetch        install the tools the target needs into LBA2TMP (mk/fetch.mk)'
-	@echo '  all          build the programs into build/<os>-<arch>-<cc>'
-	@echo '  dist         build its distribution into dist/<os>-<arch>-<cc>, the program'
-	@echo '               and its licence, and the archive of that folder (watcom)'
+	@echo '  all          build the programs and the unit tests into build/<os>-<arch>-<cc>'
+	@echo '  dist         build its distribution into dist/<os>-<arch>-<cc>, the programs'
+	@echo '               and their licences, and the archive of that folder'
 	@echo '  test         run the tests that need the tree alone'
 	@echo "  check        run lint and test, then the tests on the game's files in LBA2TMP"
 	@echo "  c99          compile the C as C99, by the port's compiler or OpenWatcom's"
@@ -577,9 +591,10 @@ C99MODS_windows=$(call c99mods,$(MODS_windows))
 XLATMODS=$(foreach m,$(MODS_dos),$(if $(wildcard $(m).asm),$(if $(wildcard $(m).c),$(m))))
 
 # PRAGMAMODS hold the code of the pragmas Watcom put in place of each
-# call, as C. DOSHW are LBA2.DOS's modules that drive DOS's hardware,
-# which a port stands for, and PORTMODS the modules a port builds:
-# LBA2.DOS's others, the assembly's in their C, and the pragmas' code.
+# call, as C. DOSHW are LBA2.DOS's modules that drive DOS's hardware or
+# wait as DOS waited, which sys/ stands for on SDL3, and PORTMODS the
+# modules the port builds: LBA2.DOS's others, the assembly's in their C,
+# and the pragmas' code.
 PRAGMAMODS=\
 	lib386/3d/pragma\
 	lib386/pol_work/pragma\
@@ -589,6 +604,7 @@ PRAGMAMODS=\
 DOSHW=\
 	lib386/svga/inimouse\
 	lib386/svga/mousedos\
+	lib386/system/dossys\
 	lib386/system/initimer\
 	lib386/system/initkeyb\
 
@@ -661,8 +677,7 @@ endif
 endif
 
 # The rules: the tools make fetches, the CD's programs by the 1997
-# compilers or asmreplay and the check of the C as C99 by gcc and
-# clang, then the oracle.
+# compilers or the game on SDL3, then the oracle.
 include mk/fetch.mk
 ifeq ($(CC),watcom)
 include mk/watcom.mk
@@ -672,13 +687,15 @@ endif
 include mk/oracle.mk
 
 # lint holds the tree's text in UTF-8, its literals in code page 437
-# (tools/encoding.py), and tools/lint.py's rules: the new C, the
-# oracle's, the pragmas' and the translations of the assembly, in The
-# Practice of Programming's layout, the tools opening on their manuals
-# and importing the standard library alone, LBA2BUILD around whole
-# functions and declarations, and each file free of dashes and of names
-# of the docs directory's files, but a list of commits' subjects
-# (placed). Its shell scripts are clean under shellcheck.
+# (tools/encoding.py), and tools/lint.py's rules: the new C, the port's,
+# the tests', the oracle's, the pragmas' and the translations of the
+# assembly, in The Practice of Programming's layout, the tools opening
+# on their manuals and importing the standard library alone, LBA2BUILD
+# around whole functions and declarations, and each file free of dashes
+# and of names of the docs directory's files, but a list of commits'
+# subjects (placed). Its shell scripts are clean under shellcheck, and
+# where LBA1's tree lies beside it, the two ports' twin files are held
+# to each other (tools/twins.py).
 lint:
 	python3 -I tools/encoding.py check
 	python3 -I tools/lint.py\
@@ -688,6 +705,7 @@ lint:
 		-b $$(git ls-files -co --exclude-standard '*.c' '*.h')\
 		-- $$(git ls-files -co --exclude-standard ':!*/placed')
 	shellcheck -S warning $$(git grep -l --untracked '^#!/usr/bin/env bash')
+	if [ -d ../lba1 ]; then python3 -I tools/twins.py ../lba1; fi
 
 # clean removes what make built.
 clean:

@@ -1,0 +1,19 @@
+# Damaged saves in SAVE beside a good one (-f): an empty file, one cut
+# in its header, one cut in its name, one whose name runs 120
+# characters to the file's end, an autosave cut in its name. The main
+# menu, Load game and its list, the good save alone, which loads. Each
+# step waits long and each key is held 0.4 s, the arrow 0.1 s, below
+# the lists' repeat at 150 ms, for a busy machine.
+
+sleep 45
+shot menu
+hold 0.1
+key Down
+sleep 4
+hold 0.4
+key Return
+sleep 8
+shot list
+key Return
+sleep 25
+shot loaded

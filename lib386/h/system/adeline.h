@@ -140,6 +140,8 @@ typedef S32            LONG;
 #define	PokeS32( ptr, val )	(*(S32 *)(ptr) = (val))
 #define	AndS16( ptr, val )	(*(S16 *)(ptr) &= (val))
 #define	OrS16( ptr, val )	(*(S16 *)(ptr) |= (val))
+#define	PeekPtr( ptr )		(*(void **)(ptr))
+#define	PokePtr( ptr, val )	(*(void **)(ptr) = (val))
 
 #else//	__WATCOMC__
 
@@ -205,6 +207,18 @@ static	inline	void	OrS16( void *ptr, U16 val )
 	PokeU16( ptr, (U16)(PeekU16( ptr ) | val) ) ;
 }
 
+// a pointer kept in a long of a buffer: its 32 bits, the port's memory
+// lying below 2 GB
+static	inline	void	*PeekPtr( const void *ptr )
+{
+	return (void *)(uintptr_t)PeekU32( ptr ) ;
+}
+
+static	inline	void	PokePtr( void *ptr, void *val )
+{
+	PokeU32( ptr, (U32)(uintptr_t)val ) ;
+}
+
 #endif//__WATCOMC__
 
 //──────────────────────────────────────────────────────────────────────────
@@ -242,7 +256,9 @@ typedef	WINDOW_PROC * WINDOW_PROC_PTR	;
 #else//	_WIN32
 
 //──────────────────────────────────────────────────────────────────────────
+#ifndef		ManageTime
 #define		ManageTime()
+#endif//	ManageTime
 #define		ManageSystem()	ManageEvents()
 
 //──────────────────────────────────────────────────────────────────────────

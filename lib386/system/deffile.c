@@ -113,7 +113,13 @@ S32	DefFileBufferInit(char *file, void *buffer, S32 maxsize)
 
 	Load( file, buffer ) 	;
 
+#ifdef	__WATCOMC__
 	strcpy(FileName, file)	;
+#else//	__WATCOMC__
+	// DefFileBufferWriteString passes FileName, which the 386 copied
+	// over itself and left as it was: C leaves such a copy undefined
+	if(file!=FileName)	strcpy(FileName, file)	;
+#endif//__WATCOMC__
 
 	BufferSize	= maxsize		;
 	OrgPtrDef	= (char*)buffer		;

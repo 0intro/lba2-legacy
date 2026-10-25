@@ -1642,6 +1642,7 @@ void    AffAllCar(void)
         T_STACKCAR *pt  ;
         S32 i, c        ;
 
+#ifdef	__WATCOMC__
         pt = &StackCar[NbCar-1] ;
 
         c = MinDegrade          ;
@@ -1652,6 +1653,19 @@ void    AffAllCar(void)
 
                 if ( c < MaxDegrade )   c++             ;
         }
+#else//	__WATCOMC__
+        // each character's address taken in its turn: the 386 stepped pt
+        // down to StackCar[-1], before the array, which C leaves undefined
+        c = MinDegrade          ;
+
+        for ( i = NbCar-1 ; i >= 0 ; i-- )
+        {
+                pt = &StackCar[i]       ;
+                AffOneCar( pt->x, pt->y, pt->c, c )     ;
+
+                if ( c < MaxDegrade )   c++             ;
+        }
+#endif//__WATCOMC__
 
         FlushCar()      ;
 }

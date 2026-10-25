@@ -691,7 +691,7 @@ S32 BoxInit( S32 nbBox )
 	BoxChangeClip(0, 0, ModeDesiredX-1, ModeDesiredY-1, TRUE);
 
 	// Allocate chained list of boxes
-	pBoxMalloc = (T_BOX*)Malloc(nbBox*sizeof(T_BOX));
+	pBoxMalloc = (T_BOX*)HostMalloc(nbBox*sizeof(T_BOX));
 	if(!pBoxMalloc)
 	{
 		return FALSE	;

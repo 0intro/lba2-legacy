@@ -28,8 +28,10 @@ TOP=$(cd -- "$TOOLS/../.." && pwd)
 LBA2TMP=${LBA2TMP:-$TOP/lba2-tmp}
 export WINEPREFIX=$LBA2TMP/wine WINEDEBUG=${WINEDEBUG:--all}
 # No DXGI nor Direct3D 9: Fedora installs the 64-bit DXVK as Wine's, whose
-# DXGI finds no outputs on Xephyr and whose Direct3D 9 breaks Xephyr's
-# connection. The 1997 game's DirectDraw needs neither.
+# DXGI finds no outputs on Xephyr (SDL3, which counts displays through it,
+# then sees none) and whose Direct3D 9 breaks Xephyr's connection. SDL
+# then counts the displays through Windows' own calls and draws with
+# OpenGL. The 1997 game's DirectDraw needs neither.
 export WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree=;mshtml=;dxgi=d;d3d9=d"
 
 usage() {

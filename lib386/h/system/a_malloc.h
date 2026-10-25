@@ -16,6 +16,12 @@ extern	"C"	{
 #define DosMalloc		NormDosMalloc
 #define DosFree 		NormDosFree
 
+#ifdef	__WATCOMC__
+#define	HostMalloc		Malloc
+#else
+extern	void	*HostMalloc(U32 size)		;
+#endif
+
 //──────────────────────────────────────────────────────────────────────────
 #ifdef  DEBUG_MALLOC
 

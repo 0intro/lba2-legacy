@@ -1,0 +1,217 @@
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../sys/dat.h"
+#include "../sys/fns.h"
+
+/*
+ * cfgtest: lba2.cfg as lib386/system/deffile.c reads and writes it,
+ * through the port's files, the preferences read first.
+ *
+ *	cfgtest prefdir gamedir
+ *
+ * Files of its own, written in prefdir: a key's value read whatever its
+ * case and the blanks around it, = for :, the first of two lines of a
+ * key, a missing or empty key's default, numbers as Watcom's atoi reads
+ * them and in hexadecimal when ended by H, and a value written over a
+ * key's first line, the lines around it kept but the file's last line
+ * end, or added after its last line.
+ */
+
+/* deffile.c's, which the old code reaches through lib386/h/system/deffile.h */
+int32_t	DefFileBufferInit(char*, void*, int32_t);
+char*	DefFileBufferReadString(char*);
+int32_t	DefFileBufferReadValueDefault(char*, int32_t);
+int32_t	DefFileBufferWriteString(char*, char*);
+
+static char	*pref;
+static int	fails;
+static char	block[65536];	/* deffile.c's buffer, as the game gives it ScreenAux */
+
+void
+idle(void)
+{
+}
+
+/* fatal is sys/fns.h's, as sys/sdl.c has it. */
+void
+fatal(char *fmt, ...)
+{
+	va_list arg;
+
+	va_start(arg, fmt);
+	fprintf(stderr, "cfgtest: ");
+	vfprintf(stderr, fmt, arg);
+	fprintf(stderr, "\n");
+	va_end(arg);
+	exit(2);
+}
+
+/* name in the preferences written with text. */
+static void
+put(char *name, char *text)
+{
+	char path[1024];
+	FILE *f;
+
+	if (snprintf(path, sizeof path, "%s/%s", pref, name) >= (int)sizeof path)
+		fatal("%s/%s: too long", pref, name);
+	f = fopen(path, "wb");
+	if (f == NULL || fputs(text, f) == EOF || fclose(f) != 0)
+		fatal("cannot write %s", path);
+}
+
+/* name in the preferences, whole: NULL where missing. */
+static char*
+get(char *name)
+{
+	static char buf[4096];
+	char path[1024];
+	FILE *f;
+	size_t n;
+
+	snprintf(path, sizeof path, "%s/%s", pref, name);
+	f = fopen(path, "rb");
+	if (f == NULL)
+		return NULL;
+	n = fread(buf, 1, sizeof buf - 1, f);
+	fclose(f);
+	buf[n] = '\0';
+	return buf;
+}
+
+/* The game's file name opened as deffile.c's buffer. */
+static void
+use(char *name)
+{
+	if (!DefFileBufferInit(name, block, sizeof block))
+		fatal("%s: deffile.c opens none", name);
+}
+
+/* key's string in the buffer: want, NULL for none. */
+static void
+str(char *key, char *want)
+{
+	char *s;
+
+	s = DefFileBufferReadString(key);
+	if ((s == NULL) != (want == NULL) || (s != NULL && strcmp(s, want) != 0)) {
+		fprintf(stderr, "cfgtest: %s: \"%s\" where \"%s\" was due\n", key, s != NULL ? s : "(none)",
+			want != NULL ? want : "(none)");
+		fails++;
+	}
+}
+
+/* key's value in the buffer, dflt where missing: want. */
+static void
+val(char *key, int32_t dflt, int32_t want)
+{
+	int32_t v;
+
+	v = DefFileBufferReadValueDefault(key, dflt);
+	if (v != want) {
+		fprintf(stderr, "cfgtest: %s: %ld where %ld was due\n", key, (long)v, (long)want);
+		fails++;
+	}
+}
+
+/* name in the preferences: want. */
+static void
+text(char *name, char *want)
+{
+	char *s;
+
+	s = get(name);
+	if (s == NULL || strcmp(s, want) != 0) {
+		fprintf(stderr, "cfgtest: %s holds \"%s\" where \"%s\" was due\n", name, s != NULL ? s : "(none)", want);
+		fails++;
+	}
+}
+
+int
+main(int argc, char **argv)
+{
+	if (argc != 3) {
+		fprintf(stderr, "usage: cfgtest prefdir gamedir\n");
+		return 2;
+	}
+	pref = argv[1];
+	meminit();
+	setdirs(argv[1], &argv[2], 1, &argv[2], 1);
+
+	put("T.CFG",
+		"; a comment\r\n"
+		"Alpha: one\r\n"
+		"  beta:two words  \r\n"
+		"Gamma = three\r\n"
+		"Empty:\r\n"
+		"Dec: 22000\r\n"
+		"Neg: -5\r\n"
+		"Big: 4294967295\r\n"
+		"Huge: 18446744073709551617\r\n"
+		"Hex: 7fh\r\n"
+		"Twice: 1\r\n"
+		"twice: 2\r\n");
+	use("T.CFG");
+	str("Alpha", "one");
+	str("ALPHA", "one");
+	str("beta", "two words");
+	str("Gamma", "three");
+	str("Empty", "");
+	str("Missing", NULL);
+	str("Twice", "1");	/* the first line of the key */
+	val("Dec", 0, 22000);
+	val("Neg", 0, -5);
+	val("Big", 0, -1);	/* past 32 bits, modulo 2^32 as Watcom's atoi */
+	val("Huge", 0, 1);	/* past 64 bits too */
+	val("Hex", 0, 127);	/* ended by H, hexadecimal */
+	val("Twice", 0, 1);
+	val("Missing", 7, 7);
+	val("Empty", 7, 7);	/* empty: the default */
+	/* the file's last line end lost, as the buffer ends at its last word */
+	DefFileBufferWriteString("Dec", "11025");
+	text("T.CFG",
+		"; a comment\r\n"
+		"Alpha: one\r\n"
+		"  beta:two words  \r\n"
+		"Gamma = three\r\n"
+		"Empty:\r\n"
+		"Dec: 11025\r\n"
+		"Neg: -5\r\n"
+		"Big: 4294967295\r\n"
+		"Huge: 18446744073709551617\r\n"
+		"Hex: 7fh\r\n"
+		"Twice: 1\r\n"
+		"twice: 2");
+	use("T.CFG");
+	val("Dec", 0, 11025);
+	DefFileBufferWriteString("New", "7");
+	text("T.CFG",
+		"; a comment\r\n"
+		"Alpha: one\r\n"
+		"  beta:two words  \r\n"
+		"Gamma = three\r\n"
+		"Empty:\r\n"
+		"Dec: 11025\r\n"
+		"Neg: -5\r\n"
+		"Big: 4294967295\r\n"
+		"Huge: 18446744073709551617\r\n"
+		"Hex: 7fh\r\n"
+		"Twice: 1\r\n"
+		"twice: 2\r\n"
+		"New: 7\r\n");
+	use("T.CFG");
+	val("New", 0, 7);
+	DefFileBufferWriteString("twice", "3");	/* the key's first line */
+	use("T.CFG");
+	val("Twice", 0, 3);
+	str("twice", "3");
+
+	if (fails != 0)
+		return 1;
+	printf("cfgtest: ok\n");
+	return 0;
+}

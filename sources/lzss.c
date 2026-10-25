@@ -298,9 +298,9 @@ unsigned long 	save_length;
 			return( save_length );
 
 
-			*(short *)write =
+			PokeS16( write,
 		(short)(( MOD_WINDOW( Current_position - Match_position - 1 )
-		<< LENGTH_BIT_COUNT ) | ( match_length - BREAK_EVEN - 1 ));
+		<< LENGTH_BIT_COUNT ) | ( match_length - BREAK_EVEN - 1 )) );
 
 			write+=2;
     			replace_count = match_length;

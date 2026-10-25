@@ -40,7 +40,9 @@ void	SetDivisor(U32 counter)	;
 	modify	[eax]
 */
 //──────────────────────────────────────────────────────────────────────────
+#ifndef	ManageTime
 #define	ManageTime()
+#endif//ManageTime
 
 //──────────────────────────────────────────────────────────────────────────
 extern	void	SaveTimer(void)	;

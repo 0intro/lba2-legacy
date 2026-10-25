@@ -1,0 +1,33 @@
+# A save and its load: a new game from the menu, the introduction
+# skipped, the two pages of Zoe's first words turned, F2 and the name
+# e2e for the save once she has walked to Twinsen, then F3 and the
+# list's first line to load it back.
+
+sleep 20
+key Down
+sleep 1
+key Return
+sleep 19
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+key F2
+sleep 3
+key Return
+sleep 2
+key e
+key 2
+key e
+sleep 1
+shot named
+key Return
+sleep 5
+key F3
+sleep 4
+shot list
+key Return
+sleep 8
+shot loaded

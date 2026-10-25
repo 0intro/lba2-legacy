@@ -112,7 +112,7 @@ void    ScanTextureAnimation( U8 *ptrtex, S32 nbscanlines )
 	                        delta = 1<<interleave	;
 
 	                        // init structures
-	                        PtrPlasma = (T_PLASMA*)Malloc( sizeof( T_PLASMA )
+	                        PtrPlasma = (T_PLASMA*)HostMalloc( sizeof( T_PLASMA )
 	                        			       + (nbactivepoints*nbactivepoints*delta*2)
 	                        			       + (nbactivepoints*nbactivepoints*2)
 	                        			       + (nbactivepoints*nbactivepoints*4)
@@ -187,7 +187,7 @@ void    ScanTextureAnimation( U8 *ptrtex, S32 nbscanlines )
 	                        // nb colors = 16
 	                        ptrcol = &ptrtex[1+3*256] ;
 
-	                        *((U8**)PtrFire) = ptrtex ;
+	                        PokePtr( PtrFire, ptrtex ) ;
 
 	                        // color table
 	                        for(n=0; n<16; n++ )
@@ -234,7 +234,16 @@ void    DoTextureAnimation(void)
         S32     	n ;
         S32     	deltatimer, timer ;
 
+#ifdef	__WATCOMC__
 	ManageTime() ;
+#else
+	/*
+	 * The clock read inside a frame, which LBA2.EXE's ManageTime moves
+	 * from timeGetTime and DOS's interrupts move: a pump, the port's
+	 * ManageTime waiting for the retrace at the top of each frame.
+	 */
+	pump() ;
+#endif
 
         timer = TimerSystemHR ;
         deltatimer = timer - LastAnimationTimer ;
@@ -304,7 +313,7 @@ void    DoTextureAnimation(void)
                 	U8	*ptrb	;
 
                         ptrb = (U8*)TexEffectList[n].PtrStruct ;
-                        Do_Fire( ptrb+4, ptrb+32*36+4, ptrb+32*36*2+4, *(U8**)ptrb ) ;
+                        Do_Fire( ptrb+4, ptrb+32*36+4, ptrb+32*36*2+4, (U8*)PeekPtr( ptrb ) ) ;
                 }
 		break ;
 //--------------------------------------------------------------------

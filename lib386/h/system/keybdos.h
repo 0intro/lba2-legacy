@@ -19,10 +19,18 @@ extern  U32	KeybCodeEnd	;
 
 extern  U32	Stack		;
 
+#ifdef	__WATCOMC__
 extern  U8	PatchExtended	;
+#else
+extern  U8	PatchExtended[4]	;
+#endif
 
 //──────────────────────────────────────────────────────────────────────────
+#ifdef	__WATCOMC__
 #define	AllowExtendedKeyb()	(*(&PatchExtended+2)=0x80)
+#else
+#define	AllowExtendedKeyb()	(PatchExtended[2]=0x80)
+#endif
 
 //──────────────────────────────────────────────────────────────────────────
 extern volatile	S32	TabKeys[8]	;
