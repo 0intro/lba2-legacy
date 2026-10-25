@@ -415,7 +415,11 @@ SetFog(S32 z_near, S32 z_far)
 		zfar = 1;
 	Fill_Z_Fog_Near = z_near;
 	Fill_Z_Fog_Far = (S32)zfar;
-	/* FIXED: div faults where z_far is 1 or 0, the quotient 2^32: the C takes its low 32 bits, 0. */
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE divide 2^32 by the far plane, which
+	 * faults for 1, and for 0 made 1. The assembly and the C give that
+	 * quotient's low 32 bits, 0.
+	 */
 	factor = (U32)(((uint64_t)1<<32) / zfar);
 	Fill_ZBuffer_Factor = factor;
 	scaled = factor * (U32)Fill_Z_Fog_Near >> 16;
@@ -646,9 +650,11 @@ Fill_ClipYMax(void)
 }
 
 /*
- * edx:eax / d, as idiv divides. FIXED: idiv faults where d is 0 or the
- * quotient takes more than 32 bits, as a thin triangle's slopes of Z
- * can: the C takes 0, and the quotient's low 32 bits.
+ * edx:eax / d, as LongIDiv divides. FIXED: LBA2.DOS and LBA2.EXE divide
+ * by idiv, which faults where d is 0 or the quotient takes more than 32
+ * bits, as a thin triangle's slopes of Z can. The assembly, through
+ * LongIDiv, and the C give 0 for the first and the quotient's low 32
+ * bits for the second.
  */
 static S32
 idiv(int64_t n, S32 d)
@@ -1219,8 +1225,6 @@ Calc_GouraudXSlopeFPU(Struc_Point *a, Struc_Point *b, Struc_Point *c)
 /*
  * A point's light saturated as the dithered types take it, the point's
  * changed with it: above top it makes 14*256-1, below 256 it makes 256.
- * The assembly's top is 14*256-1, and 14*256 for b's light in the
- * slopes of a dithered texture.
  */
 static U32
 satlight(Struc_Point *p, U32 top)
@@ -1383,15 +1387,19 @@ Calc_TextureGouraudXSlopeFPU(Struc_Point *a, Struc_Point *b, Struc_Point *c)
 
 /*
  * Calc_TextureDitherXSlope is poly.asm Calc_TextureDitherXSlope:
- * Calc_DitherXSlope's slope, b's light saturated from 14*256+1 where
- * a's and c's are from 14*256, then Calc_TextureXSlope's.
+ * Calc_DitherXSlope's slope, then Calc_TextureXSlope's.
  */
 static void
 Calc_TextureDitherXSlope(Struc_Point *a, Struc_Point *b, Struc_Point *c)
 {
 	U32 la, lb, lc;
 
-	lb = satlight(b, 14*256);
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE saturate b's light above 14*256,
+	 * where a's and c's saturate from 14*256, here and in the 387's
+	 * form. The assembly and the C saturate it from 14*256 too.
+	 */
+	lb = satlight(b, 14*256 - 1);
 	la = satlight(a, 14*256 - 1);
 	lc = satlight(c, 14*256 - 1);
 	Fill_Gouraud_XSlope = xslope(lb - la, lc - (U32)a->Pt_Light);
@@ -1406,7 +1414,7 @@ Calc_TextureDitherXSlopeFPU(Struc_Point *a, Struc_Point *b, Struc_Point *c)
 	S32 s[6];
 
 	texturediffs(s, a, b, c);
-	lb = satlight(b, 14*256);
+	lb = satlight(b, 14*256 - 1);
 	la = satlight(a, 14*256 - 1);
 	lc = satlight(c, 14*256 - 1);
 	s[1] = (S32)(lb - la);
@@ -1653,8 +1661,7 @@ Calc_TextureZGouraudXSlopeFPU(Struc_Point *a, Struc_Point *b, Struc_Point *c)
 /*
  * Calc_TextureZXSlopeZBuf is poly.asm Calc_TextureZXSlopeZBuf:
  * Calc_TextureZXSlope's slopes and Z's over Z, or 0 for a triangle whose
- * Denom lies within 16 of 0. As the assembly does, it leaves a's V and
- * b's Z over Z as the product gives them, the others ROUND_CHOP's.
+ * Denom lies within 16 of 0, each over Z ROUND_CHOP's.
  */
 static void
 Calc_TextureZXSlopeZBuf(Struc_Point *a, Struc_Point *b, Struc_Point *c)
@@ -1670,10 +1677,15 @@ Calc_TextureZXSlopeZBuf(Struc_Point *a, Struc_Point *b, Struc_Point *c)
 	}
 	ua = overw(a->Pt_MapU, a);
 	Fill_MapU_XSlope = xslopez(overw(b->Pt_MapU, b) - ua, overw(c->Pt_MapU, c) - ua);
-	va = mulw(a->Pt_MapV, a);
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE leave a's V, and b's Z below, over Z
+	 * as the product gives them, where they round the others by
+	 * ROUND_CHOP. The assembly and the C round them too.
+	 */
+	va = overw(a->Pt_MapV, a);
 	Fill_MapV_XSlope = xslopez(overw(b->Pt_MapV, b) - va, overw(c->Pt_MapV, c) - va);
 	za = overw(a->Pt_ZO, a);
-	Fill_ZBuf_XSlope = xslopez(mulw(b->Pt_ZO, b) - za, overw(c->Pt_ZO, c) - za);
+	Fill_ZBuf_XSlope = xslopez(overw(b->Pt_ZO, b) - za, overw(c->Pt_ZO, c) - za);
 	Fill_W_XSlope = xslopez(b->Pt_W - a->Pt_W, c->Pt_W - a->Pt_W);
 }
 

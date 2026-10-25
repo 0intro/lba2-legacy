@@ -417,6 +417,15 @@ Fill_VLTextureZGouraud1::add	edi,SIZE_VIDEOLINE
 			shl	esi,16
 
 			shr	edx,8
+			; FIXED: LBA2.DOS and LBA2.EXE index the CLUT with all of
+			; EDX, whose third byte holds Cur_Gouraud's fourth at a
+			; line's first section, so that a light of 2^24 or more
+			; reads past the CLUT, here and below, and in
+			; Filler_TextureZGouraudChromaKey. Keep the light's
+			; integer and the texel alone.
+IFDEF	FIXES
+			movzx	edx,dx
+ENDIF
 			jmp	@@LoopX
 @@LessPERSP_VALUE:
 			lea	edi,[edi+ecx]		; Rasterize less than PERSP_VALUE pix
@@ -429,6 +438,9 @@ Fill_VLTextureZGouraud1::add	edi,SIZE_VIDEOLINE
 			inc	ecx
 
 			shr	edx,8
+IFDEF	FIXES
+			movzx	edx,dx
+ENDIF
 @@LoopX:
 @@PtrMap:		mov	dl,[eax+12345678h]
 			lea	eax,[ebx+ebp]
@@ -719,6 +731,9 @@ Fill_VLTextureZGouraud2::add	edi,SIZE_VIDEOLINE
 			shl	esi,16
 
 			shr	edx,8
+IFDEF	FIXES
+			movzx	edx,dx
+ENDIF
 			jmp	@@LoopX
 @@LessPERSP_VALUE:
 			lea	edi,[edi+ecx]		; Rasterize less than PERSP_VALUE pix
@@ -731,6 +746,9 @@ Fill_VLTextureZGouraud2::add	edi,SIZE_VIDEOLINE
 			inc	ecx
 
 			shr	edx,8
+IFDEF	FIXES
+			movzx	edx,dx
+ENDIF
 @@LoopX:
 @@PtrMap:		mov	dl,[eax+12345678h]
 			lea	eax,[ebx+ebp]

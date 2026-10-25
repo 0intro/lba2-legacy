@@ -131,10 +131,10 @@ WorldColBrick(S32 xw, S32 yw, S32 zw)
  * brick of the block at world xm, ym, zm, 0 where the cell holds none
  * or ym is below 0.
  *
- * FIXED: the assembly takes the cell without bounds: for a point out
- * of the cube, which PtrWorldCodeBrick keeps from it, it reads another
- * column's cell or past BufCube. The C returns 0 there, as
- * PtrWorldCodeBrick does.
+ * FIXED: LBA2.DOS and LBA2.EXE take the cell without bounds: for a
+ * point out of the cube, which PtrWorldCodeBrick keeps from it, they
+ * read another column's cell or past BufCube. The assembly and the C
+ * return 0 there, as PtrWorldCodeBrick does.
  */
 U8
 WorldCodeBrick(S32 xm, S32 ym, S32 zm)

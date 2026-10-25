@@ -27,6 +27,10 @@
 
 		.CODE
 
+IFDEF	FIXES
+		extrn	SYSCALL	LongIDiv:PROC
+ENDIF
+
 ;*══════════════════════════════════════════════════════════════════════════*
 
 		public	SYSCALL	LongProjectList3DI
@@ -41,6 +45,14 @@
 ;WARING: OrgX, OrgY OrgZ pushed on the stack
 
 LongProjectList3DI proc
+
+		; FIXED: LBA2.DOS and LBA2.EXE test the count after each point,
+		; so that from 0 or less they run through memory. Return at
+		; once for it.
+IFDEF	FIXES
+		test	ecx, ecx
+		jle	RetProj
+ENDIF
 
 		push	ebp
 		lea	ebp, [ecx*4]
@@ -71,14 +83,30 @@ EnterLoop:
 		sub	eax, [esp+8]		; OrgX
 		sub	ebx, [esi+4]
 
+		; FIXED: LBA2.DOS and LBA2.EXE divide by idiv, which faults
+		; where z is 0 or the quotient leaves the longs. Divide
+		; through LongIDiv, and take the point as off the words where
+		; it sets the carry.
 		imul	[LFactorX]		; X
+IFDEF	FIXES
+		push	ecx
+		call	LongIDiv		; / Z
+		jc	Clip
+ELSE
 		idiv	ecx			; / Z
+ENDIF
 
 		xchg	eax, ebx
 		add	esi, 12
 
 		imul	[LFactorY]              ; -Y
+IFDEF	FIXES
+		push	ecx
+		call	LongIDiv		; / Z
+		jc	ClipNext
+ELSE
 		idiv	ecx			; / Z
+ENDIF
 
 		mov	ecx, [XCentre]
 		mov	edx, [YCentre]
@@ -110,7 +138,17 @@ OkYMax:
 		shl	eax, 16
 		and	ebx, 0FFFFh
 
+		; FIXED: LBA2.DOS and LBA2.EXE test the OR of the two words
+		; plus 32767, which passes 32767*2 for some points within
+		; the words. Test the larger of the two.
+IFDEF	FIXES
+		cmp	edx, ecx
+		jae	SatMax
+		mov	edx, ecx
+SatMax:
+ELSE
 		or	edx, ecx
+ENDIF
 		or	eax, ebx
 
 		add	ebp, 4
@@ -136,6 +174,13 @@ UpdateYMax:
 		mov	[ScreenYMax], eax
 		jmp	OkYMax
 Clip:
+		; FIXED: LBA2.DOS and LBA2.EXE leave ESI on a point nearer
+		; than NearClip, so that each next point reads it again and
+		; comes out clipped. Step to the next.
+IFDEF	FIXES
+		add	esi, 12
+ClipNext:
+ENDIF
 		mov	eax, 80008000h
 
 		add	ebp, 4
@@ -150,6 +195,10 @@ OverFlow2:
 		mov	eax, 80008000h
 		jmp	FixedOverFlow2
 
+IFDEF	FIXES
+RetProj:
+		ret
+ENDIF
 LongProjectList3DI endp
 
 ;*══════════════════════════════════════════════════════════════════════════*

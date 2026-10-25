@@ -50,8 +50,15 @@
 
 
 LightListM		PROC
+			; FIXED: LBA2.DOS and LBA2.EXE return here for a count of 0
+			; alone, and from one below 0 run through memory. Return for
+			; it too.
 			test	ecx,ecx
+IFDEF	FIXES
+			jle	@@Exit
+ELSE
 			je	@@Exit
+ENDIF
 
 			push	ecx
 			push	esi

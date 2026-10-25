@@ -45,8 +45,7 @@
  *	polytexz	whole polygons of the types of a texture in perspective,
  *		as polyflat, the perspective chosen again at times
  *	tzgfill	polytzg.asm's fillers alone, as tzfill, the light as
- *		gourfill's, under 2^24 on every line for the fillers that
- *		index the CLUT with its fourth byte
+ *		gourfill's
  *	polytzg	whole polygons of the types of a texture in perspective and
  *		in the light, as polytexz, the lights under 0x8000
  *	tzffill	polytzf.asm's fillers alone, as tzfill, the fog's CLUT,
@@ -57,14 +56,15 @@
  *		screen, its polygons of the game's types, colors, textures
  *		and repeats drawn in a mode of Switch_Fillers on a CPU of
  *		cpus, under -g
- *	gtexfill	polygtex.asm's fillers alone, as textfill and gourfill
+ *	gtexfill	polygtex.asm's fillers alone, as textfill and gourfill,
+ *		the repeat at times past 16 bits for the four without a Z
+ *		buffer
  *	polygtex	whole polygons of the types of a texture in the light, as
  *		polygour
  *	edgeclip	poly.asm's clippers through Clipper_Jmp on random pairs of
  *		points, Fill_ClipFlag each type's or any, W any of 32 bits
- *		among them, the assembly kept from its idivs' faults, then
- *		edges across more than 32768 pixels the X sides meet where Y
- *		carries
+ *		among them, then edges across more than 32768 pixels the X
+ *		sides meet where Y carries
  *
  * Each polygon's lights, Z, texture and W lie within 2^14 of each
  * other, W under 2^18 (or about 2^31, the texture and Z under 4, on
@@ -942,7 +942,7 @@ static Var sites[] = {
 	V("Fill_PolyClip", 0x210, 4, patch_Patch_Jmp_XSlopeFPU, Ptr),
 	V("Triangle_ReadNextEdge", 0x92, 4, patch_Patch_Jmp_LeftSlopeFPU, Ptr),
 	V("Fill_PolyClip", 0x27b, 4, patch_Patch_Jmp_XSlope, Ptr),
-	V("Triangle_ReadNextEdge", 0xc9, 4, patch_Patch_Jmp_LeftSlope, Ptr),
+	V("Triangle_ReadNextEdge", 0xcd, 4, patch_Patch_Jmp_LeftSlope, Ptr),
 	V("Fill_VLDisc1", 3, 4, patch_Fill_VLDisc1, Ptr),
 	V("Fill_VLDisc2", 3, 4, patch_Fill_VLDisc2, Ptr),
 	V("Fill_VLDisc3", 3, 4, patch_Fill_VLDisc3, Ptr),
@@ -1456,20 +1456,20 @@ static Var sites[] = {
 	V("Fill_VLTextureZGouraud4", 0x2, 4, patch_Fill_VLTextureZGouraud4, Raw),
 	V("Fill_VLTextureZGouraud5", 0x2, 4, patch_Fill_VLTextureZGouraud5, Raw),
 	V("Fill_VLTextureZGouraud6", 0x2, 4, patch_Fill_VLTextureZGouraud6, Raw),
-	V("Fill_VLTextureZGouraud1", 0x16f, 4, patch_Filler_TextureZGouraud_PtrCLUT, Ptr),
-	V("Fill_VLTextureZGouraud1", 0x182, 4, patch_Filler_TextureZGouraud_RepMask, Raw),
-	V("Fill_VLTextureZGouraud1", 0x17a, 4, patch_Filler_TextureZGouraud_DecGour, Raw),
-	V("Fill_VLTextureZGouraud1", 0x180, 1, patch_Filler_TextureZGouraud_IntGour, Raw),
-	V("Fill_VLTextureZGouraud1", 0x160, 4, patch_Filler_TextureZGouraud_PtrMap, Ptr),
-	V("Fill_VLTextureZGouraud2", 0x173, 4, patch_Filler_TextureZGouraudChromaKey_PtrCLUT, Ptr),
-	V("Fill_VLTextureZGouraud2", 0x186, 4, patch_Filler_TextureZGouraudChromaKey_RepMask, Raw),
-	V("Fill_VLTextureZGouraud2", 0x1ae, 4, patch_Filler_TextureZGouraudChromaKey_RepMask2, Raw),
-	V("Fill_VLTextureZGouraud2", 0x17e, 4, patch_Filler_TextureZGouraudChromaKey_DecGour, Raw),
-	V("Fill_VLTextureZGouraud2", 0x1a6, 4, patch_Filler_TextureZGouraudChromaKey_DecGour2, Raw),
-	V("Fill_VLTextureZGouraud2", 0x184, 1, patch_Filler_TextureZGouraudChromaKey_IntGour, Raw),
-	V("Fill_VLTextureZGouraud2", 0x1ac, 1, patch_Filler_TextureZGouraudChromaKey_IntGour2, Raw),
-	V("Fill_VLTextureZGouraud2", 0x160, 4, patch_Filler_TextureZGouraudChromaKey_PtrMap, Ptr),
-	V("Fill_VLTextureZGouraud2", 0x191, 4, patch_Filler_TextureZGouraudChromaKey_PtrMap2, Ptr),
+	V("Fill_VLTextureZGouraud1", 0x175, 4, patch_Filler_TextureZGouraud_PtrCLUT, Ptr),
+	V("Fill_VLTextureZGouraud1", 0x188, 4, patch_Filler_TextureZGouraud_RepMask, Raw),
+	V("Fill_VLTextureZGouraud1", 0x180, 4, patch_Filler_TextureZGouraud_DecGour, Raw),
+	V("Fill_VLTextureZGouraud1", 0x186, 1, patch_Filler_TextureZGouraud_IntGour, Raw),
+	V("Fill_VLTextureZGouraud1", 0x166, 4, patch_Filler_TextureZGouraud_PtrMap, Ptr),
+	V("Fill_VLTextureZGouraud2", 0x179, 4, patch_Filler_TextureZGouraudChromaKey_PtrCLUT, Ptr),
+	V("Fill_VLTextureZGouraud2", 0x18c, 4, patch_Filler_TextureZGouraudChromaKey_RepMask, Raw),
+	V("Fill_VLTextureZGouraud2", 0x1b4, 4, patch_Filler_TextureZGouraudChromaKey_RepMask2, Raw),
+	V("Fill_VLTextureZGouraud2", 0x184, 4, patch_Filler_TextureZGouraudChromaKey_DecGour, Raw),
+	V("Fill_VLTextureZGouraud2", 0x1ac, 4, patch_Filler_TextureZGouraudChromaKey_DecGour2, Raw),
+	V("Fill_VLTextureZGouraud2", 0x18a, 1, patch_Filler_TextureZGouraudChromaKey_IntGour, Raw),
+	V("Fill_VLTextureZGouraud2", 0x1b2, 1, patch_Filler_TextureZGouraudChromaKey_IntGour2, Raw),
+	V("Fill_VLTextureZGouraud2", 0x166, 4, patch_Filler_TextureZGouraudChromaKey_PtrMap, Ptr),
+	V("Fill_VLTextureZGouraud2", 0x197, 4, patch_Filler_TextureZGouraudChromaKey_PtrMap2, Ptr),
 	V("Fill_VLTextureZGouraud3", 0x194, 4, patch_Filler_TextureZGouraudZBuf_PtrCLUT, Ptr),
 	V("Fill_VLTextureZGouraud3", 0x1b3, 4, patch_Filler_TextureZGouraudZBuf_RepMask, Raw),
 	V("Fill_VLTextureZGouraud3", 0x1df, 4, patch_Filler_TextureZGouraudZBuf_RepMask2, Raw),
@@ -1544,43 +1544,43 @@ static Var sites[] = {
 	V("Fill_VLGouraudTexture6", 0x2, 4, patch_Fill_VLGouraudTexture6, Raw),
 	V("Fill_VLGouraudTexture7", 0x2, 4, patch_Fill_VLGouraudTexture7, Raw),
 	V("Fill_VLGouraudTexture8", 0x2, 4, patch_Fill_VLGouraudTexture8, Raw),
-	V("Fill_VLGouraudTexture1", 0xe0, 4, patch_Filler_TextureGouraud_PtrMap, Ptr),
-	V("Fill_VLGouraudTexture1", 0xf7, 4, patch_Filler_TextureGouraud_PtrCLUT, Ptr),
-	V("Fill_VLGouraudTexture1", 0xe6, 4, patch_Filler_TextureGouraud_DecMapU, Raw),
-	V("Fill_VLGouraudTexture1", 0xeb, 1, patch_Filler_TextureGouraud_IntMapU, Raw),
-	V("Fill_VLGouraudTexture1", 0xf4, 1, patch_Filler_TextureGouraud_IntMapV, Raw),
-	V("Fill_VLGouraudTexture1", 0xee, 4, patch_Filler_TextureGouraud_DecMapV_Gour, Raw),
-	V("Fill_VLGouraudTexture2", 0xcb, 4, patch_Filler_TextureDither_PtrMap, Ptr),
-	V("Fill_VLGouraudTexture2", 0xe2, 4, patch_Filler_TextureDither_PtrCLUT, Ptr),
-	V("Fill_VLGouraudTexture2", 0xd1, 4, patch_Filler_TextureDither_DecMapU, Raw),
-	V("Fill_VLGouraudTexture2", 0xd6, 1, patch_Filler_TextureDither_IntMapU, Raw),
-	V("Fill_VLGouraudTexture2", 0xdf, 1, patch_Filler_TextureDither_IntMapV, Raw),
-	V("Fill_VLGouraudTexture2", 0xd9, 4, patch_Filler_TextureDither_DecMapV_Gour, Raw),
-	V("Fill_VLGouraudTexture2", 0xf0, 4, patch_Filler_TextureDither_RepMask, Raw),
-	V("Fill_VLGouraudTexture3", 0xe0, 4, patch_Filler_TextureGouraudChromaKey_PtrMap, Ptr),
-	V("Fill_VLGouraudTexture3", 0x10e, 4, patch_Filler_TextureGouraudChromaKey_PtrMap2, Ptr),
-	V("Fill_VLGouraudTexture3", 0xfc, 4, patch_Filler_TextureGouraudChromaKey_PtrCLUT, Ptr),
-	V("Fill_VLGouraudTexture3", 0xe6, 4, patch_Filler_TextureGouraudChromaKey_DecMapU, Raw),
-	V("Fill_VLGouraudTexture3", 0x114, 4, patch_Filler_TextureGouraudChromaKey_DecMapU2, Raw),
-	V("Fill_VLGouraudTexture3", 0xeb, 1, patch_Filler_TextureGouraudChromaKey_IntMapU, Raw),
-	V("Fill_VLGouraudTexture3", 0x119, 1, patch_Filler_TextureGouraudChromaKey_IntMapU2, Raw),
-	V("Fill_VLGouraudTexture3", 0xf4, 1, patch_Filler_TextureGouraudChromaKey_IntMapV, Raw),
-	V("Fill_VLGouraudTexture3", 0x122, 1, patch_Filler_TextureGouraudChromaKey_IntMapV2, Raw),
-	V("Fill_VLGouraudTexture3", 0xee, 4, patch_Filler_TextureGouraudChromaKey_DecMapV_Gour, Raw),
-	V("Fill_VLGouraudTexture3", 0x11c, 4, patch_Filler_TextureGouraudChromaKey_DecMapV_Gour2, Raw),
-	V("Fill_VLGouraudTexture4", 0xcb, 4, patch_Filler_TextureDitherChromaKey_PtrMap, Ptr),
-	V("Fill_VLGouraudTexture4", 0x100, 4, patch_Filler_TextureDitherChromaKey_PtrMap2, Ptr),
-	V("Fill_VLGouraudTexture4", 0xe7, 4, patch_Filler_TextureDitherChromaKey_PtrCLUT, Ptr),
-	V("Fill_VLGouraudTexture4", 0xd1, 4, patch_Filler_TextureDitherChromaKey_DecMapU, Raw),
-	V("Fill_VLGouraudTexture4", 0x106, 4, patch_Filler_TextureDitherChromaKey_DecMapU2, Raw),
-	V("Fill_VLGouraudTexture4", 0xd6, 1, patch_Filler_TextureDitherChromaKey_IntMapU, Raw),
-	V("Fill_VLGouraudTexture4", 0x10b, 1, patch_Filler_TextureDitherChromaKey_IntMapU2, Raw),
-	V("Fill_VLGouraudTexture4", 0xdf, 1, patch_Filler_TextureDitherChromaKey_IntMapV, Raw),
-	V("Fill_VLGouraudTexture4", 0x114, 1, patch_Filler_TextureDitherChromaKey_IntMapV2, Raw),
-	V("Fill_VLGouraudTexture4", 0xd9, 4, patch_Filler_TextureDitherChromaKey_DecMapV_Gour, Raw),
-	V("Fill_VLGouraudTexture4", 0x10e, 4, patch_Filler_TextureDitherChromaKey_DecMapV_Gour2, Raw),
-	V("Fill_VLGouraudTexture4", 0xf5, 4, patch_Filler_TextureDitherChromaKey_RepMask, Raw),
-	V("Fill_VLGouraudTexture4", 0x11d, 4, patch_Filler_TextureDitherChromaKey_RepMask2, Raw),
+	V("Fill_VLGouraudTexture1", 0xe2, 4, patch_Filler_TextureGouraud_PtrMap, Ptr),
+	V("Fill_VLGouraudTexture1", 0xf9, 4, patch_Filler_TextureGouraud_PtrCLUT, Ptr),
+	V("Fill_VLGouraudTexture1", 0xe8, 4, patch_Filler_TextureGouraud_DecMapU, Raw),
+	V("Fill_VLGouraudTexture1", 0xed, 1, patch_Filler_TextureGouraud_IntMapU, Raw),
+	V("Fill_VLGouraudTexture1", 0xf6, 1, patch_Filler_TextureGouraud_IntMapV, Raw),
+	V("Fill_VLGouraudTexture1", 0xf0, 4, patch_Filler_TextureGouraud_DecMapV_Gour, Raw),
+	V("Fill_VLGouraudTexture2", 0xcd, 4, patch_Filler_TextureDither_PtrMap, Ptr),
+	V("Fill_VLGouraudTexture2", 0xe4, 4, patch_Filler_TextureDither_PtrCLUT, Ptr),
+	V("Fill_VLGouraudTexture2", 0xd3, 4, patch_Filler_TextureDither_DecMapU, Raw),
+	V("Fill_VLGouraudTexture2", 0xd8, 1, patch_Filler_TextureDither_IntMapU, Raw),
+	V("Fill_VLGouraudTexture2", 0xe1, 1, patch_Filler_TextureDither_IntMapV, Raw),
+	V("Fill_VLGouraudTexture2", 0xdb, 4, patch_Filler_TextureDither_DecMapV_Gour, Raw),
+	V("Fill_VLGouraudTexture2", 0xf2, 4, patch_Filler_TextureDither_RepMask, Raw),
+	V("Fill_VLGouraudTexture3", 0xe2, 4, patch_Filler_TextureGouraudChromaKey_PtrMap, Ptr),
+	V("Fill_VLGouraudTexture3", 0x110, 4, patch_Filler_TextureGouraudChromaKey_PtrMap2, Ptr),
+	V("Fill_VLGouraudTexture3", 0xfe, 4, patch_Filler_TextureGouraudChromaKey_PtrCLUT, Ptr),
+	V("Fill_VLGouraudTexture3", 0xe8, 4, patch_Filler_TextureGouraudChromaKey_DecMapU, Raw),
+	V("Fill_VLGouraudTexture3", 0x116, 4, patch_Filler_TextureGouraudChromaKey_DecMapU2, Raw),
+	V("Fill_VLGouraudTexture3", 0xed, 1, patch_Filler_TextureGouraudChromaKey_IntMapU, Raw),
+	V("Fill_VLGouraudTexture3", 0x11b, 1, patch_Filler_TextureGouraudChromaKey_IntMapU2, Raw),
+	V("Fill_VLGouraudTexture3", 0xf6, 1, patch_Filler_TextureGouraudChromaKey_IntMapV, Raw),
+	V("Fill_VLGouraudTexture3", 0x124, 1, patch_Filler_TextureGouraudChromaKey_IntMapV2, Raw),
+	V("Fill_VLGouraudTexture3", 0xf0, 4, patch_Filler_TextureGouraudChromaKey_DecMapV_Gour, Raw),
+	V("Fill_VLGouraudTexture3", 0x11e, 4, patch_Filler_TextureGouraudChromaKey_DecMapV_Gour2, Raw),
+	V("Fill_VLGouraudTexture4", 0xcd, 4, patch_Filler_TextureDitherChromaKey_PtrMap, Ptr),
+	V("Fill_VLGouraudTexture4", 0x102, 4, patch_Filler_TextureDitherChromaKey_PtrMap2, Ptr),
+	V("Fill_VLGouraudTexture4", 0xe9, 4, patch_Filler_TextureDitherChromaKey_PtrCLUT, Ptr),
+	V("Fill_VLGouraudTexture4", 0xd3, 4, patch_Filler_TextureDitherChromaKey_DecMapU, Raw),
+	V("Fill_VLGouraudTexture4", 0x108, 4, patch_Filler_TextureDitherChromaKey_DecMapU2, Raw),
+	V("Fill_VLGouraudTexture4", 0xd8, 1, patch_Filler_TextureDitherChromaKey_IntMapU, Raw),
+	V("Fill_VLGouraudTexture4", 0x10d, 1, patch_Filler_TextureDitherChromaKey_IntMapU2, Raw),
+	V("Fill_VLGouraudTexture4", 0xe1, 1, patch_Filler_TextureDitherChromaKey_IntMapV, Raw),
+	V("Fill_VLGouraudTexture4", 0x116, 1, patch_Filler_TextureDitherChromaKey_IntMapV2, Raw),
+	V("Fill_VLGouraudTexture4", 0xdb, 4, patch_Filler_TextureDitherChromaKey_DecMapV_Gour, Raw),
+	V("Fill_VLGouraudTexture4", 0x110, 4, patch_Filler_TextureDitherChromaKey_DecMapV_Gour2, Raw),
+	V("Fill_VLGouraudTexture4", 0xf7, 4, patch_Filler_TextureDitherChromaKey_RepMask, Raw),
+	V("Fill_VLGouraudTexture4", 0x11f, 4, patch_Filler_TextureDitherChromaKey_RepMask2, Raw),
 	V("Fill_VLGouraudTexture5", 0x104, 4, patch_Filler_TextureGouraudZBuf_PtrZBuffer, Ptr),
 	V("Fill_VLGouraudTexture5", 0x114, 4, patch_Filler_TextureGouraudZBuf_PtrZBuffer1, Ptr),
 	V("Fill_VLGouraudTexture5", 0x120, 4, patch_Filler_TextureGouraudZBuf_PtrLog, Ptr),
@@ -2303,6 +2303,14 @@ rndmask(void)
 	}
 }
 
+/* Whether f takes a repeat past 16 bits: polygtex.asm's fillers without a Z buffer. */
+static int
+widemask(FUNC_FILLER *f)
+{
+	return f == Filler_TextureGouraud || f == Filler_TextureDither
+		|| f == Filler_TextureGouraudChromaKey || f == Filler_TextureDitherChromaKey;
+}
+
 /* The lines y0 to y1 of the screen and the Z buffer, random. */
 static void
 rndlines(U32 y0, U32 y1)
@@ -2392,6 +2400,8 @@ fillcase(Fillcase *c, int first)
 	SETP(PtrCLUTGouraud, clut + rnd() % (Nclut/2 - 256));
 	SETP(PtrMap, tex);
 	SET(RepMask, rndmask());
+	if (widemask(c->f->c) && rnd() % 4 == 0)
+		SET(RepMask, RepMask | rnd() << 16);
 	SET(Fill_CurMapUMin, rnd());
 	SET(Fill_CurMapVMin, rnd());
 	SET(Fill_MapU_LeftSlope, rndval(0x40000));
@@ -2403,10 +2413,6 @@ fillcase(Fillcase *c, int first)
 	SET(Fill_CurGouraudMin, rnd());
 	SET(Fill_Gouraud_LeftSlope, rndval(0x40000));
 	SET(Fill_Gouraud_XSlope, rndval(0x40000));
-	if (c->f->c == Filler_TextureZGouraud || c->f->c == Filler_TextureZGouraudChromaKey) {
-		SET(Fill_CurGouraudMin, 0x400000 + (U32)Fill_CurGouraudMin % 0x800000);
-		SET(Fill_Gouraud_LeftSlope, Fill_Gouraud_LeftSlope % 0x10000);
-	}
 	parity = rnd();
 	if (rnd() % 4 != 0)
 		parity %= 2;
@@ -3489,76 +3495,6 @@ bodyplace(Bodycase *c, int a, int b, S32 cx, S32 cy)
 	return 1;
 }
 
-/* a value of the point the slopes of the type take, the k-th of them, with its shift */
-static S32
-bodyval(const Struc_Point *p, S32 type, int k, int *shift)
-{
-	*shift = 8;
-	switch (k) {
-	case 0:
-		return p->Pt_Light;
-	case 1:
-		return p->Pt_MapU;
-	case 2:
-		return p->Pt_MapV;
-	case 3:
-		return p->Pt_ZO;
-	}
-	*shift = 0;
-	if (type < POLY_TEXTURE_Z)
-		return 0;
-	switch (k) {
-	case 4:
-		return (S32)p->Pt_W;
-	case 5:
-		return (S32)((uint64_t)((int64_t)p->Pt_MapU * (S32)p->Pt_W) >> 8);
-	case 6:
-		return (S32)((uint64_t)((int64_t)p->Pt_MapV * (S32)p->Pt_W) >> 8);
-	default:
-		return (S32)((uint64_t)((int64_t)p->Pt_ZO * (S32)p->Pt_W) >> 8);
-	}
-}
-
-/*
- * Whether the slopes from integers of every three of the polygon's
- * points lie well within idiv's 32 bits, as the game's thin triangles
- * of real bodies at times overrun them: a value's cross with Y, 8 bits
- * more but for the texture in perspective, under 2^30 times X's, a
- * cross of X's of 0 passing, as Draw_Triangle skips such a triangle.
- */
-static int
-bodysafe(const Struc_Point *p, int n, S32 type)
-{
-	int i, j, k, v, shift;
-	int64_t den, num;
-	S32 vi, vj, vk;
-
-	for (i = 0; i < n; i++)
-	for (j = 0; j < n; j++)
-	for (k = 0; k < n; k++) {
-		if (i == j || j == k || i == k)
-			continue;
-		den = (int64_t)(p[j].Pt_YE - p[i].Pt_YE) * (p[k].Pt_XE - p[i].Pt_XE)
-			- (int64_t)(p[k].Pt_YE - p[i].Pt_YE) * (p[j].Pt_XE - p[i].Pt_XE);
-		if (den < 0)
-			den = -den;
-		if (den == 0)
-			continue;
-		for (v = 0; v < 8; v++) {
-			vi = bodyval(&p[i], type, v, &shift);
-			vj = bodyval(&p[j], type, v, &shift);
-			vk = bodyval(&p[k], type, v, &shift);
-			num = (int64_t)(p[j].Pt_YE - p[i].Pt_YE) * (S32)((U32)vk - (U32)vi)
-				- (int64_t)(p[k].Pt_YE - p[i].Pt_YE) * (S32)((U32)vj - (U32)vi);
-			if (num < 0)
-				num = -num;
-			if ((num << shift) >= den << 30)
-				return 0;
-		}
-	}
-	return 1;
-}
-
 /*
  * The polygons of the body, each drawn by the side's Fill_PolyFast, its
  * texture set on that side first, the image's 387 entered once for the
@@ -3635,8 +3571,6 @@ bodypolys(Bodycase *c, int asm, int draw)
 					}
 				}
 			}
-			if (!bodysafe(d, (int)n, type))
-				continue;
 			if (!draw) {
 				colorptr = colorof(type, curmode, colorptr);
 				continue;
@@ -3765,88 +3699,6 @@ polygtex(void)
 	polyrestore();
 }
 
-/* whether idiv faults dividing n by d */
-static int
-divfaults(int64_t n, S32 d)
-{
-	int64_t q;
-
-	if (d == 0)
-		return 1;
-	q = n / d;
-	return q < INT32_MIN || q > INT32_MAX;
-}
-
-/* bits 8 to 39 of the word w times the long l, as EnterClip's imul, shr and shl make them */
-static U32
-mulw8(U32 w, S32 l)
-{
-	return (U32)((uint64_t)((int64_t)(S32)w * l) >> 8);
-}
-
-/*
- * Whether EnterClip's interpolation of the words u of a and v of b
- * through W, cn over den of the way, faults: its two idivs, the second
- * by the new point's W, dw.
- */
-static int
-perspfaults(U32 u, U32 v, const Struc_Point *a, const Struc_Point *b, S32 cn, S32 den, S32 dw)
-{
-	U32 la, lb;
-	int64_t q;
-
-	la = mulw8(u, (S32)a->Pt_W);
-	lb = mulw8(v, (S32)b->Pt_W);
-	if (divfaults((int64_t)(S32)(lb - la) * cn, den))
-		return 1;
-	q = (int64_t)(S32)(lb - la) * cn / den;
-	return divfaults((int64_t)(S32)((U32)q + la) * 256, dw);
-}
-
-/*
- * Whether one of the assembly's idivs faults clipping a toward b by the
- * side, as Generic_ClipXMin to Generic_ClipYMax and EnterClip divide,
- * Fill_ClipFlag saying what EnterClip interpolates.
- */
-static int
-edgefaults(int side, const Struc_Point *a, const Struc_Point *b)
-{
-	U32 pa, pb, num;
-	S32 den, cn, dw;
-	int64_t q;
-
-	pa = (U32)(U16)a->Pt_XE | (U32)(U16)a->Pt_YE << 16;
-	pb = (U32)(U16)b->Pt_XE | (U32)(U16)b->Pt_YE << 16;
-	if (side < 2) {
-		den = (S32)(S16)pb - (S32)(S16)pa;
-		cn = (side == 0 ? ClipXMin : ClipXMax + 1) - (S32)(S16)pa;
-		num = (pb & 0xffff0000) - (pa & 0xffff0000);
-	} else {
-		den = ((S32)pb >> 16) - ((S32)pa >> 16);
-		cn = (side == 2 ? ClipYMin : ClipYMax) - ((S32)pa >> 16);
-		num = (pb << 16) - (pa << 16);
-	}
-	if (divfaults((int64_t)(S32)num * cn, den))
-		return 1;
-	if ((Fill_ClipFlag & CLIP_LIGHT) && divfaults((int64_t)((S32)b->Pt_Light - a->Pt_Light) * cn, den))
-		return 1;
-	if ((Fill_ClipFlag & CLIP_TEXTURE)
-	&& (divfaults((int64_t)((S32)b->Pt_MapU - a->Pt_MapU) * cn, den)
-	|| divfaults((int64_t)((S32)b->Pt_MapV - a->Pt_MapV) * cn, den)))
-		return 1;
-	if (Fill_ClipFlag & CLIP_TEXTUREZ) {
-		if (divfaults((int64_t)(S32)(b->Pt_W - a->Pt_W) * cn, den))
-			return 1;
-		q = (int64_t)(S32)(b->Pt_W - a->Pt_W) * cn / den;
-		dw = (S32)((U32)q + a->Pt_W);
-		if (perspfaults(a->Pt_MapU, b->Pt_MapU, a, b, cn, den, dw)
-		|| perspfaults(a->Pt_MapV, b->Pt_MapV, a, b, cn, den, dw))
-			return 1;
-		return (Fill_ClipFlag & CLIP_ZBUFFER) && perspfaults(a->Pt_ZO, b->Pt_ZO, a, b, cn, den, dw);
-	}
-	return (Fill_ClipFlag & CLIP_ZBUFFER) && divfaults((int64_t)((S32)b->Pt_ZO - a->Pt_ZO) * cn, den);
-}
-
 typedef struct Edgecase Edgecase;
 
 /* a clipper's call of edgeclip: a toward b by the side, the new point at d */
@@ -3954,8 +3806,8 @@ rndclippt(Struc_Point *p)
  * poly.asm's clippers, Generic_ClipXMin to Generic_ClipYMax, through
  * Clipper_Jmp: a random point toward another by a random side of a
  * random window, Fill_ClipFlag each type's or any bits, W any of 32 bits
- * among them, kept from the assembly where its idiv faults. Then edges
- * across more than 32768 pixels that the X sides meet where Y carries.
+ * among them. Then edges across more than 32768 pixels that the X sides
+ * meet where Y carries.
  */
 static void
 edgeclip(void)
@@ -3988,8 +3840,6 @@ edgeclip(void)
 		rndclippt(c.a);
 		rndclippt(c.b);
 		rndbytes(c.d, sizeof *c.d);
-		if (edgefaults(c.side, c.a, c.b))
-			continue;
 		if (!both(edgecall, &c, names[c.side])) {
 			fprintf(stderr, "\tFill_ClipFlag %#x\n", Fill_ClipFlag);
 			ptsdump(pts, 3);
@@ -4001,8 +3851,6 @@ edgeclip(void)
 		SET(Fill_ClipFlag, CLIP_FLAT);
 		faredge(c.side, c.a, c.b);
 		rndbytes(c.d, sizeof *c.d);
-		if (edgefaults(c.side, c.a, c.b))
-			continue;
 		if (!both(edgecall, &c, names[c.side])) {
 			fprintf(stderr, "\tan edge across more than 32768 pixels\n");
 			ptsdump(pts, 3);
@@ -4053,11 +3901,10 @@ int napolytests = nelem(apolytests);
  *		word of cws, then TestVuePoly through Chooser for each CPU
  *		of cpus
  *	clipperz	ClipperZ on random polygons of 1 to 16 vertices about
- *		the plane, on it and far off it, at times of any Z but those
- *		on which Clipping_Z faults, in each half space, for a CPU of
- *		cpus each, Clip_Funct at times its Init_Clip again, under
- *		random control words, at times the MMX registers full, then
- *		ours alone on the counts the C turns back
+ *		the plane, on it and far off it, at times of any Z, in each
+ *		half space, for a CPU of cpus each, Clip_Funct at times its
+ *		Init_Clip again, under random control words, at times the
+ *		MMX registers full, then on the counts it turns back
  *	sphere	Fill_Sphere on random discs about the window, from a point
  *		to wider than the screen, of each type and mode, in random
  *		windows, crossed ones among them, and Z buffers, at times on
@@ -4132,42 +3979,42 @@ static Var morevars[] = {
 	V("CosTab", 0x201d, 4, s_esi, Raw),
 	V("CosTab", 0x2021, 4, s_edi, Raw),
 	V("CosTab", 0x2025, 4, s_ebp, Raw),
-	V("Line_A", 0x1d4, 1, patch_Line_A_ColorX, Raw),
-	V("Line_A", 0x1ed, 1, patch_Line_A_ColorY, Raw),
-	V("Line_ZBuffer", 0x2c4, 4, patch_Line_ZBuffer_PtrZBuf, Ptr),
-	V("Line_ZBuffer", 0x2ce, 4, patch_Line_ZBuffer_PtrZBuf1, Ptr),
-	V("Line_ZBuffer", 0x2d4, 4, patch_Line_ZBuffer_PtrLog, Ptr),
-	V("Line_ZBuffer", 0x2da, 4, patch_Line_ZBuffer_DY, Raw),
-	V("Line_ZBuffer", 0x2e0, 4, patch_Line_ZBuffer_DX, Raw),
-	V("Line_ZBuffer", 0x2e8, 4, patch_Line_ZBuffer_DX1, Raw),
-	V("Line_ZBuffer", 0x2ee, 4, patch_Line_ZBuffer_Line, Raw),
-	V("Line_ZBuffer", 0x2f6, 4, patch_Line_ZBuffer_DZ, Raw),
-	V("Line_ZBuffer", 0x2fc, 4, patch_Line_ZBuffer_IZ, Raw),
-	V("Line_ZBuffer", 0x379, 4, patch_Line_ZBuffer_YPtrZBuf, Ptr),
-	V("Line_ZBuffer", 0x383, 4, patch_Line_ZBuffer_YPtrZBuf1, Ptr),
-	V("Line_ZBuffer", 0x389, 4, patch_Line_ZBuffer_YPtrLog, Ptr),
-	V("Line_ZBuffer", 0x38f, 4, patch_Line_ZBuffer_YDX, Raw),
-	V("Line_ZBuffer", 0x395, 4, patch_Line_ZBuffer_YDY, Raw),
-	V("Line_ZBuffer", 0x39d, 4, patch_Line_ZBuffer_YDY1, Raw),
-	V("Line_ZBuffer", 0x3a3, 4, patch_Line_ZBuffer_Row, Raw),
-	V("Line_ZBuffer", 0x3a9, 4, patch_Line_ZBuffer_YDZ, Raw),
-	V("Line_ZBuffer", 0x3af, 4, patch_Line_ZBuffer_YIZ, Raw),
-	V("Line_ZBuffer_NZW", 0x2bf, 4, patch_Line_ZBuffer_NZW_PtrZBuf, Ptr),
-	V("Line_ZBuffer_NZW", 0x2c7, 4, patch_Line_ZBuffer_NZW_PtrLog, Ptr),
-	V("Line_ZBuffer_NZW", 0x2cd, 4, patch_Line_ZBuffer_NZW_DY, Raw),
-	V("Line_ZBuffer_NZW", 0x2d3, 4, patch_Line_ZBuffer_NZW_DX, Raw),
-	V("Line_ZBuffer_NZW", 0x2db, 4, patch_Line_ZBuffer_NZW_DX1, Raw),
-	V("Line_ZBuffer_NZW", 0x2e1, 4, patch_Line_ZBuffer_NZW_Line, Raw),
-	V("Line_ZBuffer_NZW", 0x2e9, 4, patch_Line_ZBuffer_NZW_DZ, Raw),
-	V("Line_ZBuffer_NZW", 0x2ef, 4, patch_Line_ZBuffer_NZW_IZ, Raw),
-	V("Line_ZBuffer_NZW", 0x367, 4, patch_Line_ZBuffer_NZW_YPtrZBuf, Ptr),
-	V("Line_ZBuffer_NZW", 0x36f, 4, patch_Line_ZBuffer_NZW_YPtrLog, Ptr),
-	V("Line_ZBuffer_NZW", 0x375, 4, patch_Line_ZBuffer_NZW_YDX, Raw),
-	V("Line_ZBuffer_NZW", 0x37b, 4, patch_Line_ZBuffer_NZW_YDY, Raw),
-	V("Line_ZBuffer_NZW", 0x383, 4, patch_Line_ZBuffer_NZW_YDY1, Raw),
-	V("Line_ZBuffer_NZW", 0x389, 4, patch_Line_ZBuffer_NZW_Row, Raw),
-	V("Line_ZBuffer_NZW", 0x38f, 4, patch_Line_ZBuffer_NZW_YDZ, Raw),
-	V("Line_ZBuffer_NZW", 0x395, 4, patch_Line_ZBuffer_NZW_YIZ, Raw),
+	V("Line_A", 0x1f4, 1, patch_Line_A_ColorX, Raw),
+	V("Line_A", 0x20d, 1, patch_Line_A_ColorY, Raw),
+	V("Line_ZBuffer", 0x2fe, 4, patch_Line_ZBuffer_PtrZBuf, Ptr),
+	V("Line_ZBuffer", 0x308, 4, patch_Line_ZBuffer_PtrZBuf1, Ptr),
+	V("Line_ZBuffer", 0x30e, 4, patch_Line_ZBuffer_PtrLog, Ptr),
+	V("Line_ZBuffer", 0x314, 4, patch_Line_ZBuffer_DY, Raw),
+	V("Line_ZBuffer", 0x31a, 4, patch_Line_ZBuffer_DX, Raw),
+	V("Line_ZBuffer", 0x322, 4, patch_Line_ZBuffer_DX1, Raw),
+	V("Line_ZBuffer", 0x328, 4, patch_Line_ZBuffer_Line, Raw),
+	V("Line_ZBuffer", 0x330, 4, patch_Line_ZBuffer_DZ, Raw),
+	V("Line_ZBuffer", 0x336, 4, patch_Line_ZBuffer_IZ, Raw),
+	V("Line_ZBuffer", 0x3ad, 4, patch_Line_ZBuffer_YPtrZBuf, Ptr),
+	V("Line_ZBuffer", 0x3b7, 4, patch_Line_ZBuffer_YPtrZBuf1, Ptr),
+	V("Line_ZBuffer", 0x3bd, 4, patch_Line_ZBuffer_YPtrLog, Ptr),
+	V("Line_ZBuffer", 0x3c3, 4, patch_Line_ZBuffer_YDX, Raw),
+	V("Line_ZBuffer", 0x3c9, 4, patch_Line_ZBuffer_YDY, Raw),
+	V("Line_ZBuffer", 0x3d1, 4, patch_Line_ZBuffer_YDY1, Raw),
+	V("Line_ZBuffer", 0x3d7, 4, patch_Line_ZBuffer_Row, Raw),
+	V("Line_ZBuffer", 0x3dd, 4, patch_Line_ZBuffer_YDZ, Raw),
+	V("Line_ZBuffer", 0x3e3, 4, patch_Line_ZBuffer_YIZ, Raw),
+	V("Line_ZBuffer_NZW", 0x2f9, 4, patch_Line_ZBuffer_NZW_PtrZBuf, Ptr),
+	V("Line_ZBuffer_NZW", 0x301, 4, patch_Line_ZBuffer_NZW_PtrLog, Ptr),
+	V("Line_ZBuffer_NZW", 0x307, 4, patch_Line_ZBuffer_NZW_DY, Raw),
+	V("Line_ZBuffer_NZW", 0x30d, 4, patch_Line_ZBuffer_NZW_DX, Raw),
+	V("Line_ZBuffer_NZW", 0x315, 4, patch_Line_ZBuffer_NZW_DX1, Raw),
+	V("Line_ZBuffer_NZW", 0x31b, 4, patch_Line_ZBuffer_NZW_Line, Raw),
+	V("Line_ZBuffer_NZW", 0x323, 4, patch_Line_ZBuffer_NZW_DZ, Raw),
+	V("Line_ZBuffer_NZW", 0x329, 4, patch_Line_ZBuffer_NZW_IZ, Raw),
+	V("Line_ZBuffer_NZW", 0x39b, 4, patch_Line_ZBuffer_NZW_YPtrZBuf, Ptr),
+	V("Line_ZBuffer_NZW", 0x3a3, 4, patch_Line_ZBuffer_NZW_YPtrLog, Ptr),
+	V("Line_ZBuffer_NZW", 0x3a9, 4, patch_Line_ZBuffer_NZW_YDX, Raw),
+	V("Line_ZBuffer_NZW", 0x3af, 4, patch_Line_ZBuffer_NZW_YDY, Raw),
+	V("Line_ZBuffer_NZW", 0x3b7, 4, patch_Line_ZBuffer_NZW_YDY1, Raw),
+	V("Line_ZBuffer_NZW", 0x3bd, 4, patch_Line_ZBuffer_NZW_Row, Raw),
+	V("Line_ZBuffer_NZW", 0x3c3, 4, patch_Line_ZBuffer_NZW_YDZ, Raw),
+	V("Line_ZBuffer_NZW", 0x3c9, 4, patch_Line_ZBuffer_NZW_YIZ, Raw),
 };
 
 static U8	*moreimg, *moreours;
@@ -4248,9 +4095,9 @@ moreinit(void)
 	clipinit = ncodes;
 	init = Clip_Funct;
 	code("ClipperZ", (int32_t)(get32(moreof(&Clip_Funct)->a) - (uint32_t)sym("ClipperZ")), (VOID_FUNC*)init);
-	code("ClipperZ", 0x112, clipform(&clipcpus[0], init));
-	code("ClipperZ", 0x1c3, clipform(&clipcpus[1], init));
-	code("ClipperZ", 0x1c1, clipform(&clipcpus[2], init));
+	code("ClipperZ", 0x122, clipform(&clipcpus[0], init));
+	code("ClipperZ", 0x1d7, clipform(&clipcpus[1], init));
+	code("ClipperZ", 0x1d5, clipform(&clipcpus[2], init));
 	Clip_Funct = init;
 	cpuwords(savedsig, savedflags);
 	for (j = clipinit; j < ncodes; j++)
@@ -4596,36 +4443,6 @@ rndclip(Clipcase *c)
 	c->dirty = rnd() % 4 == 0;
 }
 
-/*
- * Whether Clipping_Z's idiv faults on an edge of the polygon that
- * crosses the plane, as Z's differences that wrap make it: the case the
- * test keeps from the assembly.
- */
-static int
-clipfaults(Clipcase *c)
-{
-	STRUC_CLIPVERTEX *p, *last;
-	int64_t q;
-	U32 i;
-	int out, was;
-
-	last = &csrc[c->n - 1];
-	was = c->flag == 0 ? last->V_Z0 < c->zclip : last->V_Z0 > c->zclip;
-	for (i = 0; i < c->n; i++) {
-		p = &csrc[i];
-		out = c->flag == 0 ? p->V_Z0 < c->zclip : p->V_Z0 > c->zclip;
-		if (out != was) {
-			q = (int64_t)(S32)((U32)last->V_Z0 - (U32)c->zclip) * (1<<24);
-			q /= (S32)((U32)p->V_Z0 - (U32)last->V_Z0);
-			if (q < INT32_MIN || q > INT32_MAX)
-				return 1;
-		}
-		last = p;
-		was = out;
-	}
-	return 0;
-}
-
 static void
 clipdump(Clipcase *c)
 {
@@ -4646,7 +4463,6 @@ clipperz(void)
 	Clipcase c;
 	int k, ncases;
 	size_t j;
-	U32 zero, ret;
 
 	polysave();
 	moresave();
@@ -4662,9 +4478,7 @@ clipperz(void)
 		SET(Status_Int, cws[rnd() % nelem(cws)]);
 		SET(Status_Float, cws[rnd() % nelem(cws)]);
 		fpucw = cws[rnd() % nelem(cws)];
-		do
-			rndclip(&c);
-		while (clipfaults(&c));
+		rndclip(&c);
 		rndbytes(cdst, Nclipped*sizeof *cdst);
 		if (!bothmore(clipcall, &c, "ClipperZ") || !retok(c.ret, "ClipperZ")) {
 			clipdump(&c);
@@ -4672,11 +4486,15 @@ clipperz(void)
 		}
 	}
 	fpucw = 0x037f;
-	zero = 0;
 	for (j = 0; j < nelem(counts); j++) {
-		ret = ClipperZ(cdst, csrc, counts[j], 0, 0);
-		if (!same(&zero, &ret, sizeof ret))
-			fail("ClipperZ: %u vertices give %u, want 0", counts[j], ret);
+		c.n = counts[j];
+		c.zclip = 0;
+		c.flag = (S32)j % 2;
+		c.dirty = 0;
+		if (!bothmore(clipcall, &c, "ClipperZ") || !retok(c.ret, "ClipperZ")) {
+			fprintf(stderr, "\t%u vertices\n", c.n);
+			break;
+		}
 	}
 	morerestore();
 	polyrestore();
@@ -4996,9 +4814,8 @@ rndcoord(S32 lo, S32 hi)
 /*
  * A random line about the window: at times an end on an edge of the
  * window or a step off it, the other at times past the edge, at times
- * horizontal, vertical or a point, its Z about z, at times any, kept
- * from a difference of 0x8000, whose DZ of -2^31 can fault the
- * assembly's idiv.
+ * horizontal, vertical or a point, its Z about z, at times any, at times
+ * 0x8000 apart, a DZ of -2^31.
  */
 static void
 rndline(Linecase *c, U32 z)
@@ -5069,8 +4886,8 @@ rndline(Linecase *c, U32 z)
 		c->z1 = (S32)rnd();
 	else
 		c->z1 = (S32)(z + rnd() % 64 - 32);
-	if ((((U32)c->z1 - (U32)c->z0) & 0xffff) == 0x8000)
-		c->z1++;
+	if (rnd() % 8 == 0)
+		c->z1 = (S32)((U32)c->z0 + 0x8000);
 	c->col = (S32)rnd();
 }
 
@@ -5263,12 +5080,6 @@ void
 polycolor(int32_t type, int32_t mode)
 {
 	colorptr = type < 0 ? 0 : colorof(type, mode, colorptr);
-}
-
-int
-polysafe(const void *p, int n, int32_t type)
-{
-	return bodysafe(p, n, type);
 }
 
 /* ours of every datum and site kept, or put back, about a run of ours alone */

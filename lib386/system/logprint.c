@@ -41,12 +41,26 @@ void	LogPrintf(char *format, ...)
 
 	va_start(arglist, format);
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE format the message into LogStr's
+	 * 256 bytes unbounded, then grow it a byte for each '\n' made
+	 * "\r\n", and a long message writes past LogStr. The message is
+	 * cut to 255 characters, and a '\n' stays as it is once LogStr is
+	 * full.
+	 */
+#ifdef	FIXES
+	_vbprintf(LogStr, sizeof(LogStr), format, arglist);
+#else
 	vsprintf(LogStr, format, arglist);
+#endif
 
 	for(ptr=LogStr; *ptr; ptr++)
 	{
 		if(*ptr=='\n')
 		{
+#ifdef	FIXES
+			if(ptr+strlen(ptr) >= LogStr+sizeof(LogStr)-1)	break	;
+#endif
 			memmove(ptr+2, ptr+1, strlen(ptr))	;
 			*ptr++ = '\r'				;
 			*ptr   = '\n'				;

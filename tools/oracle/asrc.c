@@ -34,15 +34,16 @@
  *			line to 128 and from 2 points between them to 128,
  *			their heights any or within their colors, anywhere
  *			in a random texture, the menu's plasma for 300 steps,
- *			and ours alone on the plasmas the assembly overruns
+ *			and plasmas of 0 control points, of 1, or of an
+ *			Interleave of 0
  *	plasmagame	Do_Plasma for 300 steps on each plasma of the game's
  *			textures, its control points moving at random
  *	flow		BoxFlow, ShadeBoxBlk and CopyBlockShade on random
  *			points, boxes and blocks, in, across and out of
  *			random clip windows, on screens of 640 to 1024 bytes
- *			a line, their bytes of shade any, and ours alone on
- *			the boxes the assembly overruns and the lines past
- *			TabOffLine
+ *			a line, their bytes of shade any, boxes crossed in
+ *			themselves or by the window and lines past TabOffLine
+ *			among them
  *	flowgame	ShadeBoxBlk on SCREEN.HQR's pictures through each
  *			XPL file's gouraud colors, on the boxes and levels of
  *			the game's menus, and CopyBlockShade on the columns
@@ -59,20 +60,18 @@
  *			and codes of points in, at the edges of and out of the
  *			cube, Map2Screen on any cell, GetAdrBlock on every
  *			block, XMap, YMap, ZMap, XScreen and YScreen compared
- *			after each call, and ours alone where WorldCodeBrick's
- *			point lies out of the cube
+ *			after each call
  *	grillegame	each cube of LBA_BKG.HQR unpacked by DecompColonne as
  *			CopyMapToCube does, with its blocks, the collisions
  *			and codes of points in and about it
  *	zbuf		ZBufBoxOverWrite2 on random boxes, a column wide to
  *			the screen's width, on lines of 640 to 1024 bytes,
  *			ScreenPitch apart from TabOffLine's at times, their Z
- *			buffers about the boxes' Z or random, and ours alone
- *			on the boxes the assembly faults on
+ *			buffers about the boxes' Z or random, boxes of no
+ *			line, of fewer and of 2^31 columns among them
  *	rain		LineRain on random drops in, across and out of random
  *			clip windows, points, upright and flat ones among
- *			them, short in Z in the crossed windows, where a clip
- *			can grow DZ hundredfold, Fill_Flag_Fog set or clear,
+ *			them, Fill_Flag_Fog set or clear,
  *			at times on a ScreenPitch of 0, which keeps a drop on
  *			the row of its first end,
  *			their Z buffers about the drops' Z or random, then
@@ -81,9 +80,8 @@
  *			of one column or line, and points about the edges of
  *			their display: the value returned, the screen,
  *			ScreenXMin to ScreenYMax and every patch site, set at
- *			random before, compared after each, and ours alone
- *			where the assembly's idiv faults, on drops of a DZ of
- *			-2^31 clipped whole
+ *			random before, compared after each, and drops of a
+ *			DZ of -2^31 clipped whole
  *	xcf		XCF_InitDecompressor, its Patterns compared, then
  *			XCF_DecompressorHeight for heights of 8 to 256 lines
  *			and XCF_Decompressor on random frames of each, their
@@ -988,40 +986,24 @@ menuplasma(void)
 	return 1;
 }
 
-/*
- * Ours alone on the plasmas the assembly overruns, of 0 control points,
- * of 1, or of an Interleave of 0: what it writes digested, and the rest
- * of its heights and texture, past what such a plasma covers, found as
- * it was.
- */
+/* The plasmas of 0 control points, of 1, or of an Interleave of 0, on both sides. */
 static int
 plasmaover(void)
 {
 	static const uint8_t cases[][2] = { { 0, 4 }, { 3, 0 }, { 3, 1 }, { 0, 1 }, { 32, 4 }, { 0, 0 } };
-	static uint8_t tex[sizeof ctex];
-	static U16 heights[sizeof cheights / sizeof cheights[0]];
-	enum { Off = 256*100 + 100 };
+	char what[64];
 	size_t j;
-	int len, r;
 
 	for (j = 0; j < nelem(cases); j++) {
-		rndbytes(ctex, sizeof ctex);
-		rndbytes(ccolors, sizeof ccolors);
-		rndbytes(cheights, sizeof cheights);
-		memcpy(tex, ctex, sizeof tex);
-		memcpy(heights, cheights, sizeof heights);
-		plasmaset(cases[j][0], cases[j][1], 16, Off);
-		Do_Plasma((U8*)&cplasma);
-		digest(cheights, sizeof cheights);
-		digest(ctex, sizeof ctex);
-		len = cases[j][1] << (cases[j][0] & 31);
-		for (r = 0; r < len; r++)
-			memcpy(tex + Guard + Off + 256*r, ctex + Guard + Off + 256*r, len);
-		memcpy(heights + Plasmaguard, cheights + Plasmaguard, 2*cases[j][1]*len);
-		if (memcmp(tex, ctex, sizeof tex) != 0 || memcmp(heights, cheights, sizeof heights) != 0) {
-			fail("Do_Plasma, Interleave %d, %d control points: ours writes past the plasma", cases[j][0], cases[j][1]);
+		rndbytes(atex, sizeof atex);
+		memcpy(ctex, atex, sizeof ctex);
+		rndbytes(acolors, sizeof acolors);
+		memcpy(ccolors, acolors, sizeof ccolors);
+		rndheights(0x10000);
+		plasmaset(cases[j][0], cases[j][1], 16, 256*100 + 100);
+		snprintf(what, sizeof what, "Interleave %d, %d control points", cases[j][0], cases[j][1]);
+		if (!plasmaone(what, 0))
 			return 0;
-		}
 	}
 	return 1;
 }
@@ -1097,8 +1079,7 @@ static uint8_t	asrc[Screenbytes], csrc[Screenbytes];
 
 /*
  * BoxFlow called as the game calls it, x, y and coul in EAX, EBX and
- * ECX. It changes EDX, which its pragma (flow.h) has it keep: the check
- * leaves EDX out.
+ * ECX, the registers its pragma (flow.h) has it keep compared.
  */
 static void
 asmboxflow(S32 x, S32 y, S32 coul)
@@ -1111,29 +1092,12 @@ asmboxflow(S32 x, S32 y, S32 coul)
 	r.ecx = coul;
 	in = r;
 	regcall(img("BoxFlow"), &r);
-	regsame("BoxFlow", &r, &in, RESI|REDI|REBP);
-}
-
-/* Whether ShadeBoxBlk's box, clipped, crosses itself, where the assembly overruns. */
-static int
-shadecrossed(S32 x0, S32 y0, S32 x1, S32 y1)
-{
-	if (x0 > ClipXMax || x1 < ClipXMin || y0 > ClipYMax || y1 < ClipYMin)
-		return 0;
-	if (x0 < ClipXMin)
-		x0 = ClipXMin;
-	if (x1 > ClipXMax)
-		x1 = ClipXMax;
-	if (y0 < ClipYMin)
-		y0 = ClipYMin;
-	if (y1 > ClipYMax)
-		y1 = ClipYMax;
-	return x1 < x0 || y1 < y0;
+	regsame("BoxFlow", &r, &in, REDX|RESI|REDI|REBP);
 }
 
 /*
- * ShadeBoxBlk on both sides, or ours alone where the assembly overruns,
- * then whether they agree on the clip window's lines, of pitch bytes.
+ * ShadeBoxBlk on both sides, then whether they agree on the clip
+ * window's lines, of pitch bytes.
  */
 static int
 shadeone(S32 x0, S32 y0, S32 x1, S32 y1, S32 deccoul, int pitch)
@@ -1141,8 +1105,7 @@ shadeone(S32 x0, S32 y0, S32 x1, S32 y1, S32 deccoul, int pitch)
 	char what[96];
 	S32 top, bottom;
 
-	if (!shadecrossed(x0, y0, x1, y1))
-		asm_ShadeBoxBlk(x0, y0, x1, y1, deccoul);
+	asm_ShadeBoxBlk(x0, y0, x1, y1, deccoul);
 	ShadeBoxBlk(x0, y0, x1, y1, deccoul);
 	snprintf(what, sizeof what, "ShadeBoxBlk(%d, %d, %d, %d, %d), clip %d %d %d %d",
 		x0, y0, x1, y1, deccoul, ClipXMin, ClipYMin, ClipXMax, ClipYMax);
@@ -1152,9 +1115,8 @@ shadeone(S32 x0, S32 y0, S32 x1, S32 y1, S32 deccoul, int pitch)
 }
 
 /*
- * CopyBlockShade on both sides, from asrc and csrc to the screens, or
- * ours alone where the assembly reads past TabOffLine, then whether they
- * agree about the block, on lines of pitch bytes.
+ * CopyBlockShade on both sides, from asrc and csrc to the screens, then
+ * whether they agree about the block, on lines of pitch bytes.
  */
 static int
 copyshadeone(S32 x0, S32 y0, S32 x1, S32 y1, S32 xd, S32 yd, S32 shade, int pitch)
@@ -1162,16 +1124,15 @@ copyshadeone(S32 x0, S32 y0, S32 x1, S32 y1, S32 xd, S32 yd, S32 shade, int pitc
 	char what[128];
 	S32 w, h;
 
-	if ((U32)y0 < MAX_SCREEN_Y_RES && (U32)yd < MAX_SCREEN_Y_RES)
-		asm_CopyBlockShade(x0, y0, x1, y1, asrc + Guard, xd, yd, ascreen + Guard, shade);
+	asm_CopyBlockShade(x0, y0, x1, y1, asrc + Guard, xd, yd, ascreen + Guard, shade);
 	CopyBlockShade(x0, y0, x1, y1, csrc + Guard, xd, yd, cscreen + Guard, shade);
 	snprintf(what, sizeof what, "CopyBlockShade(%d, %d, %d, %d, src, %d, %d, dst, %d)",
 		x0, y0, x1, y1, xd, yd, shade);
 	w = x1 - x0 + 1;
-	h = y1 - y0 + 2;
-	if (w < 1 || w > Screenx || h < 2 || h > Screeny + 1 || (U32)yd >= MAX_SCREEN_Y_RES)
+	h = y1 - y0 + 1;
+	if (w < 1 || w > Screenx || h < 1 || h > Screeny || (U32)yd >= MAX_SCREEN_Y_RES)
 		return 1;
-	return sameblock(what, xd, yd, w, h, pitch);
+	return sameblock(what, xd, yd, w, h + 1, pitch);
 }
 
 /* Whether the screens and the sources agree whole. */
@@ -1872,14 +1833,7 @@ pointone(S32 xw, S32 yw, S32 zw, S32 ymax)
 		goto bad;
 	rndmap();
 	snprintf(what, sizeof what, "WorldCodeBrick(%d, %d, %d)", xw, yw, zw);
-	if (yw < 0 || ((U32)xw >> 9 < SIZE_CUBE_X && (U32)yw >> 8 < SIZE_CUBE_Y && (U32)zw >> 9 < SIZE_CUBE_Z))
-		a = asm_WorldCodeBrick(xw, yw, zw);
-	else {
-		a = 0;
-		setvar("XMap", (U32)xw >> 9);
-		setvar("YMap", (U32)yw >> 8);
-		setvar("ZMap", (U32)zw >> 9);
-	}
+	a = asm_WorldCodeBrick(xw, yw, zw);
 	c = WorldCodeBrick(xw, yw, zw);
 	if (!same(&a, &c, 1) || !samemap(what))
 		goto bad;
@@ -2156,9 +2110,7 @@ samezwhole(char *what)
 
 /*
  * ZBufBoxOverWrite2 on both sides, then whether they agree, on the
- * screens' bytes from the box's first line to its last. Ours runs alone
- * on a box of no line, and the assembly's box of 2^31 columns is one
- * whose xmax comes before its xmin, the column the C runs.
+ * screens' bytes from the box's first line to its last.
  */
 static int
 zbufone(S32 z0, S32 z1, S32 xmin, S32 ymin, S32 xmax, S32 ymax)
@@ -2168,11 +2120,7 @@ zbufone(S32 z0, S32 z1, S32 xmin, S32 ymin, S32 xmax, S32 ymax)
 	long lo, hi;
 
 	dy = (S32)((U32)ymax - (U32)ymin + 1);
-	a = 1;
-	if (dy > 0 && (U32)xmax - (U32)xmin + 1 == 0x80000000)
-		a = asm_ZBufBoxOverWrite2(z0, z1, xmin, ymin, xmin - 1, ymax);
-	else if (dy > 0)
-		a = asm_ZBufBoxOverWrite2(z0, z1, xmin, ymin, xmax, ymax);
+	a = asm_ZBufBoxOverWrite2(z0, z1, xmin, ymin, xmax, ymax);
 	c = ZBufBoxOverWrite2(z0, z1, xmin, ymin, xmax, ymax);
 	snprintf(what, sizeof what, "ZBufBoxOverWrite2(%d, %d, %d, %d, %d, %d)", z0, z1, xmin, ymin, xmax, ymax);
 	if (!same(&a, &c, sizeof c)) {
@@ -2275,24 +2223,24 @@ struct Site
 };
 
 static Site	rainsites[] = {
-	{ "PtrZBuf", 0x1a1, { 0x66, 0x8b, 0x0c, 0x5d }, 4, NULL, NULL, &patch_PtrZBuf },
-	{ "PtrLog", 0x1bb, { 0x88, 0x83 }, 2, NULL, &patch_PtrLog, NULL },
-	{ "DELTA_Y", 0x1c1, { 0x81, 0xc2 }, 2, &patch_DELTA_Y, NULL, NULL },
-	{ "DELTA_X", 0x1c7, { 0x81, 0xfa }, 2, &patch_DELTA_X, NULL, NULL },
-	{ "DELTA_X1", 0x1cf, { 0x81, 0xea }, 2, &patch_DELTA_X1, NULL, NULL },
-	{ "Line", 0x1d5, { 0x81, 0xc3 }, 2, &patch_Line, NULL, NULL },
-	{ "Col", 0x1db, { 0x81, 0xc3 }, 2, &patch_Col, NULL, NULL },
-	{ "DELTA_Z", 0x1e3, { 0x81, 0xc6 }, 2, &patch_DELTA_Z, NULL, NULL },
-	{ "IZ", 0x1e9, { 0x81, 0xd7 }, 2, &patch_IZ, NULL, NULL },
-	{ "YPtrZBuf", 0x279, { 0x66, 0x8b, 0x2c, 0x5d }, 4, NULL, NULL, &patch_YPtrZBuf },
-	{ "YPtrLog", 0x293, { 0x88, 0x83 }, 2, NULL, &patch_YPtrLog, NULL },
-	{ "YDELTA_X", 0x299, { 0x81, 0xc2 }, 2, &patch_YDELTA_X, NULL, NULL },
-	{ "YDELTA_Y", 0x29f, { 0x81, 0xfa }, 2, &patch_YDELTA_Y, NULL, NULL },
-	{ "YDELTA_Y1", 0x2a7, { 0x81, 0xea }, 2, &patch_YDELTA_Y1, NULL, NULL },
-	{ "Col2", 0x2ad, { 0x81, 0xc3 }, 2, &patch_Col2, NULL, NULL },
-	{ "Line2", 0x2b3, { 0x81, 0xc3 }, 2, &patch_Line2, NULL, NULL },
-	{ "YDELTA_Z", 0x2bb, { 0x81, 0xc6 }, 2, &patch_YDELTA_Z, NULL, NULL },
-	{ "YIZ", 0x2c1, { 0x81, 0xd7 }, 2, &patch_YIZ, NULL, NULL },
+	{ "PtrZBuf", 0x19f, { 0x66, 0x8b, 0x0c, 0x5d }, 4, NULL, NULL, &patch_PtrZBuf },
+	{ "PtrLog", 0x1b9, { 0x88, 0x83 }, 2, NULL, &patch_PtrLog, NULL },
+	{ "DELTA_Y", 0x1bf, { 0x81, 0xc2 }, 2, &patch_DELTA_Y, NULL, NULL },
+	{ "DELTA_X", 0x1c5, { 0x81, 0xfa }, 2, &patch_DELTA_X, NULL, NULL },
+	{ "DELTA_X1", 0x1cd, { 0x81, 0xea }, 2, &patch_DELTA_X1, NULL, NULL },
+	{ "Line", 0x1d3, { 0x81, 0xc3 }, 2, &patch_Line, NULL, NULL },
+	{ "Col", 0x1d9, { 0x81, 0xc3 }, 2, &patch_Col, NULL, NULL },
+	{ "DELTA_Z", 0x1e1, { 0x81, 0xc6 }, 2, &patch_DELTA_Z, NULL, NULL },
+	{ "IZ", 0x1e7, { 0x81, 0xd7 }, 2, &patch_IZ, NULL, NULL },
+	{ "YPtrZBuf", 0x271, { 0x66, 0x8b, 0x2c, 0x5d }, 4, NULL, NULL, &patch_YPtrZBuf },
+	{ "YPtrLog", 0x28b, { 0x88, 0x83 }, 2, NULL, &patch_YPtrLog, NULL },
+	{ "YDELTA_X", 0x291, { 0x81, 0xc2 }, 2, &patch_YDELTA_X, NULL, NULL },
+	{ "YDELTA_Y", 0x297, { 0x81, 0xfa }, 2, &patch_YDELTA_Y, NULL, NULL },
+	{ "YDELTA_Y1", 0x29f, { 0x81, 0xea }, 2, &patch_YDELTA_Y1, NULL, NULL },
+	{ "Col2", 0x2a5, { 0x81, 0xc3 }, 2, &patch_Col2, NULL, NULL },
+	{ "Line2", 0x2ab, { 0x81, 0xc3 }, 2, &patch_Line2, NULL, NULL },
+	{ "YDELTA_Z", 0x2b3, { 0x81, 0xc6 }, 2, &patch_YDELTA_Z, NULL, NULL },
+	{ "YIZ", 0x2b9, { 0x81, 0xd7 }, 2, &patch_YIZ, NULL, NULL },
 };
 
 /* the patch sites' values, the image's and ours, as keeprain found them */
@@ -2574,8 +2522,6 @@ rainline(void)
 		}
 		z0 = rndz(n, zb);
 		z1 = n%3 == 0 ? z0 + rndin(-200, 200) : rndz(n/3, zb);
-		if (ClipXMin > ClipXMax || ClipYMin > ClipYMax)
-			z1 = z0 + rndin(-50, 50);
 		coul = rnd();
 		if (!rainone(x0, y0, z0, x1, y1, z1, coul, pitch))
 			goto out;
@@ -2719,12 +2665,10 @@ rainline(void)
 		y1 = rndin(0, Screeny - 1);
 		z0 = rndin(-16384, 16383);
 		z1 = z0 + (k%2 == 0 ? 32768 : -32768);
-		coul = LineRain(x0, y0, z0, 0, y1, z1, k);
-		digest(&coul, sizeof coul);
-		digest(&ScreenXMin, sizeof ScreenXMin);
-		digest(&ScreenYMax, sizeof ScreenYMax);
+		if (!rainone(x0, y0, z0, 0, y1, z1, k, pitch))
+			goto out;
 	}
-	digest(cscreen, sizeof cscreen);
+	samezwhole("rain");
 out:
 	restoresites();
 	restore();

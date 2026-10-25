@@ -70,7 +70,15 @@ SetProjection	PROC
 
 		mov	edx, [ProcessorSignature]
 
+		; FIXED: LBA2.DOS and LBA2.EXE test the signature's bit 10,
+		; bit 2 of the processor's family, for the 387, so that they
+		; load it on a 486SX, which has none, and leave a 386's 387
+		; alone. Test the FPU's bit 14.
+IFDEF	FIXES
+		and	edx, 4000h
+ELSE
 		and	edx, 400h
+ENDIF
 		jz	noFPU
 
 		test	[ProcessorFeatureFlags], 1 SHL 23

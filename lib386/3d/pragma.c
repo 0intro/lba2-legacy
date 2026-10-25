@@ -8,22 +8,6 @@
  * of each call, as functions for the port.
  */
 
-/* RegleTrois is regle3.h's RegleTrois: Val1 + (Val2-Val1)*CurrentStep/NbSteps, Val2 without steps */
-S32
-RegleTrois(S32 Val1, S32 Val2, S32 NbSteps, S32 CurrentStep)
-{
-	int64_t q;
-
-	if (NbSteps <= 0)
-		return Val2;
-	/*
-	 * FIXED: idiv faulted where the quotient passed 32 bits, a
-	 * CurrentStep far past NbSteps. The C keeps its low 32 bits.
-	 */
-	q = (int64_t)(S32)((U32)Val2 - (U32)Val1) * CurrentStep / NbSteps;
-	return (S32)((U32)q + (U32)Val1);
-}
-
 /* BoundRegleTrois is regle3.h's BoundRegleTrois: RegleTrois held to Val1 and Val2 */
 S32
 BoundRegleTrois(S32 Val1, S32 Val2, S32 NbSteps, S32 CurrentStep)

@@ -45,7 +45,8 @@
  *		colours, every byte of the screens compared, as in each test
  *		that draws
  *	affstr	AffString on random strings in random colours and sizes of
- *		the font, every character among them
+ *		the font, every character among them, about random clips,
+ *		within them, across their edges or far
  *	copybox	CopyBoxI, F and M on random boxes of the widths each takes,
  *		between two screens of their own sizes or within one, the
  *		destination a few bytes off the source, an edge across at
@@ -55,8 +56,9 @@
  *		Chooser for each CPU of cpus on the game's boxes, their edges
  *		on multiples of 8
  *	clrbox	ClearBoxI, F and M as copybox, ClearColor any 8 bytes or as
- *		SetClearColor sets it from a random colour, and ClearBox
- *		through Chooser for each CPU
+ *		SetClearColor sets it from a random colour, ClearBoxI on
+ *		boxes from 0 wide, 0 high or less or turned over too, and
+ *		ClearBox through Chooser for each CPU
  *	blitbox	BlitBoxI, F and M from random blocks, apart from the screen
  *		or within it, onto screens of random sizes, F under each
  *		control word
@@ -78,28 +80,24 @@
  *		times short of their width or past it, some 0 wide, at places
  *		as graph's and those 0 wide at INT32_MIN, and GetDxDyMask
  *	copymask
- *		CopyMask on affmask's masks from a random screen, those 0 wide
- *		at INT32_MIN where ClipXMin's low byte is more than 0, the
- *		assembly reading past the mask's line at 0
+ *		CopyMask on affmask's masks from a random screen
  *	font	SizeFont, CarFont and Font on random fonts of masks and
  *		random strings, their spacing random
  *	cpyblock
  *		CopyBlock and CopyBlockIncrust on random blocks and places
  *		about random clips, from another screen or the same, the two
- *		blocks overlapping, those the assembly faults on, a width or
- *		height past 2^31, by the C alone
+ *		blocks overlapping, a width or height past 2^31 among them
  *	block	SaveBlock and RestoreBlock on random blocks
  *	scalebox
  *		ScaleBox on random boxes onto random boxes, apart or on the
- *		same screen, ModeDesiredX random up to the screen's
+ *		same screen, ModeDesiredX random up to the screen's, the
+ *		destination 0 wide or high or less at times
  *	scalespt
  *		ScaleSprite and ScaleSpriteTransp on random sprites at
  *		random places about random clips, a scaled edge at times on
  *		an edge of the clip or one beside it, their factors random, 0,
- *		below 0, of 1 or past it, or the copy whole's, which each of
- *		the two takes by turns, their patched immediates compared,
- *		and on the factors 1 and 2, which the assembly faults on, by
- *		the C alone
+ *		below 0, 1, 2 or past them, or the copy whole's, which each
+ *		of the two takes by turns, their patched immediates compared
  *	sprites	the game's sprites (SPRITES.HQR), bricks (LBA_BKG.HQR) and
  *		font (RESS.HQR): the mask of each sprite and brick made, each
  *		sprite and every fourth brick and their masks drawn and copied
@@ -803,8 +801,13 @@ affstr(void)
 				str[i] = (char)rndin(1, 255);
 		}
 		str[len] = '\0';
+		rndclip();
 		x = rndin(0, logs.pitch - len*size);
 		y = rndin(0, logs.lines - size);
+		if (n % 4 == 3) {
+			x = rndabout(ClipXMin - (S32)(len*size), ClipXMax);
+			y = rndabout(ClipYMin - (S32)size, ClipYMax);
+		}
 		if (n % 64 == 1) {
 			asm_AffString(x, y, NULL);
 			AffString(x, y, NULL);
@@ -813,8 +816,8 @@ affstr(void)
 			AffString(x, y, str);
 		}
 		if (!scrsame(&logs, "AffString")) {
-			fprintf(stderr, "\tfrom %d, %d, size %u, ink %#x, paper %#x, string of %u:", x, y, size,
-				TextInk, TextPaper, len);
+			fprintf(stderr, "\tfrom %d, %d, size %u, ink %#x, paper %#x, clip %d, %d, %d, %d, string of %u:",
+				x, y, size, TextInk, TextPaper, ClipXMin, ClipYMin, ClipXMax, ClipYMax, len);
 			for (i = 0; i < len; i++)
 				fprintf(stderr, " %02x", (U8)str[i]);
 			fprintf(stderr, "\n");
@@ -835,7 +838,7 @@ typedef void Asmcopybox(const void*, const void*, const void*, const void*);
 
 /*
  * A box's width up to max of a kind: 0 CopyBoxI's, 4 or from 8, 1
- * ClearBoxI's, from 8, and 2 the other forms', the game's, a multiple
+ * ClearBoxI's, from 0, and 2 the other forms', the game's, a multiple
  * of 8.
  */
 static U32
@@ -850,7 +853,7 @@ boxwidth(int kind, U32 max)
 				return 4;
 			/* fall through */
 		case 1:
-			return (U32)rndin(8, max);
+			return (U32)rndin(kind == 0 ? 8 : 0, max);
 		default:
 			w = (U32)rndin(2, max/4);
 			return 4*w;
@@ -1066,6 +1069,7 @@ clrbox(void)
 	T_BOX b;
 	Saved saved;
 	Func_ClearBox *init;
+	S16 t;
 	int form, n, failed;
 	size_t j;
 
@@ -1100,6 +1104,16 @@ clrbox(void)
 				b.x1 = (S16)(b.x0 + 36 + n/8 % 4);
 				if (b.x1 > (S32)logs.pitch)
 					continue;
+			}
+			if (form == 0 && n % 8 == 3) {
+				b.y1 = b.y0;
+				if (b.y0 > 0 && rnd() % 2 == 0)
+					b.y1--;
+			}
+			if (form == 0 && n % 8 == 5) {
+				t = b.x0;
+				b.x0 = b.x1;
+				b.x1 = t;
 			}
 			if (n % 2 == 0) {
 				rnddouble(ClearColor);
@@ -1624,39 +1638,6 @@ onedge(const uint8_t *s, S32 *x, S32 *y, int sprite)
 	}
 }
 
-/* whether the edge v + n - 1 of n pixels from v wraps past 2^31 */
-static int
-edgepast(S32 v, int n)
-{
-	if (n == 0)
-		return v == INT32_MIN;
-	return v > INT32_MAX - (n - 1);
-}
-
-/*
- * Whether sprite or mask s at x, y, its hot spot signed for a sprite,
- * has its right or bottom edge past 2^31, a mask 0 wide aside: the
- * assembly draws it far from the screen, or skips 2^31 lines of it,
- * until it faults, and the C nothing of it.
- */
-static int
-pastedge(const uint8_t *s, S32 x, S32 y, int sprite)
-{
-	S32 hx, hy;
-
-	hx = s[2];
-	hy = s[3];
-	if (sprite) {
-		hx = (int8_t)s[2];
-		hy = (int8_t)s[3];
-	}
-	x = (S32)((U32)x + (U32)hx);
-	y = (S32)((U32)y + (U32)hy);
-	if (!sprite && s[0] == 0)
-		return edgepast(y, s[1]);
-	return edgepast(x, s[0]) || edgepast(y, s[1]);
-}
-
 /*
  * Whether AffGraph's clipped path draws sprite s at x, y: a sprite 0
  * wide there gives its copy a count of 0, which the assembly takes for
@@ -1677,8 +1658,8 @@ clipdraws(const uint8_t *s, S32 x, S32 y)
 }
 
 /*
- * A mask 0 wide at x, whose left then lies at INT32_MIN at times: the
- * clipped path takes it 2^31 left of the clip, OffsetBegin past it.
+ * A mask 0 wide at x, whose left then lies at INT32_MIN at times, its
+ * right edge 1 left of it wrapping past 2^31.
  */
 static void
 leftmost(const uint8_t *s, S32 *x)
@@ -1759,14 +1740,6 @@ graph(void)
 		num = rndin(0, nsprites - 1);
 		rndfar(&x, &y, 255, 255);
 		onedge(entry(bank, num), &x, &y, 1);
-		if (pastedge(entry(bank, num), x, y, 1)) {
-			AffGraph(num, x, y, bank);
-			if (!scrsame(&logs, "AffGraph past 2^31")) {
-				spritedump(num, x, y);
-				break;
-			}
-			continue;
-		}
 		if (entry(bank, num)[0] == 0 && clipdraws(entry(bank, num), x, y))
 			continue;
 		a = asm_AffGraph(num, x, y, bank);
@@ -1863,14 +1836,6 @@ affmask(void)
 		rndfar(&x, &y, 255 + 15, 255 + 15);
 		onedge(entry(bank, num), &x, &y, 0);
 		leftmost(entry(bank, num), &x);
-		if (pastedge(entry(bank, num), x, y, 0)) {
-			AffMask(num, x, y, bank);
-			if (!scrsame(&logs, "AffMask past 2^31")) {
-				spritedump(num, x, y);
-				break;
-			}
-			continue;
-		}
 		a = asm_AffMask(num, x, y, bank);
 		c = AffMask(num, x, y, bank);
 		if (!scrsame(&logs, "AffMask") || !screenxysame("AffMask") || !retsame("AffMask", a, c)) {
@@ -1922,17 +1887,6 @@ copymask(void)
 		rndfar(&x, &y, 255 + 15, 255 + 15);
 		onedge(entry(bank, num), &x, &y, 0);
 		leftmost(entry(bank, num), &x);
-		if (entry(bank, num)[0] == 0 && (S32)((U32)x + entry(bank, num)[2]) == INT32_MIN
-		&& (ClipXMin & 0xff) == 0)
-			continue;
-		if (pastedge(entry(bank, num), x, y, 0)) {
-			CopyMask(num, x, y, bank, other.c + Guard);
-			if (!scrsame(&logs, "CopyMask past 2^31")) {
-				spritedump(num, x, y);
-				break;
-			}
-			continue;
-		}
 		a = asm_CopyMask(num, x, y, bank, other.a + Guard);
 		c = CopyMask(num, x, y, bank, other.c + Guard);
 		if (!scrsame(&logs, "CopyMask") || !scrsame(&other, "CopyMask") || !screenxysame("CopyMask")
@@ -2020,33 +1974,7 @@ stringdump(char *s, S32 x, S32 y)
 	fprintf(stderr, "\n");
 }
 
-/*
- * Whether Font draws a character of s from x, y past 2^31, as
- * pastedge has it, the font's spacing taken as it is.
- */
-static int
-fontpast(char *s, S32 x, S32 y)
-{
-	uint8_t *m;
-	U32 c;
-
-	for (; (c = (U8)*s) != 0; s++) {
-		if (c == ' ') {
-			x = (S32)((U32)x + (U32)InterSpace);
-			continue;
-		}
-		m = entry(PtrFont, (int)c);
-		if (pastedge(m, x, y, 0))
-			return 1;
-		x = (S32)((U32)x + (U32)InterLeave + m[0]);
-	}
-	return 0;
-}
-
-/*
- * SizeFont on s, and CarFont and Font at x, y but where a character
- * falls past 2^31: whether they agree.
- */
+/* SizeFont on s, and CarFont and Font at x, y: whether they agree. */
 static int
 fontone(char *s, S32 x, S32 y)
 {
@@ -2056,8 +1984,6 @@ fontone(char *s, S32 x, S32 y)
 	c = SizeFont(s);
 	if (!retsame("SizeFont", a, c))
 		return 0;
-	if (fontpast(s, x, y))
-		return 1;
 	rndscreenxy();
 	a = asm_CarFont(x, y, s[0]);
 	c = CarFont(x, y, s[0]);
@@ -2142,8 +2068,6 @@ spriteone(uint8_t *b, uint8_t *am, uint8_t *cm, size_t nm, int places)
 		rndclip();
 		rndscreenxy();
 		rndplace(&x, &y, b[8], b[9]);
-		if (pastedge(b + 8, x, y, 1) || pastedge(mb + 8, x, y, 0))
-			continue;
 		a = asm_AffGraph(0, x, y, b);
 		c = AffGraph(0, x, y, b);
 		if (!scrsame(&logs, "AffGraph") || !screenxysame("AffGraph") || !retsame("AffGraph", a, c))
@@ -2246,26 +2170,6 @@ out:
 	restore(&saved);
 }
 
-/*
- * Whether CopyBlock clips the block x0, y0, x1, y1 to one whose width or
- * height, wrapping past 2^31, the assembly takes for 2^31 or more.
- */
-static int
-blockwraps(S32 x0, S32 y0, S32 x1, S32 y1)
-{
-	if (x0 > ClipXMax || y0 > ClipYMax)
-		return 0;
-	x0 = __max(x0, ClipXMin);
-	y0 = __max(y0, ClipYMin);
-	x1 = __min(x1, ClipXMax);
-	y1 = __min(y1, ClipYMax);
-	if (x1 < x0 && (S32)((U32)x1 - (U32)x0) >= 0)
-		return 1;
-	if ((S32)((U32)x1 - (U32)x0) < 0)
-		return 0;
-	return y1 < y0 && (S32)((U32)y1 - (U32)y0) >= 0;
-}
-
 /* A random block's x0, x1, y0 and y1 about the clip, maybe upside down or far. */
 static void
 rndblock(S32 *x0, S32 *y0, S32 *x1, S32 *y1)
@@ -2324,8 +2228,7 @@ cpyblock(void)
 				if (n % 8 == 3)
 					yd += rndin(-1, 1);
 			}
-			if (!blockwraps(x0, y0, x1, y1))
-				asmforms[f](x0, y0, x1, y1, src->a + Guard, xd, yd, logs.a + Guard);
+			asmforms[f](x0, y0, x1, y1, src->a + Guard, xd, yd, logs.a + Guard);
 			cforms[f](x0, y0, x1, y1, src->c + Guard, xd, yd, logs.c + Guard);
 			if (!scrsame(&logs, names[f]) || !scrsame(&other, names[f])) {
 				fprintf(stderr, "\tfrom %d, %d, %d, %d onto %d, %d, %s, clip %d, %d, %d, %d, screen %u by %u\n",
@@ -2413,6 +2316,10 @@ scalebox(void)
 		xd1 = rndin(xd0, logs.pitch - 1);
 		yd0 = rndin(0, logs.lines - 1);
 		yd1 = rndin(yd0, logs.lines - 1);
+		if (n % 8 == 5)
+			xd1 = xd0 - rndin(1, 2);
+		if (n % 8 == 6)
+			yd1 = yd0 - rndin(1, 2);
 		setmodex(logs.pitch);
 		if (n % 4 == 0)
 			setmodex((U32)rndin(0, logs.pitch));
@@ -2453,7 +2360,7 @@ rndraw(uint8_t *p, int w, int h)
 	return 4 + (size_t)w*(size_t)h;
 }
 
-/* a random factor of ScaleSprite's, 16.16, of every kind, the faulting 1 and 2 among them */
+/* a random factor of ScaleSprite's, 16.16, of every kind, 1 and 2 among them */
 static S32
 rndfactor(void)
 {
@@ -2554,17 +2461,17 @@ get32(const uint8_t *p)
 }
 
 static Patch scalespipatches[] = {
-	{ "X_Dec", "ScaleSprite", 0x26d, "\x81\xc3", &patch_ScaleSprite_X_Dec, { 0 }, 0 },
-	{ "X_Int", "ScaleSprite", 0x273, "\x81\xd6", &patch_ScaleSprite_X_Int, { 0 }, 0 },
-	{ "Y_Dec", "ScaleSprite", 0x280, "\x81\xc3", &patch_ScaleSprite_Y_Dec, { 0 }, 0 },
-	{ "Y_Int", "ScaleSprite", 0x286, "\x81\xd2", &patch_ScaleSprite_Y_Int, { 0 }, 0 },
+	{ "X_Dec", "ScaleSprite", 0x27f, "\x81\xc3", &patch_ScaleSprite_X_Dec, { 0 }, 0 },
+	{ "X_Int", "ScaleSprite", 0x285, "\x81\xd6", &patch_ScaleSprite_X_Int, { 0 }, 0 },
+	{ "Y_Dec", "ScaleSprite", 0x292, "\x81\xc3", &patch_ScaleSprite_Y_Dec, { 0 }, 0 },
+	{ "Y_Int", "ScaleSprite", 0x298, "\x81\xd2", &patch_ScaleSprite_Y_Int, { 0 }, 0 },
 };
 
 static Patch scalesptpatches[] = {
-	{ "X_Dec", "ScaleSpriteTransp", 0x282, "\x81\xc3", &patch_ScaleSpriteTransp_X_Dec, { 0 }, 0 },
-	{ "X_Int", "ScaleSpriteTransp", 0x288, "\x81\xd6", &patch_ScaleSpriteTransp_X_Int, { 0 }, 0 },
-	{ "Y_Dec", "ScaleSpriteTransp", 0x2a6, "\x81\xc3", &patch_ScaleSpriteTransp_Y_Dec, { 0 }, 0 },
-	{ "Y_Int", "ScaleSpriteTransp", 0x2ac, "\x81\xd2", &patch_ScaleSpriteTransp_Y_Int, { 0 }, 0 },
+	{ "X_Dec", "ScaleSpriteTransp", 0x294, "\x81\xc3", &patch_ScaleSpriteTransp_X_Dec, { 0 }, 0 },
+	{ "X_Int", "ScaleSpriteTransp", 0x29a, "\x81\xd6", &patch_ScaleSpriteTransp_X_Int, { 0 }, 0 },
+	{ "Y_Dec", "ScaleSpriteTransp", 0x2b8, "\x81\xc3", &patch_ScaleSpriteTransp_Y_Dec, { 0 }, 0 },
+	{ "Y_Int", "ScaleSpriteTransp", 0x2be, "\x81\xd2", &patch_ScaleSpriteTransp_Y_Int, { 0 }, 0 },
 };
 
 /* the tables ScaleSpriteTransp patches in, their offsets in the routine, the instruction's bytes, and ours */
@@ -2576,8 +2483,8 @@ static struct
 	uint8_t	a0[4];	/* the image's immediate, and ours, as the test began */
 	U8	*c0;
 } transppatches[] = {
-	{ "Ptr_Transp", 0x297, &patch_ScaleSpriteTransp_Ptr_Transp, { 0 }, NULL },
-	{ "Ptr_Transp1", 0x460, &patch_ScaleSpriteTransp_Ptr_Transp1, { 0 }, NULL },
+	{ "Ptr_Transp", 0x2a9, &patch_ScaleSpriteTransp_Ptr_Transp, { 0 }, NULL },
+	{ "Ptr_Transp1", 0x470, &patch_ScaleSpriteTransp_Ptr_Transp1, { 0 }, NULL },
 };
 
 /*
@@ -2608,9 +2515,8 @@ transpsame(uint8_t *t)
 static void
 scalespt(void)
 {
-	static const S32 outside[] = { 32000, -32000, 32000, -32000 };
 	static uint8_t *t;
-	S32 x, y, fx, fy, cxy[4];
+	S32 x, y, fx, fy;
 	U32 modex;
 	uint32_t amodex;
 	Saved saved;
@@ -2658,22 +2564,6 @@ scalespt(void)
 		transp = n % 2;
 		if (n % 8 == 0)
 			transp = n / 8 % 2;
-		if (fx == 1 || fx == 2 || fy == 1 || fy == 2) {
-			if (transp)
-				ScaleSpriteTransp(num, x, y, fx, fy, bank, t);
-			else
-				ScaleSprite(num, x, y, fx, fy, bank);
-			cxy[0] = ScreenXMin;
-			cxy[1] = ScreenXMax;
-			cxy[2] = ScreenYMin;
-			cxy[3] = ScreenYMax;
-			if (!scrsame(&logs, "ScaleSprite of 1 or 2") || !same(outside, cxy, sizeof cxy)) {
-				fail("ScaleSprite of 1 or 2: the box %d, %d, %d, %d", cxy[0], cxy[2], cxy[1], cxy[3]);
-				spritedump(num, x, y);
-				break;
-			}
-			continue;
-		}
 		if (transp) {
 			asm_ScaleSpriteTransp(num, x, y, fx, fy, bank, t);
 			ScaleSpriteTransp(num, x, y, fx, fy, bank, t);

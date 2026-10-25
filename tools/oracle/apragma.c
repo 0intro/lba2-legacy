@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include <system/adeline.h>
 #include <system.h>
 #include <system/hqrress.h>
@@ -12,20 +13,25 @@
 
 /*
  * The tests of the code the pragmas put in place of each call (the
- * pragma.c files), against that code as thunks.py assembles it:
+ * pragma.c files), against that code as thunks.py assembles it, and of
+ * regle3.asm's RegleTrois and LongIDiv, routines in the image:
  *
  *	regle3	RegleTrois and BoundRegleTrois on random values and the
- *		game's, the assembly kept from the quotients that fault it
+ *		game's
+ *	longidiv
+ *		LongIDiv on random dividends of 64 bits, products of two
+ *		longs and longs among them, and divisors, its carry compared,
+ *		and the registers and the stack it keeps
  *	move	GetDeltaAccMove and AdjustSpeedAngle
- *	muldiv	MULDIV64 and INV64, the assembly kept from a division by 0
- *		and from the quotients that fault it, which the C's FIXED
- *		gives as their low 32 bits
+ *	muldiv	MULDIV64 and INV64, a division by 0 and quotients past 32
+ *		bits among them
  *	minmax	Min3 and Max3, among them equal values
  *	mask	MaskVisible on random bytes
  *	hqrbloc	HQR_GiveBloc on tables of up to 40 entries, the index sought
- *		among them, twice or not at all
+ *		among them, twice or not at all, and on counts below 0
  */
 
+S32	LongIDiv(int64_t, S32, S32*, int*);
 S32	Min3(S32, S32, S32);
 S32	Max3(S32, S32, S32);
 U32	MaskVisible(U8*);
@@ -47,16 +53,6 @@ rndedge(void)
 	return (S32)rnd();
 }
 
-/* whether (a-b)*s/n, the assembly's quotient, fits in 32 bits */
-static int
-fits(S32 a, S32 b, S32 s, S32 n)
-{
-	int64_t q;
-
-	q = (int64_t)(S32)((U32)a - (U32)b) * s / n;
-	return q >= INT32_MIN && q <= INT32_MAX;
-}
-
 static void
 regle3(void)
 {
@@ -68,8 +64,8 @@ regle3(void)
 		v2 = rndedge();
 		n = rndedge();
 		s = rndedge();
+		a = asm_RegleTrois(v1, v2, n, s);
 		c = RegleTrois(v1, v2, n, s);
-		a = n <= 0 || fits(v2, v1, s, n) ? asm_RegleTrois(v1, v2, n, s) : c;
 		if (!same(&a, &c, sizeof c)) {
 			fail("RegleTrois(%d, %d, %d, %d) = %d, want %d", v1, v2, n, s, c, a);
 			return;
@@ -78,6 +74,55 @@ regle3(void)
 		c = BoundRegleTrois(v1, v2, n, s);
 		if (!same(&a, &c, sizeof c)) {
 			fail("BoundRegleTrois(%d, %d, %d, %d) = %d, want %d", v1, v2, n, s, c, a);
+			return;
+		}
+	}
+}
+
+static void
+longidiv(void)
+{
+	Regs r, in;
+	int64_t n;
+	uint32_t s[1], a[3], c[3];
+	S32 x, y, d, rem;
+	int over, k;
+
+	for (k = 0; k < 1<<20; k++) {
+		x = rndedge();
+		y = rndedge();
+		n = (int64_t)x * y;
+		if (k % 4 == 1)
+			n = (int64_t)((uint64_t)(uint32_t)x << 32 | (uint32_t)y);
+		if (k % 4 == 3)
+			n = x;
+		d = rndedge();
+		if (k % 16 == 0)
+			d = rndin(-2, 2);
+		regsinit(&r);
+		r.eax = (uint32_t)n;
+		r.edx = (uint32_t)((uint64_t)n >> 32);
+		in = r;
+		s[0] = (uint32_t)d;
+		memset(a, 0, sizeof a);
+		if (!replaying) {
+			regcalls(sym("LongIDiv"), &r, 1, s);
+			if (regesp1 != regesp0 + 4) {
+				fail("LongIDiv: ESP %+d", (int)(regesp1 - regesp0));
+				return;
+			}
+			if (!regsame("LongIDiv", &r, &in, REBX|RECX|RESI|REDI|REBP))
+				return;
+			a[0] = r.eax;
+			a[1] = r.edx;
+			a[2] = regflags & 1;
+		}
+		c[0] = (uint32_t)LongIDiv(n, d, &rem, &over);
+		c[1] = (uint32_t)rem;
+		c[2] = (uint32_t)over;
+		if (!same(a, c, sizeof c)) {
+			fail("LongIDiv(%#llx, %d) = %#x, %#x, carry %u, want %#x, %#x, carry %u",
+				(unsigned long long)n, d, c[0], c[1], c[2], a[0], a[1], a[2]);
 			return;
 		}
 	}
@@ -115,30 +160,20 @@ static void
 muldiv(void)
 {
 	S32 x, m, d, a, c;
-	int64_t q;
 	int k;
 
 	for (k = 0; k < 1<<20; k++) {
 		x = rndedge();
 		m = rndedge();
 		d = rndedge();
+		a = asm_MULDIV64(x, m, d);
 		c = MULDIV64(x, m, d);
-		if (d != 0) {
-			q = (int64_t)x * m / d;
-			a = q >= INT32_MIN && q <= INT32_MAX ? asm_MULDIV64(x, m, d) : (S32)(U32)q;
-		} else
-			a = 0;
 		if (!same(&a, &c, sizeof c)) {
 			fail("MULDIV64(%d, %d, %d) = %d, want %d", x, m, d, c, a);
 			return;
 		}
+		a = asm_INV64(x);
 		c = INV64(x);
-		if (x == 0)
-			a = 0;
-		else if (x == 1)
-			a = INT32_MIN;
-		else
-			a = asm_INV64(x);
 		if (!same(&a, &c, sizeof c)) {
 			fail("INV64(%d) = %d, want %d", x, c, a);
 			return;
@@ -200,6 +235,10 @@ hqrbloc(void)
 
 	for (k = 0; k < 1<<18; k++) {
 		n = rndin(0, nelem(t));
+		if (k % 8 == 0)
+			n = rndin(-3, -1);
+		if (k % 64 == 0)
+			n = INT32_MIN;
 		for (i = 0; i < (int)nelem(t); i++) {
 			t[i].Index = rndin(0, 60);
 			t[i].Ptr = NULL;
@@ -220,6 +259,7 @@ hqrbloc(void)
 
 Test apragmatests[] = {
 	{ "regle3", regle3, NULL },
+	{ "longidiv", longidiv, NULL },
 	{ "move", move, NULL },
 	{ "muldiv", muldiv, NULL },
 	{ "minmax", minmax, NULL },

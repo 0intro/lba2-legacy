@@ -40,9 +40,7 @@ turnback(S32 *dp, S32 *dq, S32 *sp, S32 *sq, S32 c, S32 s)
  * RotateMatrixI is rotmati.asm RotateMatrixI: MatDst = MatSrc turned by
  * alpha about x, then gamma about z, then beta about y, each turn left
  * out at 0, through MatrixLib1 where a turn's source would be its
- * destination, MatDst's translation 0. The assembly adds the last bit
- * shifted out of the gamma's M32 and the beta's M33 to another register:
- * those two are rounded down.
+ * destination, MatDst's translation 0.
  */
 void
 RotateMatrixI(TYPE_MAT *MatDst, TYPE_MAT *MatSrc, S32 alpha, S32 beta, S32 gamma)
@@ -84,7 +82,13 @@ RotateMatrixI(TYPE_MAT *MatDst, TYPE_MAT *MatSrc, S32 alpha, S32 beta, S32 gamma
 		turn(&d->I.M11, &d->I.M12, &s->I.M11, &s->I.M12, c, sn);
 		turn(&d->I.M21, &d->I.M22, &s->I.M21, &s->I.M22, c, sn);
 		d->I.M31 = sar14c((U32)s->I.M31*(U32)c + (U32)s->I.M32*(U32)sn);
-		d->I.M32 = (S32)((U32)s->I.M32*(U32)c - (U32)s->I.M31*(U32)sn) >> 14;
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE add the bit the shift drops to
+		 * another register, so that this M32, and beta's M33 below,
+		 * is rounded down where the others are rounded. The assembly
+		 * and the C round them too.
+		 */
+		d->I.M32 = sar14c((U32)s->I.M32*(U32)c - (U32)s->I.M31*(U32)sn);
 		turned = 1;
 	}
 	beta &= 4095;
@@ -110,5 +114,5 @@ RotateMatrixI(TYPE_MAT *MatDst, TYPE_MAT *MatSrc, S32 alpha, S32 beta, S32 gamma
 	turnback(&d->I.M11, &d->I.M13, &s->I.M11, &s->I.M13, c, sn);
 	turnback(&d->I.M21, &d->I.M23, &s->I.M21, &s->I.M23, c, sn);
 	d->I.M31 = sar14c((U32)s->I.M31*(U32)c - (U32)s->I.M33*(U32)sn);
-	d->I.M33 = (S32)((U32)s->I.M33*(U32)c + (U32)s->I.M31*(U32)sn) >> 14;
+	d->I.M33 = sar14c((U32)s->I.M33*(U32)c + (U32)s->I.M31*(U32)sn);
 }

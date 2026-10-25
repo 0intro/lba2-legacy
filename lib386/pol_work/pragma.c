@@ -7,9 +7,10 @@ S32
 INV64(S32 a)
 {
 	/*
-	 * FIXED: idiv faulted for an a of 0, and of 1, whose quotient
-	 * passes 32 bits. The C gives 0 for the first and the quotient's
-	 * low 32 bits for the second.
+	 * FIXED: LBA2.DOS and LBA2.EXE divide by idiv in place of each
+	 * call, which faults for an a of 0, and of 1, whose quotient passes
+	 * 32 bits. The assembly and the C give 0 for the first and the
+	 * quotient's low 32 bits for the second.
 	 */
 	if (a == 0)
 		return 0;

@@ -37,6 +37,14 @@
 
 LongProjectListIso	proc
 
+		; FIXED: LBA2.DOS and LBA2.EXE test the count after each point,
+		; so that from 0 or less they run through memory. Return at
+		; once for it.
+IFDEF	FIXES
+		test	ecx, ecx
+		jle	RetProj
+ENDIF
+
 		push	ebp
 		lea	ebp, [ecx*4]
 
@@ -120,7 +128,11 @@ OkYMax:
 
 		jnz	LoopProj
 Exit:
+IFDEF	FIXES
+		mov	[edi+ebp], eax
+ELSE
 		mov	[edi+ebp], ecx
+ENDIF
 		pop	ebp
 
 		ret
@@ -137,13 +149,26 @@ UpdateYMax:
 		mov	[ScreenYMax], ecx
 		jmp	OkYMax
 OverFlow:
+		; FIXED: LBA2.DOS and LBA2.EXE set ECX to 80008000h here, so
+		; that a point off the words but the last is written as its X
+		; in EAX, and write ECX for the last point, its Y alone where
+		; it lies within them. Set EAX, and write EAX for the last
+		; point too.
 		add	ebp, 4
+IFDEF	FIXES
+		mov	eax, 80008000h
+ELSE
 		mov	ecx, 80008000h
+ENDIF
 
 		jnz	LoopProj
 
 		jmp	Exit
 
+IFDEF	FIXES
+RetProj:
+		ret
+ENDIF
 LongProjectListIso	endp
 
 ;*══════════════════════════════════════════════════════════════════════════*

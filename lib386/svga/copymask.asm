@@ -76,8 +76,24 @@ CopyMask		proc	uses ebp
 			add	esi, Size STRUC_MASK	; Skip header
 
 ;----------------------------------------------- Test Clipping
+			; FIXED: LBA2.DOS and LBA2.EXE take the right and bottom
+			; edges as they wrap, so that a mask whose edge wraps past
+			; 2^31 passes the clip's tests and is copied far from the
+			; screen until it faults, and one 0 lines high at
+			; INT32_MIN has 2^31 lines skipped through the bank. Copy
+			; nothing where an edge wraps, EAX the bottom edge as for
+			; a mask outside the clip.
+IFDEF	FIXES
+			dec	eax
+			add	eax, ecx
+			jo	EndMask
+			dec	edx
+			add	edx, ebx
+			jo	EndMask
+ELSE
 			lea	edx, [edx+ebx-1]
 			lea	eax, [eax+ecx-1]
+ENDIF
 
 			cmp	ebx, [ClipXMin]
 			jl	ClippingMask
@@ -268,8 +284,17 @@ l0:			mov	al, byte ptr[ebp]	; nb pix to jump
 
 rptj:			neg	ah			; ah nb pix to jump
 			mov	cl, ah
+			; FIXED: LBA2.DOS and LBA2.EXE compare the pixels left
+			; to copy with a jump as signed bytes, which goes wrong
+			; where either passes 127: the line ends short, or copies
+			; past the clip. Compare them unsigned, here and after
+			; the next jumps. Taken from the Classic 3.2.4.
 			sub	bh, ah			; reste à ecrire
+IFDEF	FIXES
+			jbe	aplus
+ELSE
 			jle	aplus
+ENDIF
 			add	edi, ecx
 			add	esi, ecx
 			jmp	okdraw
@@ -291,7 +316,11 @@ okjump:			mov	cl, byte ptr[ebp]	; al nb pix to jump
 			dec	bl
 			jz	aplus
 			sub	bh, cl			; reste à ecrire
+IFDEF	FIXES
+			jbe	aplus			; fini
+ELSE
 			jle	aplus			; fini
+ENDIF
 			add	edi, ecx
 			add	esi, ecx
 

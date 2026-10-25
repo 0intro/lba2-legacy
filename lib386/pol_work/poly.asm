@@ -928,6 +928,24 @@ Extrn	SYSCALL		Last_POLYTEXTUREZFOGPatch:	DWORD
 					; *** Chooser.asm ***
 Extrn	SYSCALL		Chooser			:	PROC
 
+					; *** REGLE3.ASM ***
+; FIXED: LBA2.DOS and LBA2.EXE divide the slopes and the clippers' steps
+; by idiv, which faults on a divisor of 0 and where a thin triangle's
+; slope of Z passes 32 bits. Each of those divisions goes through
+; LongIDiv, which gives 0 for the first and the quotient's low 32 bits
+; for the second.
+IFDEF	FIXES
+Extrn	SYSCALL		LongIDiv		:	PROC
+IDIV32	MACRO	divisor
+		push	divisor
+		call	LongIDiv
+		ENDM
+ELSE
+IDIV32	MACRO	divisor
+		idiv	divisor
+		ENDM
+ENDIF
+
 
 
 
@@ -1192,8 +1210,19 @@ SetFog			PROC
 			mov	[Fill_Z_Fog_Far],ebx
 
 			xor	eax,eax
+			; FIXED: LBA2.DOS and LBA2.EXE divide 2^32 by the far
+			; plane, which faults for 1, and for 0 made 1. Give that
+			; quotient's low 32 bits, 0.
+IFDEF	FIXES
+			cmp	ebx,1
+			je	@@Factor
 			mov	edx,1
 			div	ebx
+@@Factor:
+ELSE
+			mov	edx,1
+			div	ebx
+ENDIF
 			mov	[Fill_ZBuffer_Factor],eax	; Pt_ZO = (Z*Fill_ZBuffer_Factor) SHR 16
 
 
@@ -1488,7 +1517,7 @@ Generic_ClipXMin	PROC
 			mov	[Clip_Num],edx
 
 			imul	edx
-			idiv	ebp
+			IDIV32	ebp
 
 			pop	edx
 			mov	ecx,[ClipXMin]
@@ -1512,7 +1541,7 @@ EnterClip::
 			and	ecx,0FFFFh
 			sub	eax,ecx
 			imul	[Clip_Num]
-			idiv	ebp
+			IDIV32	ebp
 			add	eax,ecx
 			mov	[edi].Pt_Light,ax
 @@No_ClipLight:
@@ -1528,7 +1557,7 @@ EnterClip::
 			and	ecx,0FFFFh
 			sub	eax,ecx
 			imul	[Clip_Num]
-			idiv	ebp
+			IDIV32	ebp
 			add	eax,ecx
 			mov	[edi].Pt_MapU,ax
 
@@ -1539,7 +1568,7 @@ EnterClip::
 			shr	ecx,16
 			sub	eax,ecx
 			imul	[Clip_Num]
-			idiv	ebp
+			IDIV32	ebp
 			add	eax,ecx
 			mov	[edi].Pt_MapV,ax
 @@No_ClipTexture:
@@ -1553,7 +1582,7 @@ EnterClip::
 			mov	ecx,dword ptr [esi].Pt_W
 			sub	eax,ecx
 			imul	[Clip_Num]
-			idiv	ebp
+			IDIV32	ebp
 			add	eax,ecx
 			mov	[edi].Pt_W,eax
 
@@ -1575,13 +1604,13 @@ EnterClip::
 
 			sub	eax,ecx
 			imul	[Clip_Num]
-			idiv	ebp
+			IDIV32	ebp
 			add	eax,ecx
 
 			mov	edx,eax
 			shl	eax,8
 			sar	edx,24
-			idiv	[edi].Pt_W
+			IDIV32	[edi].Pt_W
 			mov	[edi].Pt_MapU,ax
 
 					; ** MapV **
@@ -1602,13 +1631,13 @@ EnterClip::
 
 			sub	eax,ecx
 			imul	[Clip_Num]
-			idiv	ebp
+			IDIV32	ebp
 			add	eax,ecx
 
 			mov	edx,eax
 			shl	eax,8
 			sar	edx,24
-			idiv	[edi].Pt_W
+			IDIV32	[edi].Pt_W
 			mov	[edi].Pt_MapV,ax
 
 			mov	eax,[Fill_ClipFlag]
@@ -1636,13 +1665,13 @@ EnterClip::
 
 			sub	eax,ecx
 			imul	[Clip_Num]
-			idiv	ebp
+			IDIV32	ebp
 			add	eax,ecx
 
 			mov	edx,eax
 			shl	eax,8
 			sar	edx,24
-			idiv	[edi].Pt_W
+			IDIV32	[edi].Pt_W
 			mov	[edi].Pt_ZO,ax
 
 			jmp	@@No_ClipZBuffer
@@ -1661,7 +1690,7 @@ EnterClip::
 
 			sub	eax,ecx
 			imul	[Clip_Num]
-			idiv	ebp
+			IDIV32	ebp
 			add	eax,ecx
 			mov	[edi].Pt_ZO,ax
 @@No_ClipZBuffer:
@@ -1711,7 +1740,7 @@ Generic_ClipXMax	PROC
 			mov	[Clip_Num],edx
 
 			imul	edx
-			idiv	ebp
+			IDIV32	ebp
 
 			pop	edx
 			mov	ecx,[ClipXMax]
@@ -1764,7 +1793,7 @@ Generic_ClipYMin	PROC
 			mov	[Clip_Num],edx
 
 			imul	edx				; EAX = (Ymin-Ya)(Xb-Xa)
-			idiv	ebp
+			IDIV32	ebp
 
 			sar	eax,16
 			pop	edx
@@ -1817,7 +1846,7 @@ Generic_ClipYMax	PROC
 			mov	[Clip_Num],edx
 
 			imul	edx				; EAX = (Ymin-Ya)(Xb-Xa)
-			idiv	ebp
+			IDIV32	ebp
 
 			sar	eax,16
 			pop	edx
@@ -2343,7 +2372,7 @@ Patch_Jmp_LeftSlopeFPU::jmp	[Jmp_LeftSlopeFPU+edx*4]
 			sar	edx,31
 			mov	[Fill_LeftPoint],esi
 
-			idiv	ecx
+			IDIV32	ecx
 
 			or	eax,1
 			mov	edx,[Fill_Type]
@@ -2455,7 +2484,7 @@ Read_Next_Right::
 			sar	edx,31
 			mov	[Fill_RightPoint],esi
 
-			idiv	ecx
+			IDIV32	ecx
 
 			or	eax,1
 
@@ -2600,7 +2629,7 @@ Calc_GouraudXSlope	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 
@@ -2734,7 +2763,7 @@ Calc_DitherXSlope	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 
@@ -2887,7 +2916,7 @@ Calc_TextureXSlope	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 
@@ -2932,7 +2961,7 @@ Calc_TextureXSlope	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -3087,7 +3116,7 @@ Calc_TextureGouraudXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -3128,7 +3157,7 @@ Calc_TextureGouraudXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -3171,7 +3200,7 @@ Calc_TextureGouraudXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -3339,8 +3368,15 @@ Calc_TextureDitherXSlope PROC
 			and	eax,0FFFFh
 			and	ecx,0FFFFh
 
+			; FIXED: LBA2.DOS and LBA2.EXE saturate b's light above
+			; 14*256 with ja, where a's and c's saturate from 14*256,
+			; here and in the 387's form. Saturate it from 14*256 too.
 			cmp	eax,14*256
+IFDEF	FIXES
+			jae	@@SatEDIUp
+ELSE
 			ja	@@SatEDIUp
+ENDIF
 			cmp	eax,255
 			jbe	@@SatEDILow
 @@RetEDI:
@@ -3382,7 +3418,7 @@ Calc_TextureDitherXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -3424,7 +3460,7 @@ Calc_TextureDitherXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -3467,7 +3503,7 @@ Calc_TextureDitherXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -3555,7 +3591,11 @@ Calc_TextureDitherXSlopeFPU PROC
 			and	ebx,0FFFFh
 
 			cmp	eax,14*256
+IFDEF	FIXES
+			jae	@@SatEDIUp
+ELSE
 			ja	@@SatEDIUp
+ENDIF
 			cmp	eax,255
 			jbe	@@SatEDILow
 @@RetEDI:
@@ -3685,7 +3725,7 @@ Calc_TextureZXSlope	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -3757,7 +3797,7 @@ Calc_TextureZXSlope	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -3789,7 +3829,7 @@ Calc_TextureZXSlope	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 
@@ -4061,7 +4101,7 @@ Calc_TextureZGouraudXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -4132,7 +4172,7 @@ Calc_TextureZGouraudXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -4204,7 +4244,7 @@ Calc_TextureZGouraudXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -4236,7 +4276,7 @@ Calc_TextureZGouraudXSlope PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -4523,7 +4563,7 @@ Calc_ZBufXSlope		PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -4716,7 +4756,7 @@ Calc_TextureZXSlopeZBuf	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -4737,6 +4777,13 @@ Calc_TextureZXSlopeZBuf	PROC
 			shl	edx,24
 
 			or	eax,edx
+
+			; FIXED: LBA2.DOS and LBA2.EXE leave a's V, and b's Z below,
+			; as the product gives them, where they round the others by
+			; ROUND_CHOP. Round them too.
+IFDEF	FIXES
+			ROUND_CHOP eax,edx
+ENDIF
 
 			mov	ecx,eax
 
@@ -4786,7 +4833,7 @@ Calc_TextureZXSlopeZBuf	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -4823,6 +4870,10 @@ Calc_TextureZXSlopeZBuf	PROC
 
 			or	eax,edx
 
+IFDEF	FIXES
+			ROUND_CHOP eax,edx
+ENDIF
+
 			sub	eax,ecx			; EAX = LB-LA
 
 			imul	[YC_YA]			; (Yc-Ya)(LB-LA)
@@ -4855,7 +4906,7 @@ Calc_TextureZXSlopeZBuf	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -4887,7 +4938,7 @@ Calc_TextureZXSlopeZBuf	PROC
 
 			sbb	edx,ebx
 
-			idiv	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
+			IDIV32	[Denom]			; (Yb-Ya)(LC-LA)-(Yc-Ya)(LB-LA)
 							; -----------------------------
 							; (Yb-Ya)(Xc-Xa)-(Yc-Ya)(Xb-Xa)
 			ROUND_CHOP eax,edx
@@ -5186,7 +5237,7 @@ Calc_GouraudLeftSlope	PROC
 
 			sar	edx,32-8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	ebx,8
 			ROUND_CHOP eax,edx
@@ -5279,7 +5330,7 @@ Calc_GouraudTableLeftSlope PROC
 
 			sar	edx,32-8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	ebx,8
 			ROUND_CHOP eax,edx
@@ -5351,7 +5402,7 @@ ENDIF
 
 			sar	edx,32-8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	ebx,8
 			ROUND_CHOP eax,edx
@@ -5380,7 +5431,7 @@ ENDIF
 
 			sar	edx,32-8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	ebx,8
 			ROUND_CHOP eax,edx
@@ -5496,7 +5547,7 @@ Calc_TextureGouraudLeftSlope PROC
 
 			sar	edx,32-8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	ebx,8
 			ROUND_CHOP eax,edx
@@ -5522,7 +5573,7 @@ ENDIF
 
 			sar	edx,32-8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	ebx,8
 			ROUND_CHOP eax,edx
@@ -5551,7 +5602,7 @@ ENDIF
 
 			sar	edx,32-8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	ebx,8
 			ROUND_CHOP eax,edx
@@ -5715,7 +5766,7 @@ ENDIF
 			mov	edx,eax
 			sar	edx,31
 
-			idiv	ecx
+			IDIV32	ecx
 
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurMapUMin],ebx
@@ -5755,7 +5806,7 @@ ENDIF
 			mov	edx,eax
 			sar	edx,31
 
-			idiv	ecx
+			IDIV32	ecx
 
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurMapVMin],ebx
@@ -5770,7 +5821,7 @@ ENDIF
 			sub	eax,ebx
 			mov	edx,eax
 			sar	edx,31
-			idiv	ecx
+			IDIV32	ecx
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurWMin],ebx
 			mov	[Fill_W_LeftSlope],eax
@@ -5945,7 +5996,7 @@ Calc_TextureZGouraudLeftSlope PROC
 
 			sar	edx,32-8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	ebx,8
 			ROUND_CHOP eax,edx
@@ -5982,7 +6033,7 @@ ENDIF
 			mov	edx,eax
 			sar	edx,31
 
-			idiv	ecx
+			IDIV32	ecx
 
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurMapUMin],ebx
@@ -6020,7 +6071,7 @@ ENDIF
 			mov	edx,eax
 			sar	edx,31
 
-			idiv	ecx
+			IDIV32	ecx
 
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurMapVMin],ebx
@@ -6035,7 +6086,7 @@ ENDIF
 			sub	eax,ebx
 			mov	edx,eax
 			sar	edx,31
-			idiv	ecx
+			IDIV32	ecx
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurWMin],ebx
 			mov	[Fill_W_LeftSlope],eax
@@ -6233,7 +6284,7 @@ Calc_ZBufLeftSlope	PROC
 
 			sar	edx,32-8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	ebx,8
 			ROUND_CHOP eax,edx
@@ -6348,7 +6399,7 @@ ENDIF
 			mov	edx,eax
 			sar	edx,31
 
-			idiv	ecx
+			IDIV32	ecx
 
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurMapUMin],ebx
@@ -6386,7 +6437,7 @@ ENDIF
 			mov	edx,eax
 			sar	edx,31
 
-			idiv	ecx
+			IDIV32	ecx
 
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurMapVMin],ebx
@@ -6421,7 +6472,7 @@ ENDIF
 			mov	edx,eax
 			sar	edx,31
 
-			idiv	ecx
+			IDIV32	ecx
 
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurZBufMin],ebx
@@ -6436,7 +6487,7 @@ ENDIF
 			sub	eax,ebx
 			mov	edx,eax
 			sar	edx,31
-			idiv	ecx
+			IDIV32	ecx
 			ROUND_CHOP eax,edx
 			mov	[Fill_CurWMin],ebx
 

@@ -5,7 +5,7 @@
 
 /*
  * CopyMatrixF is copymatf.asm CopyMatrixF: MatSrc's 48 bytes into
- * MatDst as six doubles through the 387, which quiets a signaling NaN.
+ * MatDst as six 64-bit integers through the 387.
  */
 void
 CopyMatrixF(TYPE_MAT *MatDst, TYPE_MAT *MatSrc)
@@ -14,17 +14,24 @@ CopyMatrixF(TYPE_MAT *MatDst, TYPE_MAT *MatSrc)
 
 	d = (U8*)MatDst;
 	s = (U8*)MatSrc;
-	fld64((double*)s);
-	fld64((double*)(s+8));
-	fld64((double*)(s+16));
-	fld64((double*)(s+24));
-	fld64((double*)(s+32));
-	fld64((double*)(s+40));
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE copy 8 bytes at a time through fld
+	 * and fstp of doubles, where a load quiets a signaling NaN, so that
+	 * 8 bytes that read as one come out changed. The assembly and the C
+	 * copy them through fild and fistp of 64-bit integers, which keep
+	 * every bit.
+	 */
+	fild64((const int64_t*)s);
+	fild64((const int64_t*)(s+8));
+	fild64((const int64_t*)(s+16));
+	fild64((const int64_t*)(s+24));
+	fild64((const int64_t*)(s+32));
+	fild64((const int64_t*)(s+40));
 	fxch(5);
-	fstp64((double*)d);
-	fstp64((double*)(d+32));
-	fstp64((double*)(d+24));
-	fstp64((double*)(d+16));
-	fstp64((double*)(d+8));
-	fstp64((double*)(d+40));
+	fistp64((int64_t*)d);
+	fistp64((int64_t*)(d+32));
+	fistp64((int64_t*)(d+24));
+	fistp64((int64_t*)(d+16));
+	fistp64((int64_t*)(d+8));
+	fistp64((int64_t*)(d+40));
 }

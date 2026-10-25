@@ -72,10 +72,26 @@ AffMask                 proc    uses ebp
 			add     esi, 4          ; Jump HotX & HotY
 
 ;----------------------------------------------- Test Clipping
+			; FIXED: LBA2.DOS and LBA2.EXE take the right and bottom
+			; edges as they wrap, so that a mask whose edge wraps past
+			; 2^31 passes the clip's tests and is drawn far from the
+			; screen until it faults, and one 0 lines high at
+			; INT32_MIN has 2^31 lines skipped through the bank. Draw
+			; nothing where an edge wraps, EAX the bottom edge as for
+			; a mask outside the clip.
+IFDEF	FIXES
+			dec     eax
+			add     eax, ecx
+			jo      EndMask
+			dec     edx
+			add     edx, ebx
+			jo      EndMask
+ELSE
 			add     edx, ebx
 			add     eax, ecx
 			dec     edx
 			dec     eax
+ENDIF
 
 			cmp     ebx, ClipXMin
 			jl      ClippingMask

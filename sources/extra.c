@@ -1738,6 +1738,18 @@ void	GereExtras(void)
 			continue ; //	t'occupe pas du reste
 		}
 
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE read oldx, oldy and oldz unset for
+		 * an extra that neither flies nor searches, an impact's sprite
+		 * with a hit force: its test of the bricks and its pof took the
+		 * last flying extra's place, or the stack's. They start at the
+		 * extra's own position.
+		 */
+#ifdef	FIXES
+		oldx = ptrextra->PosX ;
+		oldy = ptrextra->PosY ;
+		oldz = ptrextra->PosZ ;
+#endif
 
 		if( ptrextra->Flags & EXTRA_FLY )
 		{
@@ -1945,7 +1957,21 @@ void	GereExtras(void)
 			if( ptrextra->Info==0 )
 			{
 				// regarde si l'on doit consommer de la magie
+				/*
+				 * FIXED: LBA2.DOS and LBA2.EXE take the count from
+				 * MagicPoint, a U8, so that a count past the points
+				 * left wraps them below 256 and the spell goes on.
+				 * The count is held to the points left, which ends
+				 * the spell at 0.
+				 */
+#ifdef	FIXES
+				a = GetDeltaMove( &ptrextra->U.Move ) ;
+				if( a>MagicPoint )	a = MagicPoint ;
+
+				MagicPoint -= a ;
+#else
 				MagicPoint -= GetDeltaMove( &ptrextra->U.Move ) ;
+#endif
 
 				if( MagicPoint<=0 )
 				{

@@ -69,10 +69,10 @@ ObjectSetInterDep(T_OBJ_3D *obj)
 	next = a + obj->NextOfsFrame;
 	steps = obj->NextTimer - obj->LastTimer;
 	/*
-	 * FIXED: the assembly divides by the frame's time, the next timer
-	 * less the last, where the clock lies short of the next, and faults
-	 * where that time is 0, the clock behind the last timer. The C
-	 * takes such a frame for reached.
+	 * FIXED: LBA2.DOS and LBA2.EXE divide by the frame's time, the next
+	 * timer less the last, where the clock lies short of the next, and
+	 * fault where that time is 0, the clock behind the last timer. The
+	 * assembly and the C take such a frame for reached.
 	 */
 	if (obj->Time >= obj->NextTimer || steps == 0) {
 		factor = Unit;

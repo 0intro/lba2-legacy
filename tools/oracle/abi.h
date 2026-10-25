@@ -19,6 +19,7 @@ int	abiok(char*);
 void	regcall(uintptr_t, Regs*);
 void	regcalls(uintptr_t, Regs*, int, uint32_t*);
 extern uint32_t	regesp0, regesp1;	/* ESP at regcalls' call and after it */
+extern uint32_t	regflags;	/* EFLAGS after regcall's or regcalls' call */
 extern uint32_t	abibroke;	/* what the last abicall broke: EBX 1, ESI 2, EDI 4, EBP 8, ESP 16, DF 32 */
 
 /* the oracle's: a failure reported, the run going on */

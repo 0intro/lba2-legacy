@@ -305,22 +305,72 @@ int my_sort_function( const void *a, const void *b)
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/
+/*
+ * FIXED: LBA2.DOS and LBA2.EXE read a save's name a byte at a time
+ * until a 0. Read leaves the byte as it was at the file's end, so that
+ * a cut file runs the copy on past the list or playername, as a name
+ * longer than MAX_SIZE_PLAYER_NAME runs past playername. ReadSaveName
+ * reads the version, the cube and the name within the file and
+ * MAX_SIZE_PLAYER_NAME, TRUE where a 0 ends the name, and
+ * PlayerGameList and FindPlayerFile pass the save by otherwise.
+ */
+#ifdef	FIXES
+static  S32     ReadSaveName( U32 handle, char *name )
+{
+        U8      head[5] ;       // num version, num cube
+        S32     n ;
+
+        if( Read( handle, head, 5 ) != 5 )      return FALSE ;
+
+        for( n=0; n<=MAX_SIZE_PLAYER_NAME; n++ )
+        {
+                if( Read( handle, &name[n], 1 ) != 1 )  return FALSE ;
+                if( name[n] == 0 )                      return TRUE ;
+        }
+
+        return FALSE ;
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
+/*
+ * FIXED: LBA2.DOS and LBA2.EXE list the saves' names until MAX_PLAYER
+ * of them, past the room the callers keep for them. ChoosePlayerName
+ * keeps the names from BufSpeak up, where LoadGameScreen and
+ * LoadGamePlayerName load a save at BufSpeak+50000L: past 50000 bytes
+ * of names, 495 names of 100 characters, the save's bytes take the
+ * names' place, which the list then shows and copies into PlayerName.
+ * IsExistSavedGame's, from BufSpeak+100000L, run past BufSpeak's end.
+ * The names now stay below endlistname, the saves past it out of the
+ * list.
+ */
+S32     PlayerGameList( char **ptrlistname, char *listname, char *endlistname, S32 flagnew )
+#else
 S32     PlayerGameList( char **ptrlistname, char *listname, S32 flagnew )
+#endif
 {
         struct  find_t  fileinfo ;
         U32     rc ;
+#ifndef	FIXES
         S32     wlong ;
+#endif
         char    pathname[_MAX_PATH] ;
         S32     nb = 0 ;
         U32     handle ;
         char    **startptrlist = ptrlistname ;
+#ifndef	FIXES
         U8      wbyte ;
+#endif
 
         strcpy( pathname, PathSave ) ;
         strcat( pathname, "*.LBA"  ) ;
 
         rc = _dos_findfirst( pathname, _A_NORMAL, &fileinfo ) ;
+        // FIXED: a name read where it fits below endlistname.
+#ifdef	FIXES
+        while( !rc AND listname+MAX_SIZE_PLAYER_NAME+1<=endlistname )
+#else
         while( !rc )
+#endif
         {
                 strcpy( pathname, PathSave  ) ;
                 strcat( pathname,  fileinfo.name ) ;
@@ -334,6 +384,15 @@ S32     PlayerGameList( char **ptrlistname, char *listname, S32 flagnew )
                         handle = OpenRead( pathname ) ;
                         if( handle )
                         {
+                                // FIXED: a save listed where ReadSaveName reads its name whole.
+#ifdef	FIXES
+                                if( ReadSaveName( handle, listname ) )
+                                {
+                                        *ptrlistname++ = listname ;
+                                        listname += strlen( listname )+1 ;
+                                        nb++ ;
+                                }
+#else
                                 Read( handle, &wbyte, 1 ) ;     // num version
                                 Read( handle, &wlong, sizeof(wlong) ) ; // num cube
 
@@ -343,10 +402,13 @@ S32     PlayerGameList( char **ptrlistname, char *listname, S32 flagnew )
                                         Read( handle, &wbyte, 1 ) ;
                                         *listname++ = wbyte ;
                                 } while( wbyte != 0 ) ;
+#endif
 
                                 Close( handle ) ;
 
+#ifndef	FIXES
                                 nb++ ;
+#endif
                                 if( nb == MAX_PLAYER )  return nb ;
                         }
                 }
@@ -358,6 +420,20 @@ S32     PlayerGameList( char **ptrlistname, char *listname, S32 flagnew )
                 sizeof( char * ),
                 my_sort_function ) ;
 
+        // FIXED: the autosave's name too.
+#ifdef	FIXES
+        if( !flagnew AND nb<MAX_PLAYER AND listname+MAX_SIZE_PLAYER_NAME+1<=endlistname
+        AND FileSize( AUTOSAVE_FILENAME ) )
+        {
+                strcpy( GamePathname, AUTOSAVE_FILENAME ) ;
+                // FIXED: the autosave listed where LoadGamePlayerName reads its name whole.
+                if( LoadGamePlayerName() )
+                {
+                        *ptrlistname = listname  ;
+                        strcpy( listname, PlayerName ) ;
+                        nb++ ;
+                }
+#else
         if( !flagnew AND nb<MAX_PLAYER AND FileSize( AUTOSAVE_FILENAME ) )
         {
                 strcpy( GamePathname, AUTOSAVE_FILENAME ) ;
@@ -365,6 +441,7 @@ S32     PlayerGameList( char **ptrlistname, char *listname, S32 flagnew )
                 *ptrlistname = listname  ;
                 strcpy( listname, PlayerName ) ;
                 nb++ ;
+#endif
         }
 
         return nb ;
@@ -378,10 +455,14 @@ S32     FindPlayerFile(void)
         U32     rc ;
         char    pathname[_MAX_PATH] ;
         char    playername[MAX_SIZE_PLAYER_NAME+1] ;
+#ifdef	FIXES
+        U32     handle ;
+#else
         U8      *ptr ;
         U32     handle ;
         S32     wlong ;
         U8      wbyte ;
+#endif
 
         strcpy( pathname, PathSave ) ;
         strcat( pathname, "*.LBA"  ) ;
@@ -394,6 +475,27 @@ S32     FindPlayerFile(void)
 
                 handle = OpenRead( pathname ) ;
 
+                /*
+                 * FIXED: LBA2.DOS and LBA2.EXE read a save they failed to
+                 * open from handle 0, stdin on DOS, until a 0 comes for its
+                 * name, writing past playername. The save is passed by, as
+                 * PlayerGameList passes it by.
+                 */
+#ifdef	FIXES
+                if( !handle )
+                {
+                        rc = _dos_findnext( &fileinfo ) ;
+                        continue ;
+                }
+
+                // FIXED: a save compared where ReadSaveName reads its name whole.
+                if( !ReadSaveName( handle, playername ) )
+                {
+                        Close( handle ) ;
+                        rc = _dos_findnext( &fileinfo ) ;
+                        continue ;
+                }
+#else
                 Read( handle, &wbyte, 1 ) ;     // num version
                 Read( handle, &wlong, sizeof(wlong) ) ; // num cube
 
@@ -404,6 +506,7 @@ S32     FindPlayerFile(void)
                         *ptr++ = wbyte ;
 
                 } while( wbyte != 0 ) ;
+#endif
 
                 Close( handle ) ;
 
@@ -423,9 +526,15 @@ S32     FindPlayerFile(void)
 
                 strcpy( GamePathname, AUTOSAVE_FILENAME ) ;
 
+                // FIXED: the autosave compared where LoadGamePlayerName reads its name whole.
+#ifdef	FIXES
+                if( LoadGamePlayerName()
+                AND !stricmp( PlayerName, playername ) )
+#else
                 LoadGamePlayerName() ;
 
                 if( !stricmp( PlayerName, playername ) )
+#endif
                 {
                         strcpy( PlayerName, playername ) ;
                         return TRUE ;
@@ -628,6 +737,14 @@ S32     InputPlayerName( S32 choice, char *name )
 #endif
 
 #ifdef	_WIN32
+	/*
+	 * FIXED: LBA2.EXE keeps OldGamePathname, the save to delete once
+	 * saved under a new name, from an entry left with Escape, and a new
+	 * save then deletes that save. Each entry clears it first.
+	 */
+#ifdef	FIXES
+	strcpy( OldGamePathname, "" ) ;
+#endif
 	FindPlayerFile() ;
 
 	// pour pouvoir effacer une sauvegarde sous Windows si le joueur
@@ -815,7 +932,12 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
 	}
 */
 
+        // FIXED: the names below the saves LoadGameScreen loads at BufSpeak+50000L.
+#ifdef	FIXES
+        nb = PlayerGameList( ptrlist, listplayername, (char *)BufSpeak+50000L, flagnew ) ;
+#else
         nb = PlayerGameList( ptrlist, listplayername, flagnew ) ;
+#endif
 
         strcpy( PlayerName, memoplayername ) ;
 
@@ -2237,7 +2359,12 @@ void    DrawCadreSave( S32 x, S32 y )
 S32     IsExistSavedGame( void )
 {
         // a optimiser
+	// FIXED: the names within BufSpeak.
+#ifdef	FIXES
+	return PlayerGameList( (char **)BufSpeak, (char *)BufSpeak+100000L, (char *)BufSpeak+640*480L, FALSE ) ;
+#else
 	return PlayerGameList( (char **)BufSpeak, (char *)BufSpeak+100000L, FALSE ) ;
+#endif
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/
@@ -2661,10 +2788,25 @@ load_game:                                      firstloop = FALSE ;
                                         {
                                                 NumVersion = NUM_VERSION|SAVE_COMPRESS ;
 						CopyScreen( Screen, Log ) ;
+#ifdef	FIXES
+                                                SaveGame( TRUE ) ;
+#ifdef	_WIN32
+						/*
+						 * FIXED: LBA2.EXE deletes a renamed save's old
+						 * file before it writes the save, which a name
+						 * Windows refuses, a ? or a *, then loses. The old
+						 * file goes once the save lies under its new name.
+						 */
+						if( stricmp(OldGamePathname,GamePathname)
+						AND FileSize(GamePathname)
+						AND FileSize(OldGamePathname) )	Delete( OldGamePathname ) ;
+#endif
+#else
 #ifdef	_WIN32
 						if( FileSize(OldGamePathname) )	Delete( OldGamePathname ) ;
 #endif
                                                 SaveGame( TRUE ) ;
+#endif
                                                 HQ_ResumeSamples() ;
                                                 UnsetClipWindow() ;
                                         }

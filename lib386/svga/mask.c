@@ -17,11 +17,13 @@
 static S32	OffsetBegin;
 U8	ColMask;
 
-/* whether the edge v + n - 1 of n pixels from v, n from 1, wraps past 2^31 */
+/* whether the edge v + n - 1 of n pixels from v wraps past 2^31 */
 static int
 wrapped(S32 v, U32 n)
 {
-	return n != 0 && v > INT32_MAX - (S32)(n - 1);
+	if (n == 0)
+		return v == INT32_MIN;
+	return v > INT32_MAX - (S32)(n - 1);
 }
 
 /* the mask nummask of bankmask */
@@ -163,16 +165,18 @@ AffMask(S32 nummask, S32 x, S32 y, void *bankmask)
 	x1 = (S32)((U32)x + p[0] - 1);
 	y1 = (S32)((U32)y + p[1] - 1);
 	/*
-	 * FIXED: the assembly draws a mask whole where its left and top
-	 * edges lie at or past the clip's, and its right and bottom at or
-	 * short of the clip's. One whose right or bottom edge wraps past
-	 * 2^31 meets that far from the screen, and the assembly draws it
-	 * there until it faults. One 0 lines high at INT32_MIN has its top
-	 * 2^31 lines above the clip, and the assembly skips that many lines
-	 * through the bank until it faults. The C draws nothing of either,
-	 * and returns its bottom edge as for a mask outside the clip.
+	 * FIXED: LBA2.DOS and LBA2.EXE draw a mask whole where its left and
+	 * top edges lie at or past the clip's, and its right and bottom at
+	 * or short of the clip's. One whose right or bottom edge wraps past
+	 * 2^31 meets that far from the screen, and they draw it there until
+	 * it faults. One 0 lines high at INT32_MIN has its top 2^31 lines
+	 * above the clip, and they skip that many lines through the bank
+	 * until they fault. The assembly and the C draw nothing of a mask
+	 * whose right or bottom edge wraps, 0 wide or high at INT32_MIN
+	 * among them, and return its bottom edge as for a mask outside the
+	 * clip.
 	 */
-	if (wrapped(x, p[0]) || wrapped(y, p[1]) || (p[1] == 0 && y == INT32_MIN))
+	if (wrapped(x, p[0]) || wrapped(y, p[1]))
 		return y1;
 	p += 4;
 	if (x < ClipXMin || y < ClipYMin || x1 > ClipXMax || y1 > ClipYMax)

@@ -60,8 +60,8 @@ pack(S32 *r)
  * started as the last one's ends, the point turned through X0, Y0 and
  * Z0 and projected into Xp and Yp. Its result is what the assembly
  * leaves in EAX: the last Ye, or the last depth where every point is
- * clipped. Where NbPt is 0 the assembly returns EAX as it found it, and
- * the C 0.
+ * clipped. Where NbPt is 0 or less the assembly returns EAX as it found
+ * it, and the C 0.
  */
 S32
 LongProjectList3DF(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 OrgZ)
@@ -71,13 +71,12 @@ LongProjectList3DF(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S
 	S32 clip, z, r;
 	U32 v;
 
-	if (NbPt == 0)
-		return 0;
 	/*
-	 * FIXED: the assembly tests its end after each point, and from a
-	 * count below 0 runs through memory. The C returns at once.
+	 * FIXED: LBA2.DOS and LBA2.EXE return for a count of 0 alone, and
+	 * from one below 0 run through memory. The assembly and the C return
+	 * for it too.
 	 */
-	if (NbPt < 0)
+	if (NbPt <= 0)
 		return 0;
 	s = (TYPE_VT32*)Src;
 	e = s + NbPt;

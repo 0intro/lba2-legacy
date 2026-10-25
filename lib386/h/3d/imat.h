@@ -25,10 +25,22 @@ extern	Func_InitMatrix	*InitMatrix	;
 #pragma	aux	InitMatrix	"*"
 
 //****************************************************************************
+/*
+ * FIXED: LBA2.DOS and LBA2.EXE's header declares MatrixSTD, where
+ * imat.asm defines MatrixStd, so that a call to it names a symbol no
+ * module defines. Declare MatrixStd.
+ */
+#ifdef	FIXES
+extern	void	MatrixStd(void);
+
+#pragma	aux MatrixStd	"*"	\
+	modify exact []
+#else
 extern	void	MatrixSTD(void);
 
 #pragma	aux MatrixSTD	"*"	\
 	modify exact []
+#endif
 
 // Switch to a 3DS camera orientation
 // call this function BEFORE initialising camera

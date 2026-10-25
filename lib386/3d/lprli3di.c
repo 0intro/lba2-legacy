@@ -13,8 +13,8 @@ enum
 static const U32	Over = 0x80008000;	/* a point clipped or off the words, both of them -32768 */
 
 /*
- * Whether idiv divides the 64 bits n by d, its quotient in *q: it
- * faults where d is 0 or the quotient leaves the longs.
+ * Whether LongIDiv divides the 64 bits n by d, its quotient in *q: it
+ * sets the carry where d is 0 or the quotient leaves the longs.
  */
 static int
 idiv(int64_t n, S32 d, S32 *q)
@@ -35,11 +35,9 @@ idiv(int64_t n, S32 d, S32 *q)
  * points of longs at Src, TYPE_VT32's, about (OrgX, OrgY, OrgZ)
  * projected in perspective, words packed in a long, Over nearer than
  * NearClip or off the words, the box ScreenXMin to ScreenYMax grown to
- * take them in. The result is the last long written. The assembly grows
- * the box before it tests the words, and tests them by the OR of each
- * plus 32767, which takes some points within the words as off. After a
- * point nearer than NearClip it reads that point again for each of the
- * next, which all come out Over. The C does the same.
+ * take them in. The result is the last long written, and where NbPt is
+ * 0 or less EAX as the assembly found it, which the C gives as 0. The
+ * box grows before the words are tested.
  */
 S32
 LongProjectList3DI(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 OrgZ)
@@ -51,21 +49,30 @@ LongProjectList3DI(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S
 	p = (TYPE_VT32*)Src;
 	v = 0;
 	/*
-	 * FIXED: the assembly tests its count after each point, and from 0
-	 * or less runs through memory. The C tests it before each.
+	 * FIXED: LBA2.DOS and LBA2.EXE test the count after each point, so
+	 * that from 0 or less they run through memory. The assembly and the
+	 * C return at once for it.
 	 */
 	for (k = 0; k < NbPt; k++) {
 		z = (S32)((U32)OrgZ - (U32)p->Z);
 		v = Over;
-		if (z < NearClip)
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE stay on a point nearer than
+		 * NearClip, so that each next point reads it again and comes
+		 * out Over. The assembly and the C step to the next.
+		 */
+		if (z < NearClip) {
+			p++;
 			goto store;
+		}
 		x = (S32)((U32)p->X - (U32)OrgX);
 		y = (S32)((U32)OrgY - (U32)p->Y);
 		p++;
 		/*
-		 * FIXED: the assembly's idiv faults where z is 0 or the
-		 * quotient leaves the longs, which the game's points keep
-		 * away from. The C takes the point as off the words.
+		 * FIXED: LBA2.DOS and LBA2.EXE divide by idiv, which faults
+		 * where z is 0 or the quotient leaves the longs, which the
+		 * game's points keep away from. The assembly, through
+		 * LongIDiv, and the C take the point as off the words.
 		 */
 		if (!idiv((int64_t)x * LFactorX, z, &xe) || !idiv((int64_t)y * LFactorY, z, &ye))
 			goto store;
@@ -79,7 +86,12 @@ LongProjectList3DI(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S
 			ScreenYMin = ye;
 		if (ye > ScreenYMax)
 			ScreenYMax = ye;
-		if ((((U32)xe + 32767) | ((U32)ye + 32767)) > Sat)
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE test the OR of the two words plus
+		 * 32767, which passes Sat for some points within the words.
+		 * The assembly and the C test each.
+		 */
+		if ((U32)xe + 32767 > Sat || (U32)ye + 32767 > Sat)
 			goto store;
 		v = (U32)ye<<16 | ((U32)xe & 0xffff);
 	store:

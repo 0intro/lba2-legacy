@@ -203,14 +203,16 @@ endif
 # The libraries, each made by wlib from its members, and each after the
 # one before it: two wlibs in one directory clash over their work file.
 # wlib runs in the build's directory, on paths below it, as it reads the
-# hyphen of a path as its command. Their names begin with DOS_ for
-# LBA2.DOS and with NT_ for LBA2.EXE, which links the import libraries
-# of MSS, Smacker and DirectDraw.
+# hyphen of a path as its command. regle3 (LongIDiv and RegleTrois,
+# which the fixes call) lies in 3d's with FIXES=1 alone. Their names
+# begin with DOS_ for LBA2.DOS and with NT_ for LBA2.EXE, which links
+# the import libraries of MSS, Smacker and DirectDraw.
 LP_dos=DOS
 LP_windows=NT
 LP=$(LP_$(OS))
 WLIB=cd $(O) && rm -f $(@F) && ../../$(W) wlib -c -q -b -n $(@F)
 MKLIB=$(WLIB) $(addprefix +,$(^:$(O)/%=%))
+LIBOUT=$(if $(FIXES),,$(O)/lib386/3d/regle3.obj)
 
 $(O)/$(LP)_SYSR.LIB: $(call libobj,system)
 	$(MKLIB)
@@ -218,7 +220,7 @@ $(O)/$(LP)_SVGR.LIB: $(call libobj,svga) | $(O)/$(LP)_SYSR.LIB
 	$(MKLIB)
 $(O)/$(LP)_POLY.LIB: $(call libobj,pol_work) | $(O)/$(LP)_SVGR.LIB
 	$(MKLIB)
-$(O)/$(LP)_3D.LIB: $(call libobj,3d) | $(O)/$(LP)_POLY.LIB
+$(O)/$(LP)_3D.LIB: $(filter-out $(LIBOUT),$(call libobj,3d)) | $(O)/$(LP)_POLY.LIB
 	$(MKLIB)
 $(O)/$(LP)_OBJ.LIB: $(call libobj,object) | $(O)/$(LP)_3D.LIB
 	$(MKLIB)

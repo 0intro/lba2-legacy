@@ -112,13 +112,25 @@ InitMatrix3DSM		PROC
 			call	MulMatrixM		; Registers not modified
 
 							; ebx = M(Beta)
+			; FIXED: LBA2.DOS and LBA2.EXE set EAX, beta's index,
+			; to 16384 shl 16 before they read beta's sine, which
+			; they read at SinTab plus 1 shl 30 and fault, and then
+			; set EBX to the matrix, so that they multiply it by
+			; itself where M(Beta) was meant. Read the sine first,
+			; and keep EBX at M(Beta).
 			mov	dx,[CosTab+eax]
+IFNDEF	FIXES
 			mov	eax,16384 shl 16
+ENDIF
 
 			mov	dword ptr[ebx].MMX_M11,edx
 			mov	dword ptr[ebx].MMX_M33,edx
 
 			mov	dx,[SinTab+eax]
+IFDEF	FIXES
+			mov	eax,16384 shl 16
+ENDIF
+
 			mov	dword ptr[ebx].MMX_M21,eax
 
 			mov	dword ptr[ebx].MMX_M13,edx
@@ -128,7 +140,9 @@ InitMatrix3DSM		PROC
 			mov	dword ptr[ebx].MMX_M31,edx
 
 			pxor	mm0, mm0
+IFNDEF	FIXES
 			mov	ebx, esi
+ENDIF
 
 			movq	[esi+24], mm0
 			mov	esi, edi

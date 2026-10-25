@@ -264,5 +264,20 @@ void	InitSeaCube( void )
 		mappoly->CodeJeu = CJ_WATER ;
 	}
 
+	/*
+	 * FIXED: the sea cube left MapIntensity as the last island cube
+	 * had it, or NULL where no island cube came before, as when a save
+	 * made in a sea cube is loaded at the game's start:
+	 * CalculAltitudeObjet then took the water's depths from another
+	 * cube's light, or from address 0 on, DOS's first bytes, which the
+	 * port cannot read. The cube now has a map of its own after the
+	 * other two, all 0, which keeps its water at the level of its
+	 * vertices.
+	 */
+#ifdef	FIXES
+	MapIntensity = (U8*)(MapPolyGround+NB_COTE*NB_COTE*2) ;
+	memset( MapIntensity, 0, (NB_COTE+1)*(NB_COTE+1) ) ;
+#endif
+
 	CubeBitField = 0xFFFF ;
 }

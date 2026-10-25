@@ -220,6 +220,12 @@ extern	T_HQR_HEADER	*HQRPtrAnim3DS ;
 extern	S16	*PtrZvExtra	;
 extern	S16	*PtrZvExtraRaw	;
 extern	S16	*PtrZvAnim3DS	;
+#ifdef	FIXES
+extern	S32	NbZvExtra ;
+extern	S32	NbZvExtraRaw ;
+extern	S32	NbZvAnim3DS ;
+extern	S32	NbAnim3DS ;
+#endif
 
 /*-------- Moteur 3D ---------------------------------------------*/
 extern	U8   *BufferTexture ;

@@ -23,13 +23,12 @@ LightListF(TYPE_MAT *Mat, S16 *Dst, TYPE_VT16 *Src, S32 NbPt)
 	S16 *d;
 	S32 c, t;
 
-	if (NbPt == 0)
-		return;
 	/*
-	 * FIXED: the assembly counts its points up to 0 after each, and from
-	 * a count below 0 runs through memory. The C returns at once.
+	 * FIXED: LBA2.DOS and LBA2.EXE return for a count of 0 alone, and
+	 * from one below 0 run through memory. The assembly and the C return
+	 * for it too.
 	 */
-	if (NbPt < 0)
+	if (NbPt <= 0)
 		return;
 	LongInverseRotatePointF(Mat, CameraXLight, CameraYLight, CameraZLight);
 	fild32(&Z0);

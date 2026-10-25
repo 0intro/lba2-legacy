@@ -417,6 +417,19 @@ WorldCodeBrick	proc
 
 		mov	[ZMap], ecx
 
+		; FIXED: LBA2.DOS and LBA2.EXE take the cell without bounds:
+		; for a point out of the cube, which PtrWorldCodeBrick keeps
+		; from it, they read another column's cell or past BufCube.
+		; Return 0 there, as PtrWorldCodeBrick does.
+IFDEF	FIXES
+		cmp	[XMap], SIZE_CUBE_X
+		jae	nocode
+		cmp	ebx, SIZE_CUBE_Y
+		jae	nocode
+		cmp	ecx, SIZE_CUBE_Z
+		jae	nocode
+ENDIF
+
 		shl	ecx, 7			; *128
 		mov	eax, ecx		; = 128
 		lea	ecx, [ecx*8]		; *1024

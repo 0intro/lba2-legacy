@@ -63,7 +63,11 @@ CopyFrameDoubleXYI(void *src)
 
 /*
  * CopyFrameDoubleXYM is copy.asm CopyFrameDoubleXYM: CopyFrameDoubleXYI
- * on MMX, eight pixels at a time, the MMX state left as it is.
+ * on MMX, eight pixels at a time.
+ *
+ * FIXED: LBA2.DOS and LBA2.EXE return in the MMX state, the 387's
+ * registers all taken, so that the 387's next load overflows its stack.
+ * The assembly and the C empty them.
  */
 static void
 CopyFrameDoubleXYM(void *src)
@@ -88,4 +92,5 @@ CopyFrameDoubleXYM(void *src)
 		}
 		d += Scanline;
 	}
+	emms();
 }

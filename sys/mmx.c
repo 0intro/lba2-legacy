@@ -295,6 +295,21 @@ pxor(int d, int s)
 }
 
 void
+pcmpeqd(int d, int s)
+{
+	uint64_t a, b, r;
+	int i;
+
+	a = get(d);
+	b = get(s);
+	r = 0;
+	for (i = 0; i < 2; i++)
+		if (sdword(a, i) == sdword(b, i))
+			r |= (uint64_t)0xffffffff << 32*i;
+	put(d, r);
+}
+
+void
 pcmpgtd(int d, int s)
 {
 	uint64_t a, b, r;

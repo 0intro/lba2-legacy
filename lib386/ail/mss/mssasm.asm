@@ -145,8 +145,18 @@ L8c2c8:
 		mov ebx, eax
 		mov eax, dword ptr [Ld10e6]
 		mul ecx
+		; FIXED: LBA2.DOS divides the timers' ticks times their period
+		; by 1000 in one div, which faults where the quotient passes 32
+		; bits, after 49.7 days of the game's 200 Hz timer. Divide in
+		; two steps at L8ce7e, which keeps the quotient's low 32 bits.
+IFDEF	FIXES
+		call L8ce7e
+		nop
+		nop
+ELSE
 		mov ecx, 3e8h
 		div ecx
+ENDIF
 		add eax, ebx
 		add eax, dword ptr [Ld10c8]
 L8c2e0:
@@ -1381,6 +1391,18 @@ L8cdf9:
 L8cdff:
 		mov ax, 4202h
 		jmp short L8cdd9
+IFDEF	FIXES
+		org	0c30h
+L8ce7e:
+		mov ecx, 3e8h
+		push eax
+		mov eax, edx
+		xor edx, edx
+		div ecx
+		pop eax
+		div ecx
+		ret
+ENDIF
 _TEXT		ends
 _DATA		segment	byte public use32 'DATA'
 		assume	ds:DGROUP

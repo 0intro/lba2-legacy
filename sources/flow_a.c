@@ -40,9 +40,10 @@ BoxFlow(S32 x, S32 y, S32 coul)
  * of Log, clipped, its pixels through line 15 - deccoul (a byte) of
  * PtrCLUTGouraud, Log's lines TabOffLine[1] bytes apart.
  *
- * FIXED: the assembly counts the box's columns and lines from their
- * number down to 0, and runs 2^32 of them where a box crossed in
- * itself or by the clip window has none: the C returns at once there.
+ * FIXED: LBA2.DOS and LBA2.EXE count the box's columns and lines from
+ * their number down to 0, and run 2^32 of them where a box crossed in
+ * itself or by the clip window has none. The assembly and the C return
+ * at once there.
  */
 void
 ShadeBoxBlk(S32 X0, S32 Y0, S32 X1, S32 Y1, S32 deccoul)
@@ -79,14 +80,16 @@ ShadeBoxBlk(S32 X0, S32 Y0, S32 X1, S32 Y1, S32 deccoul)
 
 /*
  * CopyBlockShade is flow_a.asm CopyBlockShade: the block from x0, y0 to
- * x1, y1 of src, and a line more, on dst at xd, yd, each pixel's low
- * four bits less shade (a byte), its high four bits alone where that
- * goes below 0, both buffers' lines TabOffLine[1] bytes apart. A block
- * whose x1 or y1 comes before its x0 or y0, or wider than 640 or higher
- * than 480, leaves dst as it is.
+ * x1, y1 of src on dst at xd, yd, each pixel's low four bits less shade
+ * (a byte), its high four bits alone where that goes below 0, both
+ * buffers' lines TabOffLine[1] bytes apart. A block whose x1 or y1
+ * comes before its x0 or y0, or wider than 640 or higher than 480,
+ * leaves dst as it is.
  *
- * FIXED: the assembly reads TabOffLine at y0 and yd whatever they are,
- * past its 1024 lines where they pass them: the C returns at once there.
+ * FIXED: LBA2.DOS and LBA2.EXE read TabOffLine at y0 and yd whatever
+ * they are, past its 1024 lines where they pass them, and copy a line
+ * more than the block. The assembly and the C return at once for the
+ * first, and copy the block's lines.
  */
 void
 CopyBlockShade(S32 x0, S32 y0, S32 x1, S32 y1, U8 *src, S32 xd, S32 yd, U8 *dst, S32 shade)
@@ -96,6 +99,8 @@ CopyBlockShade(S32 x0, S32 y0, S32 x1, S32 y1, U8 *src, S32 xd, S32 yd, U8 *dst,
 	S32 skip;
 	U8 c, v;
 
+	if ((U32)y0 >= MAX_SCREEN_Y_RES || (U32)yd >= MAX_SCREEN_Y_RES)
+		return;
 	w = (U32)x1 - (U32)x0;
 	if (w & 0x80000000)
 		return;
@@ -106,12 +111,9 @@ CopyBlockShade(S32 x0, S32 y0, S32 x1, S32 y1, U8 *src, S32 xd, S32 yd, U8 *dst,
 		return;
 	if (++h > Maxdy)
 		return;
-	if ((U32)y0 >= MAX_SCREEN_Y_RES || (U32)yd >= MAX_SCREEN_Y_RES)
-		return;
 	s = src + TabOffLine[y0] + x0;
 	d = dst + TabOffLine[yd] + xd;
 	skip = (S32)(TabOffLine[1] - w);
-	h++;
 	do {
 		x = w;
 		do {

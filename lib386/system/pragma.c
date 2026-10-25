@@ -13,9 +13,10 @@ S32
 MULDIV64(S32 x, S32 mul, S32 div)
 {
 	/*
-	 * FIXED: idiv faulted for a div of 0 and where the quotient passed
-	 * 32 bits. The C gives 0 for the first and the quotient's low 32
-	 * bits for the second.
+	 * FIXED: LBA2.DOS and LBA2.EXE divide by idiv in place of each
+	 * call, which faults for a div of 0 and where the quotient passes 32
+	 * bits. The assembly and the C give 0 for the first and the
+	 * quotient's low 32 bits for the second.
 	 */
 	if (div == 0)
 		return 0;
@@ -32,9 +33,10 @@ HQR_GiveBloc(S32 index, S32 nbindex, T_HQR_BLOC *bloc)
 	S32 i;
 
 	/*
-	 * FIXED: the count, made a byte offset by a shift, wrapped below 0
-	 * and from 2^28 entries, and the search ran on through memory.
-	 * Below 0 the C finds no entry, and from 2^28 it reads them all.
+	 * FIXED: LBA2.DOS and LBA2.EXE shift the count into a byte offset,
+	 * which wraps below 0 and from 2^28 entries, so that the search runs
+	 * on through memory. The assembly and the C count the entries:
+	 * below 1 they find none, and from 2^28 they read them all.
 	 */
 	for (i = 0; i < nbindex; i++)
 		if (bloc[i].Index == index)

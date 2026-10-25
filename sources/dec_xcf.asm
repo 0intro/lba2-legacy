@@ -687,6 +687,12 @@ loopROMotion4:
 
 		ALIGN	4
 RCMotion4Decode::
+		; FIXED: LBA2.DOS and LBA2.EXE leave EBP, the pointer to the
+		; unaligned bytes, at the block's place in the frame before,
+		; where the next blocks read them. Keep it.
+IFDEF	FIXES
+		push	ebp
+ENDIF
 		mov	ebx,-4
 		mov	ebp,[DeltaBase]
 		sub	edx,60
@@ -705,6 +711,9 @@ loopRCMotion4:
 		mov	Tab_Addr[ebx],ecx
 		jne	loopRCMotion4
 
+IFDEF	FIXES
+		pop	ebp
+ENDIF
 ;		mov	[PTR_Padd_Data],esi
 		jmp	CopyMotion4
 

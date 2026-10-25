@@ -18,9 +18,8 @@ InitMatrixInitStd(TYPE_MAT *MatDst, S32 alpha, S32 beta, S32 gamma)
 
 /*
  * InitMatrixInit3DS is imat.asm InitMatrixInit3DS: InitMatrix3DS called,
- * then InitMatrix set to the form it took. Matrix3DS, which was to set
- * InitMatrix to it, sets InitMatrixInitStd, so that it is dead in the
- * game. Its linkage is external so that the tests call it.
+ * then InitMatrix set to the form it took. Its linkage is external so
+ * that the tests call it.
  */
 void
 InitMatrixInit3DS(TYPE_MAT *MatDst, S32 alpha, S32 beta, S32 gamma)
@@ -29,16 +28,21 @@ InitMatrixInit3DS(TYPE_MAT *MatDst, S32 alpha, S32 beta, S32 gamma)
 	InitMatrix = InitMatrix3DS;
 }
 
-/* MatrixStd is imat.asm MatrixStd, imat.h's MatrixSTD: InitMatrix back to InitMatrixInitStd */
+/* MatrixStd is imat.asm MatrixStd: InitMatrix back to InitMatrixInitStd */
 void
 MatrixStd(void)
 {
 	InitMatrix = InitMatrixInitStd;
 }
 
-/* Matrix3DS is imat.asm Matrix3DS: InitMatrix back to InitMatrixInitStd too */
+/* Matrix3DS is imat.asm Matrix3DS: InitMatrix to InitMatrixInit3DS */
 void
 Matrix3DS(void)
 {
-	InitMatrix = InitMatrixInitStd;
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE set InitMatrix to InitMatrixInitStd,
+	 * as MatrixStd does, so that a 3DS matrix is never computed. The
+	 * assembly and the C set InitMatrixInit3DS.
+	 */
+	InitMatrix = InitMatrixInit3DS;
 }

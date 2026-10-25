@@ -145,12 +145,29 @@ ZBufBoxOverWrite2	PROC
 
 			sub	eax,edx
 			inc	eax		; EAX = DeltaY
+			; FIXED: LBA2.DOS and LBA2.EXE divide by the box's lines
+			; and count them down to 0, so that a box of none faults
+			; and one of fewer runs 2^32 lines. Return 1 for those.
+IFDEF	FIXES
+			jle	@@NoLine
+ENDIF
 
 			imul	esi,[Fill_ZBuffer_Factor]; GET_ZO(Z0)
 			imul	edi,[Fill_ZBuffer_Factor]; GET_ZO(Z1)
 
 			mov	edx,[TabOffLine+edx*4]
 			inc	ebx		; EBX = DeltaX
+			; FIXED: LBA2.DOS and LBA2.EXE run DeltaX + 1 columns, one
+			; more than the box, from xmin, 2^31 + 1 of them for a
+			; DeltaX of 2^31, and one for a box whose xmax comes
+			; before its xmin. Run DeltaX columns, and one for a
+			; DeltaX of 0 or less, below at @@LoopX and @@LoopXFast.
+IFDEF	FIXES
+			test	ebx,ebx
+			jg	@@Width
+			mov	ebx,1
+@@Width:
+ENDIF
 
 			push	eax		; Save DeltaY
 			push	edx
@@ -209,7 +226,11 @@ ZBufBoxOverWrite2	PROC
 			mov	[ebp+ebx],cl
 						; Else perform next point
 			inc	ebx
+IFDEF	FIXES
+			jl	@@LoopX
+ELSE
 			jle	@@LoopX
+ENDIF
 			jmp	@@EndLoop
 
 @@LoopXFast:
@@ -222,7 +243,11 @@ ZBufBoxOverWrite2	PROC
 			mov	[ebp+ebx],cl
 @@Return:					; Else perform next point
 			inc	ebx
+IFDEF	FIXES
+			jl	@@LoopXFast
+ELSE
 			jle	@@LoopXFast
+ENDIF
 
 @@EndLoop:
 			pop	ebx
@@ -253,6 +278,12 @@ ZBufBoxOverWrite2	PROC
 @@Hidden:
 			mov	ch,0
 			jmp	@@Return
+IFDEF	FIXES
+@@NoLine:
+			mov	eax,1
+			pop	ebp
+			ret
+ENDIF
 ZBufBoxOverWrite2	ENDP
 
 

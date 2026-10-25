@@ -105,11 +105,59 @@
 //──────────────────────────────────────────────────────────────────────────
 S32		MULDIV64( S32 x, S32 mul, S32 div ); // (x*mul)/div
 
+/*
+ * FIXED: LBA2.DOS and LBA2.EXE divide by idiv in place of each call,
+ * which faults for a div of 0 and where the quotient passes 32 bits.
+ * Give 0 for the first, and for the second the quotient's low 32 bits,
+ * of the dividend's size divided in two parts, its sign the dividend's
+ * and the divisor's.
+ */
+#ifdef	FIXES
+#pragma	aux	MULDIV64= 				\
+		"	imul	edx		"	\
+		"	test	ecx, ecx	"	\
+		"	jz	md64zero	"	\
+		"	push	ebx		"	\
+		"	push	ecx		"	\
+		"	push	esi		"	\
+		"	mov	esi, edx	"	\
+		"	xor	esi, ecx	"	\
+		"	test	edx, edx	"	\
+		"	jns	md64pos		"	\
+		"	neg	edx		"	\
+		"	neg	eax		"	\
+		"	sbb	edx, 0		"	\
+		"md64pos:			"	\
+		"	test	ecx, ecx	"	\
+		"	jns	md64div		"	\
+		"	neg	ecx		"	\
+		"md64div:			"	\
+		"	mov	ebx, eax	"	\
+		"	mov	eax, edx	"	\
+		"	xor	edx, edx	"	\
+		"	div	ecx		"	\
+		"	mov	eax, ebx	"	\
+		"	div	ecx		"	\
+		"	test	esi, esi	"	\
+		"	jns	md64done	"	\
+		"	neg	eax		"	\
+		"md64done:			"	\
+		"	pop	esi		"	\
+		"	pop	ecx		"	\
+		"	pop	ebx		"	\
+		"	jmp	md64end		"	\
+		"md64zero:			"	\
+		"	xor	eax, eax	"	\
+		"md64end:			"	\
+		parm	caller 	[eax] [edx] [ecx]	\
+		modify	exact	[eax edx]
+#else
 #pragma	aux	MULDIV64= 				\
 		"	imul	edx		"	\
 		"	idiv	ecx		"	\
 		parm	caller 	[eax] [edx] [ecx]	\
 		modify	exact	[eax edx]
+#endif
 
 //──────────────────────────────────────────────────────────────────────────
 // Hard coded breakpoint

@@ -8,9 +8,8 @@
 /*
  * InitMatrix3DSM is imat3dsm.asm InitMatrix3DSM: in the MMX layout, the
  * rotation by gamma in MatDst and by alpha in MatrixLib1, their product
- * by MulMatrixM in MatDst, then the rotation by beta in MatrixLib1. The
- * assembly then multiplies MatDst by itself where it meant by MatrixLib1,
- * its pointer to it overwritten, and the C does too.
+ * by MulMatrixM in MatDst, then the rotation by beta in MatrixLib1, and
+ * MatDst multiplied by it.
  */
 void
 InitMatrix3DSM(TYPE_MAT *MatDst, S32 alpha, S32 beta, S32 gamma)
@@ -57,9 +56,10 @@ InitMatrix3DSM(TYPE_MAT *MatDst, S32 alpha, S32 beta, S32 gamma)
 	a->M.M33 = c;
 	a->M.M34 = 0;
 	/*
-	 * FIXED: the assembly reads beta's sine at SinTab plus 1<<30, its
-	 * index register just set to 16384<<16, and faults. The C reads
-	 * SinTab[beta].
+	 * FIXED: LBA2.DOS and LBA2.EXE read beta's sine at SinTab plus
+	 * 1<<30, its index register just set to 16384<<16, and fault, then
+	 * multiply MatDst by itself where MatrixLib1 was meant. The
+	 * assembly and the C read SinTab[beta], and multiply by MatrixLib1.
 	 */
 	s = SinTab[beta];
 	a->M.M21 = 0;
@@ -74,5 +74,5 @@ InitMatrix3DSM(TYPE_MAT *MatDst, S32 alpha, S32 beta, S32 gamma)
 	movqst((U8*)MatDst + 24, 0);
 	movqst((U8*)MatDst + 32, 0);
 	movqst((U8*)MatDst + 40, 0);
-	MulMatrixM((S32*)MatDst, (S32*)MatDst, (S32*)MatDst);
+	MulMatrixM((S32*)MatDst, (S32*)a, (S32*)MatDst);
 }

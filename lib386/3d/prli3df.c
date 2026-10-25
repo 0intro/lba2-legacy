@@ -66,12 +66,6 @@ list(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 OrgZ)
 	S32 clip, z, r;
 	U32 v;
 
-	/*
-	 * FIXED: the assembly tests its end after each point, and from a
-	 * count below 0 runs through memory. The C returns at once.
-	 */
-	if (NbPt < 0)
-		return 0;
 	s = Src;
 	e = Src + NbPt;
 	d = Dst;
@@ -165,13 +159,18 @@ clip:
 /*
  * ProjectList3DF is prli3df.asm ProjectList3DF: Dst the NbPt points of
  * Src about (OrgX, OrgY, OrgZ) projected in perspective on the 387, as
- * list projects them. Where NbPt is 0 the assembly returns EAX as it
- * found it, and the C 0.
+ * list projects them. Where NbPt is 0 or less the assembly returns EAX
+ * as it found it, and the C 0.
  */
 S32
 ProjectList3DF(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 OrgZ)
 {
-	if (NbPt == 0)
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE return for a count of 0 alone, and
+	 * from one below 0 run through memory. The assembly and the C return
+	 * for it too.
+	 */
+	if (NbPt <= 0)
 		return 0;
 	return list(Dst, Src, NbPt, OrgX, OrgY, OrgZ);
 }
@@ -180,7 +179,7 @@ ProjectList3DF(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 O
 S32
 ProjectList3DMF(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 OrgZ)
 {
-	if (NbPt == 0)
+	if (NbPt <= 0)
 		return 0;
 	emms();
 	return list(Dst, Src, NbPt, OrgX, OrgY, OrgZ);

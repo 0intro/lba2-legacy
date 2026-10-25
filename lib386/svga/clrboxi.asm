@@ -51,21 +51,47 @@ ClearBoxI		PROC
 			sub	edx, ecx
 			mov	eax, [ClearColor]
 
+			; FIXED: LBA2.DOS and LBA2.EXE fill a line by 8 bytes,
+			; after a long where bit 2 of the width is set, then start
+			; the next line 4 to 7 bytes short of it there, take a
+			; width of 36 to 39 for one of 4, fill 2^32 blocks for a
+			; width below 8, 2^32 lines for a height of 0, and leave
+			; the last 1 to 3 bytes of a width. Fill every byte of the
+			; width, by longs then bytes, and nothing of a box 0 wide
+			; or high or less. Taken from the Classic 3.2.4.
+IFDEF	FIXES
+			test	ecx, ecx
+			jle	exit
+			test	ebx, ebx
+			jle	exit
+			mov	esi, ecx
+ELSE
 			shr	ecx, 3
 			mov	esi, ecx
 
 			jc	odd
+ENDIF
 loopClear:
+IFDEF	FIXES
+			shr	ecx, 2
+			rep	stosd
+			mov	ecx, esi
+			and	ecx, 3
+			rep	stosb
+ELSE
 			mov	[edi], eax
 			mov	[edi+4], eax
 			add	edi, 8
 			dec	ecx
 			jnz	loopClear
+ENDIF
 			add	edi, edx
 			mov	ecx, esi
 			dec	ebx
 			jnz	loopClear
-
+IFDEF	FIXES
+exit:
+ELSE
 			pop	ebp
 			ret
 odd:
@@ -91,7 +117,7 @@ ClearBoxIEnd::
 			add	edi, edx
 			dec	ebx
 			jnz	@@Equal_4
-
+ENDIF
 			pop	ebp
 			ret
 
