@@ -3,16 +3,25 @@ int	watcomstricmp(const char*, const char*);
 int	watcomstrnicmp(const char*, const char*, size_t);
 char*	watcomstrupr(char*);
 
+/* decode.c */
+Decoder*	decopen(const char*);
+void	decinfo(Decoder*, uint32_t*, uint32_t*, uint64_t*);
+uint64_t	decread(Decoder*, int16_t*, uint64_t);
+int	decseek(Decoder*, uint64_t);
+void	decclose(Decoder*);
+
 /* files.c */
 void	setpref(char*);
 void	setdirs(char*, char**, int, char**, int);
 void	bindcds(char**, int);
 int	bindpath(int, char*, char*, char*, int);
-int	bindfile(int, char*, char*, char*, int);
+int	bindfile(int, char*, char*, int, char*, int);
 int	bindtext(int, char*, const char*, char*, int);
 int	setprogdir(const char*);
 void	bindconfig(char*, const char*);
 int	findhost(const char*, const char*, char*, int);
+int	portcoded(int);
+int	codedplaces(char*, int);
 void	setwriter(void(*)(int));
 void	writer(void);
 int	stepwrite(void);
@@ -105,7 +114,7 @@ void	sumto(char*);
 uint32_t	crc(uint32_t, const uint8_t*, size_t);
 void	shotat(uint32_t, uint32_t, uint32_t);
 void	summed(uint32_t, uint64_t);
-void	summedwave(uint64_t, const uint32_t*, int);
+void	summedwave(uint64_t, const uint32_t*, int, const uint8_t*, int);
 void	summedcd(uint64_t, const uint8_t*, int);
 void	waveto(char*);
 

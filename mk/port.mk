@@ -81,9 +81,11 @@ HOSTPATH_windows='Z:$(subst /,\,$(abspath $(1)))'
 HOSTPATH=$(HOSTPATH_$(OS))
 
 # sys/'s files: PORTGAME those that read the game's headers, sys/compat.h
-# first, PORTOWN its own, sdl.c the one that reads SDL's. ARRAYS hold
-# sys/lba2.cfg's text, the program's own, and sys/icon/lba2.bmp's bytes,
-# the window's icon, made into C at the build.
+# first, PORTOWN its own, sdl.c the one that reads SDL's. The MP3 and Ogg
+# Vorbis decoders, dr_mp3 (sys/drlibs) and stb_vorbis (sys/stb), build
+# as published, their warnings off, dr_mp3.h as its implementation.
+# ARRAYS hold sys/lba2.cfg's text, the program's own, and
+# sys/icon/lba2.bmp's bytes, the window's icon, made into C at the build.
 PORTGAME=\
 	sys/cd\
 	sys/dig\
@@ -99,6 +101,7 @@ PORTGAME=\
 PORTOWN=\
 	sys/compat\
 	sys/cpu\
+	sys/decode\
 	sys/files\
 	sys/mem\
 	sys/replay\
@@ -108,6 +111,10 @@ PORTOWN=\
 	sys/watcom\
 	sys/x87\
 	sys/mmx\
+
+DECODE=\
+	sys/drlibs/dr_mp3.o\
+	sys/stb/stb_vorbis.o\
 
 ARRAYS=\
 	sys/lba2cfg.o\
@@ -119,7 +126,7 @@ ARRAYS=\
 portobj=$(patsubst %,$(O)/%.o,$(filter $(PORTMODS),$(1)))
 OFILES=$(call portobj,$(GAME_dos:%=sources/%))\
 	$(patsubst %,$(O)/%.o,$(PRAGMAMODS) $(PORTSRC) $(PORTGAME) $(PORTOWN) $(SOFTFLOAT))\
-	$(addprefix $(O)/,$(ARRAYS))
+	$(addprefix $(O)/,$(DECODE) $(ARRAYS))
 PORTAR=$(LIBS:%=$(O)/lib%.a) $(O)/libext.a $(O)/libmss.a $(O)/libsmack.a
 
 # TESTS lists the unit tests of every target, TESTS_linux those of Linux
@@ -135,7 +142,8 @@ TESTS=\
 TESTS_linux=\
 	padtest\
 
-# The unit tests' objects, each list the test's own first.
+# The unit tests' objects, each list the test's own first, and those of
+# the tool built beside the game.
 
 # cfgtest: lba2.cfg as lib386/system/deffile.c reads and writes it,
 # through the port's files, the preferences read first.
@@ -150,6 +158,7 @@ CFGTEST=\
 	sys/files.o\
 	sys/mem.o\
 	sys/compat.o\
+	sys/decode.o\
 	sys/lba2cfg.o\
 
 # filestest: the preferences' files, held in memory and put on the disk
@@ -158,6 +167,7 @@ FILESTEST=\
 	test/filestest.o\
 	sys/files.o\
 	sys/compat.o\
+	sys/decode.o\
 
 # syskeystest: sys/syskeys.c's answers to Alt+F4 and the Windows keys,
 # the hook's and the game's, held to what each event must give
@@ -194,9 +204,14 @@ PADTEST=\
 	sys/lba2cfg.o\
 	sys/lba2bmp.o\
 
-# all builds the game, lba2.cfg beside it and the unit tests.
+# pcm: a music file decoded as the port decodes it.
+PCM=\
+	tools/pcm.o\
+	sys/decode.o\
+
+# all builds the game, lba2.cfg beside it, the unit tests and pcm.
 all: $(O)/lba2$(EXE) $(O)/lba2.cfg $(DLL_$(OS)) $(TESTS:%=$(O)/%$(EXE))\
-	$(TESTS_$(OS):%=$(O)/%$(EXE))
+	$(TESTS_$(OS):%=$(O)/%$(EXE)) $(O)/pcm$(EXE)
 
 # The game links SDL3, and on Windows its resources.
 $(O)/lba2$(EXE): $(OFILES) $(PORTAR) $(RES_$(OS))
@@ -219,10 +234,12 @@ $(O)/SDL3.dll: $(SDL_OK)
 # The game comes last, its file the folder's.
 SDLLICENCE_windows=$(SDLDIR)/$(MINGW_$(ARCH))/share/licenses/SDL3/LICENSE.txt
 $(D)/lba2$(EXE): $(O)/lba2$(EXE) $(O)/lba2.cfg $(DLL_$(OS)) $(SDLDEP_$(OS)) LICENSE\
-	sys/softfloat/COPYING.txt
+	sys/softfloat/COPYING.txt sys/drlibs/LICENSE sys/stb/LICENSE
 	rm -rf $(D) && mkdir -p $(D)
 	cp $(O)/lba2.cfg $(DLL_$(OS)) LICENSE $(D)/
 	cp sys/softfloat/COPYING.txt $(D)/LICENSE.softfloat
+	cp sys/drlibs/LICENSE $(D)/LICENSE.drlibs
+	cp sys/stb/LICENSE $(D)/LICENSE.stb
 	$(if $(SDLLICENCE_$(OS)),cp $(SDLLICENCE_$(OS)) $(D)/LICENSE.SDL3)
 	cp $(O)/lba2$(EXE) $@
 
@@ -263,13 +280,13 @@ $(O)/libmss.a: $(call portobj,$(MSS:%=lib386/ail/mss/%))
 $(O)/libsmack.a: $(call portobj,$(SMACK:%=lib386/smacker/sdk/%))
 	$(MKAR)
 
-# The console programs: the unit tests.
+# The console programs: the unit tests and pcm.
 LINK=$(COMPILE) $(LD) -o $@ $^
 
-$(O)/cfgtest$(EXE): $(addprefix $(O)/,$(CFGTEST)) $(MANIFEST)
+$(O)/cfgtest$(EXE): $(addprefix $(O)/,$(CFGTEST) $(DECODE)) $(MANIFEST)
 	$(LINK) -lm
 
-$(O)/filestest$(EXE): $(addprefix $(O)/,$(FILESTEST)) $(MANIFEST)
+$(O)/filestest$(EXE): $(addprefix $(O)/,$(FILESTEST) $(DECODE)) $(MANIFEST)
 	$(LINK) -lm
 
 $(O)/syskeystest$(EXE): $(addprefix $(O)/,$(SYSKEYSTEST)) $(MANIFEST)
@@ -287,6 +304,9 @@ $(O)/clocktest$(EXE): $(addprefix $(O)/,$(CLOCKTEST)) $(MANIFEST)
 $(O)/padtest$(EXE): $(addprefix $(O)/,$(PADTEST)) $(MANIFEST)
 	$(LINK) $(SDLLIBS)
 
+$(O)/pcm$(EXE): $(addprefix $(O)/,$(PCM) $(DECODE)) $(MANIFEST)
+	$(LINK) -lm
+
 # sys/'s files, each with the headers it reads.
 $(PORTGAME:%=$(O)/%.o): $(O)/%.o: %.c
 	@mkdir -p $(@D)
@@ -302,6 +322,16 @@ $(PORTOWN:%=$(O)/%.o): $(O)/%.o: %.c
 
 # sdl.c reads SDL's headers.
 $(O)/sys/sdl.o: $(SDLDEP_$(OS))
+
+# dr_mp3 as published, dr_mp3.h compiled as its implementation.
+$(O)/sys/drlibs/dr_mp3.o: sys/drlibs/dr_mp3.h
+	@mkdir -p $(@D)
+	$(COMPILE) $(CFLAGS) -w -x c -DDR_MP3_IMPLEMENTATION -c -o $@ $<
+
+# stb_vorbis as published.
+$(O)/sys/stb/stb_vorbis.o: sys/stb/stb_vorbis.c
+	@mkdir -p $(@D)
+	$(COMPILE) $(CFLAGS) -w -c -o $@ $<
 
 # sys/lba2.cfg's and sys/icon/lba2.bmp's bytes as C arrays, lba2cfg and
 # lba2bmp (sys/dat.h), a 0 after their bytes.
@@ -347,9 +377,9 @@ $(O)/%.o: %.c
 		-include sys/compat.h -Ilib386/h -Isys $(SOFTFLOATAPI) $(PORTDEFS)\
 		$(call c99defs,$<) -c -o $@ $<
 
-# The unit tests, with POSIX's declarations on Linux: keybtest reads the
-# game's headers, padtest SDL's.
-$(patsubst %,$(O)/test/%.o,$(filter-out keybtest,$(TESTS))):\
+# The unit tests and pcm, with POSIX's declarations on Linux: keybtest
+# reads the game's headers, padtest SDL's.
+$(patsubst %,$(O)/test/%.o,$(filter-out keybtest,$(TESTS))) $(O)/tools/pcm.o:\
 		$(O)/%.o: %.c
 	@mkdir -p $(@D)
 	$(COMPILE) $(CFLAGS) $(NEWFLAGS) $(DEFS_$(OS)) -c -o $@ $<

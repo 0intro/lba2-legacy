@@ -33,28 +33,29 @@
  * changes, the log), over what is bound at its paths (bindpath): the
  * game's directories at its top (the CD's LBA2 directory, a copy of it
  * or another version's install, one or more), each read where the ones
- * before it lack a file, and besides a file alone (bindfile) and a text
- * of the port's (bindtext). D: is the CDs' roots bound in turn
- * (bindcds), each a directory, whose audio tracks are TRACK02.WAV and
- * on at its root, WAV files of 16-bit stereo at 44100 Hz, as
- * tools/cdtracks.py writes them. Each part of a path is found whatever
- * its case. A file opened to write is the preferences', the directories
- * leading to it made, held in memory while open, a handle of the port's
- * own, its bytes the file's, the game's copied, or empty with O_TRUNC,
- * and goes to the disk whole at its close, as LBA1's port puts its own:
- * a job writes a file's bytes to a private name beside it, syncs them
- * and renames that over the file, or removes a file. With a writer
- * (setwriter, its thread sdl.c's), the jobs wait for it in the order
- * asked, and each directory of the preferences is read once, at its
- * first use, into a view that every lookup of it answers from, so that
- * the game sees its writes at once and waits neither on the disk nor on
- * a directory, which a rename holds while ext4 flushes the file's data.
- * Without a writer each job is done at once and the disk answers. A
- * stream fopen opens to write goes to the disk at once, the bytes on
- * their way first, and the view takes its file's size and date at its
- * close. C:\ holds LBA2 alone, and the other drives nothing. The old
- * code calls the C library's functions that take a path, or a handle
- * these give, through sys/compat.h's names for these.
+ * before it lack a file, and besides a file alone, decoded where it
+ * stands for a WAV file (bindfile), and a text of the port's
+ * (bindtext). D: is the CDs' roots bound in turn (bindcds), each a
+ * directory, whose audio tracks are TRACK02.WAV and on at its root, WAV
+ * files of 16-bit stereo at 44100 Hz, as tools/cdtracks.py writes them.
+ * Each part of a path is found whatever its case. A file opened to
+ * write is the preferences', the directories leading to it made, held
+ * in memory while open, a handle of the port's own, its bytes the
+ * file's, the game's copied, or empty with O_TRUNC, and goes to the
+ * disk whole at its close, as LBA1's port puts its own: a job writes a
+ * file's bytes to a private name beside it, syncs them and renames that
+ * over the file, or removes a file. With a writer (setwriter, its
+ * thread sdl.c's), the jobs wait for it in the order asked, and each
+ * directory of the preferences is read once, at its first use, into a
+ * view that every lookup of it answers from, so that the game sees its
+ * writes at once and waits neither on the disk nor on a directory,
+ * which a rename holds while ext4 flushes the file's data. Without a
+ * writer each job is done at once and the disk answers. A stream fopen
+ * opens to write goes to the disk at once, the bytes on their way
+ * first, and the view takes its file's size and date at its close. C:\
+ * holds LBA2 alone, and the other drives nothing. The old code calls
+ * the C library's functions that take a path, or a handle these give,
+ * through sys/compat.h's names for these.
  */
 
 #ifndef O_BINARY
@@ -78,6 +79,8 @@ enum
 	Nbind = Ngame + Ncd + 2,	/* -g's and -c's, then lba.cfg's file and text */
 	Nport = 16,	/* the files of the port's own handles open at once */
 	Hport = 0x6000,	/* the first of those handles, past the host's */
+	Wavhead = 44,	/* a WAV file's bytes before its samples */
+	Ncoded = 4096,	/* the frames of a decoded file held at once */
 };
 
 /* where a DOS path lies */
@@ -108,29 +111,38 @@ struct Bind
 	char	path[Ndos];	/* below there, its parts separated by /, "" for the top */
 	char	dir[Npath];	/* the host's directory or file */
 	int	file;	/* dir a file bound alone */
+	int	coded;	/* that file read as a WAV file, decoded */
 	const char	*text;	/* the port's text bound alone, else NULL */
 };
 
 /*
- * Where a game path's file lies: on the host, or in a text of the
- * port's.
+ * Where a game path's file lies: on the host, as it is or as a file to
+ * decode, or in a text of the port's.
  */
 struct Place
 {
 	char	path[Npath];	/* the host's */
 	uint32_t	size;	/* its bytes */
+	int	coded;	/* path an MP3 or Ogg Vorbis file, read as a WAV file */
 	const char	*text;	/* the port's text, else NULL */
 	int	dir;	/* a directory */
 };
 
 /*
- * A file of the port's own open: a text of the port's, or a file of the
- * preferences in memory.
+ * A file of the port's own open: a text of the port's, a file decoded,
+ * as a WAV file, or a file of the preferences in memory.
  */
 struct Pfile
 {
 	int	open;
 	const char	*text;	/* the port's text, else NULL */
+	Decoder	*dec;	/* a file decoded, else NULL */
+	uint32_t	channels;	/* its samples' */
+	uint64_t	next;	/* the frame dec gives next */
+	int16_t	*buf;	/* its frames decoded from first on, nbuf of them */
+	uint64_t	first;
+	uint32_t	nbuf;
+	uint8_t	head[Wavhead];	/* the WAV header */
 	int	mem;	/* a file of the preferences in memory (memhandle) */
 	uint8_t	*b;	/* its bytes */
 	uint32_t	room;	/* the bytes b holds room for */
@@ -262,6 +274,22 @@ isfile(const char *path)
 	struct stat st;
 
 	return stat(path, &st) == 0 && S_ISREG(st.st_mode);
+}
+
+static void
+put16(uint8_t *p, uint32_t v)
+{
+	p[0] = v;
+	p[1] = v>>8;
+}
+
+static void
+put32(uint8_t *p, uint32_t v)
+{
+	p[0] = v;
+	p[1] = v>>8;
+	p[2] = v>>16;
+	p[3] = v>>24;
 }
 
 static int
@@ -583,17 +611,18 @@ bindpath(int cd, char *path, char *dir, char *err, int nerr)
 }
 
 /*
- * bindfile binds the host's file at path, which names it: 0, or -1 with
- * the reason in err.
+ * bindfile binds the host's file at path, which names it, read as a WAV
+ * file decoded with coded: 0, or -1 with the reason in err.
  */
 int
-bindfile(int cd, char *path, char *file, char *err, int nerr)
+bindfile(int cd, char *path, char *file, int coded, char *err, int nerr)
 {
 	Bind *b;
 
 	if ((b = newbind(cd, path, file, err, nerr)) == NULL)
 		return -1;
 	b->file = 1;
+	b->coded = coded;
 	dirs.nbind++;
 	return 0;
 }
@@ -914,7 +943,7 @@ bindconfig(char *name, const char *text)
 	char path[Npath], err[256];
 
 	if (dirs.prog[0] != 0 && findhost(dirs.prog, name, path, sizeof path) == 0 && !isdir(path)
-	&& bindfile(0, name, path, err, sizeof err) < 0)
+	&& bindfile(0, name, path, 0, err, sizeof err) < 0)
 		fatal("%s: %s", path, err);
 	if (text != NULL && bindtext(0, name, text, err, sizeof err) < 0)
 		fatal("%s: %s", name, err);
@@ -948,6 +977,7 @@ locate(int cd, const char *rel, Place *p)
 	for (b = dirs.bind; b < dirs.bind + dirs.nbind; b++) {
 		if (b->cd != cd || (q = below(b->path, rel)) == NULL)
 			continue;
+		p->coded = 0;
 		p->text = NULL;
 		if (b->file) {
 			if (q[0] != '\0')
@@ -960,6 +990,7 @@ locate(int cd, const char *rel, Place *p)
 			}
 			if (snprintf(p->path, sizeof p->path, "%s", b->dir) >= (int)sizeof p->path || !isfile(p->path))
 				continue;
+			p->coded = b->coded;
 			return 0;
 		}
 		if (under(b->dir, q, p->path, sizeof p->path, 0) == 0) {
@@ -975,6 +1006,7 @@ static int
 ingame(const char *rel, Place *p)
 {
 	if (under(dirs.pref, rel, p->path, sizeof p->path, 0) == 0) {
+		p->coded = 0;
 		p->text = NULL;
 		p->dir = isdir(p->path);
 		return 0;
@@ -1020,13 +1052,49 @@ ispref(const char *path, char *rel, size_t n)
 	return 1;
 }
 
-/* The port's file where p lies, opened in f: 0. */
+/* A WAV file's header into h, of n bytes of 16-bit samples of channels at rate. */
+static void
+wavhead(uint8_t *h, uint32_t channels, uint32_t rate, uint32_t n)
+{
+	memcpy(h, "RIFF", 4);
+	put32(h+4, 36 + n);
+	memcpy(h+8, "WAVEfmt ", 8);
+	put32(h+16, 16);
+	put16(h+20, 1);	/* PCM */
+	put16(h+22, channels);
+	put32(h+24, rate);
+	put32(h+28, rate*channels*2);
+	put16(h+32, channels*2);
+	put16(h+34, 16);
+	memcpy(h+36, "data", 4);
+	put32(h+40, n);
+}
+
+/* The port's file where p lies, opened in f: 0, or -1 for a file its decoder refuses. */
 static int
 pfopen(Pfile *f, Place *p)
 {
+	uint32_t rate;
+	uint64_t frames, n;
+
 	memset(f, 0, sizeof *f);
 	f->text = p->text;
 	f->size = p->size;
+	if (p->coded) {
+		f->dec = decopen(p->path);
+		if (f->dec == NULL)
+			return -1;
+		decinfo(f->dec, &rate, &f->channels, &frames);
+		n = frames * f->channels * 2;
+		f->buf = malloc(Ncoded * 2 * sizeof f->buf[0]);
+		if (n > UINT32_MAX - Wavhead || f->buf == NULL) {
+			decclose(f->dec);
+			free(f->buf);
+			return -1;
+		}
+		f->size = Wavhead + (uint32_t)n;
+		wavhead(f->head, f->channels, rate, (uint32_t)n);
+	}
 	f->open = 1;
 	return 0;
 }
@@ -1035,25 +1103,79 @@ pfopen(Pfile *f, Place *p)
 static void
 pfclose(Pfile *f)
 {
+	if (f->dec != NULL) {
+		decclose(f->dec);
+		free(f->buf);
+	}
 	free(f->b);
 	f->b = NULL;
 	f->open = 0;
 }
 
-/* n bytes of the port's file f from its place on into buf: the count read, short only at its end. */
+/*
+ * n bytes of the decoded file f's samples from their byte at into buf,
+ * little-endian, its frames decoded Ncoded at a time: the count given,
+ * short where the decoder fails.
+ */
+static uint32_t
+codedread(Pfile *f, uint32_t at, uint8_t *buf, uint32_t n)
+{
+	uint64_t fr;
+	uint32_t done, k, o, fb, i, b;
+
+	fb = 2*f->channels;
+	for (done = 0; done < n; done += k) {
+		fr = (at + done) / fb;
+		o = (at + done) % fb;
+		if (fr < f->first || fr >= f->first + f->nbuf) {
+			if (fr != f->next && decseek(f->dec, fr) < 0)
+				break;
+			f->first = fr;
+			f->nbuf = (uint32_t)decread(f->dec, f->buf, Ncoded);
+			f->next = fr + f->nbuf;
+			if (f->nbuf == 0)
+				break;
+		}
+		k = (uint32_t)(f->first + f->nbuf - fr)*fb - o;
+		if (k > n - done)
+			k = n - done;
+		for (i = 0; i < k; i++) {
+			b = (uint32_t)(fr - f->first)*fb + o + i;
+			buf[done+i] = (uint8_t)((uint16_t)f->buf[b/2] >> 8*(b%2));
+		}
+	}
+	return done;
+}
+
+/* n bytes of the port's file f from its place on into buf: the count read, short only at its end or where the decoder fails. */
 static uint32_t
 pfread(Pfile *f, uint8_t *buf, uint32_t n)
 {
+	uint32_t k;
+
 	if (f->pos >= f->size)
 		return 0;
 	if (n > f->size - f->pos)
 		n = f->size - f->pos;
-	if (f->mem)
+	if (f->mem) {
 		memcpy(buf, f->b + f->pos, n);
-	else
+		k = n;
+	} else if (f->text != NULL) {
 		memcpy(buf, f->text + f->pos, n);
-	f->pos += n;
-	return n;
+		k = n;
+	} else {
+		k = 0;
+		if (f->pos < Wavhead) {
+			k = Wavhead - f->pos;
+			if (k > n)
+				k = n;
+			memcpy(buf, f->head + f->pos, k);
+		}
+		if (k < n)
+			k += codedread(f, f->pos + k - Wavhead, buf + k, n - k);
+	}
+	f->pos += k;
+	return k;
 }
 
 /* The file where p lies copied to the host's file to: 0, or -1. */
@@ -1067,7 +1189,7 @@ copyplace(Place *p, const char *to)
 	int r;
 
 	f = NULL;
-	if (p->text == NULL && (f = fopen(p->path, "rb")) == NULL)
+	if (!p->coded && p->text == NULL && (f = fopen(p->path, "rb")) == NULL)
 		return -1;
 	if (f == NULL && pfopen(&pf, p) < 0)
 		return -1;
@@ -1549,7 +1671,7 @@ placebytes(Place *p, uint32_t *len)
 	uint8_t *b;
 	Pfile f;
 
-	if (p->text == NULL)
+	if (!p->coded && p->text == NULL)
 		return slurp(p->path, len);
 	if (pfopen(&f, p) < 0)
 		return NULL;
@@ -1647,7 +1769,7 @@ memhandle(const char *rel, uint8_t *b, uint32_t len, int rd, int wr, int changed
 	return Hport + i;
 }
 
-/* A handle of the port's own on the file where p lies, the game's name for it, or -1 with every one taken. */
+/* A handle of the port's own on the file where p lies, the game's name for it, or -1 with every one taken or a decoder refusing it. */
 static int
 porthandle(Place *p, const char *name)
 {
@@ -1665,6 +1787,13 @@ porthandle(Place *p, const char *name)
 		}
 	errno = EMFILE;
 	return -1;
+}
+
+/* Whether f, open, gives sound a decoder makes */
+static int
+decoded(Pfile *f)
+{
+	return f->open && f->dec != NULL;
 }
 
 /* The port's file of handle fd, or NULL. */
@@ -1708,7 +1837,7 @@ portopen(const char *name, int flags, ...)
 			errno = ENOENT;
 			return -1;
 		}
-		if (p.text != NULL)
+		if (p.coded || p.text != NULL)
 			return porthandle(&p, name);
 		return open(p.path, flags|O_BINARY);
 	}
@@ -1738,6 +1867,38 @@ portopen(const char *name, int flags, ...)
 	if (h >= 0 && (flags & O_APPEND))
 		pfiles[h - Hport].append = 1;
 	return h;
+}
+
+/* portcoded: whether handle fd gives sound a decoder makes, whose samples differ by build. */
+int
+portcoded(int fd)
+{
+	Pfile *f;
+
+	return (f = pfile(fd)) != NULL && decoded(f);
+}
+
+/*
+ * codedplaces: the files open whose sound a decoder makes, each one's
+ * name and the byte its next read takes, into buf, which holds n bytes:
+ * their count, 0 for none.
+ */
+int
+codedplaces(char *buf, int n)
+{
+	Pfile *f;
+	int k, r;
+
+	k = 0;
+	for (f = pfiles; f < pfiles + Nport; f++) {
+		if (!decoded(f))
+			continue;
+		r = snprintf(buf + k, (size_t)(n - k), "%s %lu\n", f->name, (unsigned long)f->pos);
+		if (r < 0 || r >= n - k)
+			break;
+		k += r;
+	}
+	return k;
 }
 
 /* portread is the C library's read for the 1997 code: a file of the port's own handles read through its handle too. */
@@ -1840,10 +2001,10 @@ portclose(int fd)
 /*
  * portfopen is the C library's fopen for the 1997 code, a stream on the
  * disk's file: one to read found as portopen finds it, its bytes on
- * their way written first, a text of the port's opening through
- * portopen alone, and one to write the preferences', the game's copied
- * first to append to or to update, whose size and date the view takes
- * at its open and its close.
+ * their way written first, one decoded or a text of the port's opening
+ * through portopen alone, and one to write the preferences', the game's
+ * copied first to append to or to update, whose size and date the view
+ * takes at its open and its close.
  */
 FILE*
 portfopen(const char *name, const char *mode)
@@ -1858,7 +2019,7 @@ portfopen(const char *name, const char *mode)
 	if (strpbrk(mode, "wa+") == NULL) {
 		if (ispref(name, rel, sizeof rel) && keeping())
 			settle(rel);
-		if (readplace(name, &p) < 0 || p.dir || p.text != NULL) {
+		if (readplace(name, &p) < 0 || p.dir || p.coded || p.text != NULL) {
 			errno = ENOENT;
 			return NULL;
 		}
@@ -2399,7 +2560,7 @@ scanbinds(int cd, const char *rel, const char *pat, int subdirs)
 		if ((e = entryof(b->path, rel)) != NULL && isdos(e) && dosmatch(pat, e)) {
 			if (b->text != NULL)
 				keepfound(e, _A_ARCH, (uint32_t)strlen(b->text), 0, 0);
-			else if (b->file && stat(b->dir, &st) == 0)
+			else if (b->file && !b->coded && stat(b->dir, &st) == 0)
 				addfound(e, _A_ARCH, (uint32_t)st.st_size, st.st_mtime);
 			else if (!b->file && subdirs)
 				keepfound(e, _A_SUBDIR, 0, 0, 0);
