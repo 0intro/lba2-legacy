@@ -132,6 +132,7 @@ TESTS=\
 # through the port's files, the preferences read first.
 CFGTEST=\
 	test/cfgtest.o\
+	sys/sys.o\
 	lib386/system/deffile.o\
 	lib386/system/files.o\
 	lib386/system/loadsave.o\
@@ -140,6 +141,7 @@ CFGTEST=\
 	sys/files.o\
 	sys/mem.o\
 	sys/compat.o\
+	sys/lba2cfg.o\
 
 # filestest: the preferences' files, held in memory and put on the disk
 # by a writer, the test standing in for its thread.

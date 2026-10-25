@@ -381,6 +381,7 @@ S32	PtrProjectPoint( S32 xw, S32 yw, S32 zw )
 //		      compte de AddBetaCam (cameras orientees)
 //		3 --> Don't touch Globales. Juste appel des fonctions Caméras
 
+#ifdef	__WATCOMC__
 void	CameraCenter( S32 flagbeta )
 {
 	T_OBJ_3D	*ptr3d = &ListObjet[NumObjFollow].Obj ;
@@ -484,6 +485,350 @@ void	CameraCenter( S32 flagbeta )
 	SampleAlwaysMove.Acc = 1000 ;	// On veut reforcer les samples
 					// à se repaner lors d'1 chgt de camera
 }
+#else
+/*
+ * FEATURE: the camera's centring in the exteriors, with lba2.cfg's
+ * AutoCameraCenter at 1: CameraCenter's flagbeta 2 glides the camera to
+ * its target over 300 ms, the angles the short way, holds a camera
+ * SearchCameraPos forces until its target moves, and takes the camera
+ * kept across a change of cube (CameraChangeCube). Its state is
+ * TLBA2C.exe's: the last flagbeta (0x8a04d0), the clock (0x8a04e0), the
+ * camera set by the call (0x8a04e4), the forced camera held
+ * (0x8a04e8), and four cameras, each as AlphaCam to VueOffsetZ: the
+ * last set (0x8a0508), the last target (0x8a0524), the forced one
+ * (0x8a0540) and the one kept across a change of cube (0x8a055c), whose
+ * Distance 0 says none. AutoCameraZone and the camera kept are set with
+ * AutoCameraCenter alone, so that the key at 0 gives 1997's camera.
+ * Taken from the Classic 3.2.4.
+ */
+S32	LastCameraCenter = 0 ;
+S32	TimerCamera = 0 ;
+S32	FlagCameraSet = FALSE ;
+S32	FlagForcedCamera = FALSE ;
+T_CAMERA	LastCamera ;
+T_CAMERA	LastTarget ;
+T_CAMERA	ForcedCamera ;
+T_CAMERA	CubeCamera ;
+
+// HasCameraMoved is TLBA2C.exe 0x46d4f0: whether cam departs from last by 5 or more, but for Gamma
+S32	HasCameraMoved( T_CAMERA *cam, T_CAMERA *last )
+{
+	if( abs(cam->Beta-last->Beta)<5
+	AND abs(cam->Alpha-last->Alpha)<5
+	AND abs(cam->Distance-last->Distance)<5
+	AND abs(cam->X-last->X)<5
+	AND abs(cam->Y-last->Y)<5
+	AND abs(cam->Z-last->Z)<5 )
+	{
+		return FALSE ;
+	}
+
+	return TRUE ;
+}
+
+// InterpolateAngle is TLBA2C.exe 0x46d570: the angle from start to end at time of duration, the short way
+S32	InterpolateAngle( S32 start, S32 end, S32 duration, S32 time )
+{
+	S32	delta ;
+
+	delta = (end&4095) - (start&4095) ;
+
+	if( (end&4095) != (start&4095) )
+	{
+		if( delta<0 )
+		{
+			if( delta<-2047 )
+			{
+				if( duration<0 )	return end+4096 ;
+				return ((end+4096-start)*time)/duration + start ;
+			}
+		}
+		else if( delta>2047 )
+		{
+			if( duration<0 )	return end-4096 ;
+			return ((end-4096-start)*time)/duration + start ;
+		}
+
+		if( duration>=0 )	end = start + ((end-start)*time)/duration ;
+	}
+
+	return end ;
+}
+
+// InterpolateValue is TLBA2C.exe 0x46d600: the value from start to end at time of duration
+S32	InterpolateValue( S32 start, S32 end, S32 duration, S32 time )
+{
+	if( end-start!=0 AND duration>=0 )
+	{
+		end = ((end-start)*time)/duration + start ;
+	}
+
+	return end ;
+}
+
+// SearchForcedCamera is TLBA2C.exe 0x46d970: the camera set at cam, then the one SearchCameraPos forces for ptr3d, if any
+S32	SearchForcedCamera( T_CAMERA *cam, T_OBJ_3D *ptr3d, S32 flagbeta )
+{
+	if( !CameraZone AND flagbeta!=3 )
+	{
+		SetFollowCamera(	cam->X, cam->Y, cam->Z,
+					cam->Alpha, cam->Beta, cam->Gamma,
+					cam->Distance ) ;
+
+		if( SearchCameraPos( ptr3d->X, ptr3d->Y, ptr3d->Z, ptr3d->Beta, 1 ) )
+		{
+			FlagCameraSet = TRUE ;
+			FlagCameraForcee = TRUE ;
+
+			SetPosCamera( CamPosX, CamPosY, CamPosZ ) ;
+			SetTargetCamera( VueOffsetX, VueOffsetY, VueOffsetZ, 0 ) ;
+
+			return TRUE ;
+		}
+	}
+
+	return FALSE ;
+}
+
+// CameraCenter is TLBA2C.exe 0x46cbb0: 1997's, and with AutoCameraCenter the exteriors' glide of flagbeta 2
+void	CameraCenter( S32 flagbeta )
+{
+	T_OBJ_3D	*ptr3d = &ListObjet[NumObjFollow].Obj ;
+	S32	newbeta ;
+	T_CAMERA	target ;
+	T_CAMERA	*ptrcam ;
+	S32	time ;
+
+	target.Gamma = 0 ;
+	FlagCameraSet = FALSE ;
+
+	switch( flagbeta )
+	{
+		case 2:
+			// the zone's camera SetZoneCamera keeps for the glide, else the one kept across a change of cube, taken once
+			if( AutoCameraZone )
+			{
+				target.Alpha = SaveAlphaCam ;
+				target.Beta = SaveBetaCam ;
+				target.Gamma = SaveGammaCam ;
+				target.Distance = SaveVueDistance ;
+				target.X = SaveVueOffsetX ;
+				target.Y = SaveVueOffsetY ;
+				target.Z = SaveVueOffsetZ ;
+			}
+			else if( CubeCamera.Distance )
+			{
+				CubeCamera.X = ptr3d->X - CubeCamera.X ;
+				CubeCamera.Y = ptr3d->Y - CubeCamera.Y ;
+				CubeCamera.Z = ptr3d->Z - CubeCamera.Z ;
+
+				target = CubeCamera ;
+				LastCamera = CubeCamera ;
+				LastTarget = CubeCamera ;
+
+				CubeCamera.Distance = 0 ;
+			}
+			else
+			{
+				newbeta = AddBetaCam + ptr3d->Beta ;
+				newbeta &= 4095 ;
+
+				target.Distance = DefVueDistance[VueCamera] ;
+				target.Alpha = DefAlphaCam[VueCamera] ;
+
+				Rotate( 0, DISTANCE_VISEE, newbeta ) ;
+
+				target.X = ptr3d->X + X0 ;
+				target.Z = ptr3d->Z + Z0 ;
+				target.Y = ptr3d->Y ;
+
+				target.Beta = 2048 - newbeta ;
+				target.Beta &= 4095 ;
+			}
+
+			if( AutoCameraCenter
+			AND CubeMode==CUBE_EXTERIEUR
+			AND LastCameraCenter==2 )
+			{
+				FlagCameraSet = TRUE ;
+
+				if( HasCameraMoved( &target, &LastTarget ) )	FlagForcedCamera = FALSE ;
+
+				AlphaCam = target.Alpha ;
+				BetaCam  = target.Beta ;
+				GammaCam = target.Gamma ;
+				VueDistance = target.Distance ;
+				VueOffsetX = target.X ;
+				VueOffsetY = target.Y ;
+				VueOffsetZ = target.Z ;
+
+				if( SearchForcedCamera( &target, ptr3d, 2 ) )
+				{
+					ForcedCamera.Alpha = AlphaCam ;
+					ForcedCamera.Beta = BetaCam ;
+					ForcedCamera.Gamma = GammaCam ;
+					ForcedCamera.Distance = VueDistance ;
+					ForcedCamera.X = VueOffsetX ;
+					ForcedCamera.Y = VueOffsetY ;
+					ForcedCamera.Z = VueOffsetZ ;
+					FlagForcedCamera = TRUE ;
+					ptrcam = &ForcedCamera ;
+				}
+				else if( FlagForcedCamera )
+				{
+					ptrcam = &ForcedCamera ;
+				}
+				else
+				{
+					ptrcam = &target ;
+					FlagForcedCamera = FALSE ;
+				}
+
+				time = TimerRefHR - TimerCamera ;
+
+				if( HasCameraMoved( ptrcam, &LastCamera ) )
+				{
+					AlphaCam = InterpolateAngle( LastCamera.Alpha, ptrcam->Alpha, 300, time )&4095 ;
+					BetaCam  = InterpolateAngle( LastCamera.Beta, ptrcam->Beta, 300, time )&4095 ;
+					VueOffsetX = InterpolateValue( LastCamera.X, ptrcam->X, 300, time ) ;
+					VueOffsetY = InterpolateValue( LastCamera.Y, ptrcam->Y, 300, time ) ;
+					VueOffsetZ = InterpolateValue( LastCamera.Z, ptrcam->Z, 300, time ) ;
+					VueDistance = InterpolateValue( LastCamera.Distance, ptrcam->Distance, 300, time ) ;
+				}
+				else
+				{
+					AlphaCam = ptrcam->Alpha ;
+					BetaCam  = ptrcam->Beta ;
+					GammaCam = ptrcam->Gamma ;
+					VueDistance = ptrcam->Distance ;
+					VueOffsetX = ptrcam->X ;
+					VueOffsetY = ptrcam->Y ;
+					VueOffsetZ = ptrcam->Z ;
+				}
+
+				SetFollowCamera(	VueOffsetX, VueOffsetY, VueOffsetZ,
+							AlphaCam, BetaCam, GammaCam,
+							VueDistance ) ;
+			}
+			else
+			{
+				AlphaCam = target.Alpha ;
+				BetaCam  = target.Beta ;
+				VueOffsetX = target.X ;
+				VueOffsetY = target.Y ;
+				VueOffsetZ = target.Z ;
+				VueDistance = target.Distance ;
+			}
+
+			LastTarget = target ;
+
+			StartXCube = VueOffsetX/SIZE_BRICK_XZ ;
+			StartYCube = VueOffsetY/SIZE_BRICK_Y  ;
+			StartZCube = VueOffsetZ/SIZE_BRICK_XZ ;
+			break ;
+
+		case 1:
+			AddBetaCam = 0 ;
+			GammaCam = DEFAULT_GAMMA_CAM ;
+			VueDistance = DefVueDistance[VueCamera] ;
+			AlphaCam = DefAlphaCam[VueCamera] ;
+
+			BetaCam = 2048 - ptr3d->Beta ;
+			BetaCam &= 4095 ;
+
+			Rotate( 0, DISTANCE_VISEE, ptr3d->Beta ) ;
+
+			VueOffsetX = ptr3d->X+X0 ;
+			VueOffsetY = ptr3d->Y    ;
+			VueOffsetZ = ptr3d->Z+Z0 ;
+
+			StartXCube = VueOffsetX/SIZE_BRICK_XZ ;
+			StartYCube = VueOffsetY/SIZE_BRICK_Y  ;
+			StartZCube = VueOffsetZ/SIZE_BRICK_XZ ;
+
+			break ;
+
+		case 0:
+			VueOffsetX = StartXCube*SIZE_BRICK_XZ ;
+			VueOffsetY = StartYCube*SIZE_BRICK_Y  ;
+			VueOffsetZ = StartZCube*SIZE_BRICK_XZ ;
+			break ;
+	}
+
+
+	if( CubeMode==CUBE_INTERIEUR )
+	{
+		SetPosCamera( StartXCube*SIZE_BRICK_XZ,
+			      StartYCube*SIZE_BRICK_Y,
+			      StartZCube*SIZE_BRICK_XZ ) ;
+
+		if( FlagWater )	// reajuste clipping y de l'eau
+		{
+			LongProjectPoint( ListObjet[NUM_PERSO].Obj.X,
+					  ListObjet[NUM_PERSO].Obj.Y,
+					  ListObjet[NUM_PERSO].Obj.Z ) ;
+
+			FlagWater = Yp ;
+		}
+	}
+	else if( !FlagCameraSet )
+	{
+		SetFollowCamera(	VueOffsetX, VueOffsetY, VueOffsetZ,
+					AlphaCam, BetaCam, GammaCam,
+					VueDistance ) ;
+
+		if( !AutoCameraZone AND !CameraZone AND flagbeta!=3 )
+		{
+			if( SearchCameraPos( ptr3d->X, ptr3d->Y, ptr3d->Z, ptr3d->Beta, 1 ) )
+			{
+				FlagCameraForcee = TRUE ;
+
+				SetPosCamera( CamPosX, CamPosY, CamPosZ ) ;
+				SetTargetCamera( VueOffsetX, VueOffsetY, VueOffsetZ, 0 ) ;
+			}
+		}
+	}
+
+	LastCamera.Alpha = AlphaCam ;
+	LastCamera.Beta = BetaCam ;
+	LastCamera.Gamma = GammaCam ;
+	LastCamera.Distance = VueDistance ;
+	LastCamera.X = VueOffsetX ;
+	LastCamera.Y = VueOffsetY ;
+	LastCamera.Z = VueOffsetZ ;
+	LastCameraCenter = flagbeta ;
+	TimerCamera = TimerRefHR ;
+
+	SampleAlwaysMove.Acc = 1000 ;	// On veut reforcer les samples
+					// à se repaner lors d'1 chgt de camera
+}
+
+// CameraChangeCube is TLBA2C.exe 0x46d260: the camera kept, its place from NumObjFollow's less dx and dz, his shift into the next cube
+void	CameraChangeCube( S32 dx, S32 dz )
+{
+	T_OBJ_3D	*ptr3d = &ListObjet[NumObjFollow].Obj ;
+	S32	y ;
+
+	CubeCamera.Alpha = AlphaCam ;
+	CubeCamera.Beta = BetaCam ;
+	CubeCamera.Gamma = GammaCam ;
+	CubeCamera.Distance = VueDistance ;
+
+	y = ptr3d->Y ;
+	if( y<0 )	y = OldY ;
+
+	CubeCamera.X = ptr3d->X - VueOffsetX - dx ;
+	CubeCamera.Y = y - VueOffsetY ;
+	CubeCamera.Z = ptr3d->Z - VueOffsetZ - dz ;
+}
+
+// ResetCamera is TLBA2C.exe 0x46d890: no forced camera held, no camera kept across a change of cube
+void	ResetCamera( void )
+{
+	FlagForcedCamera = FALSE ;
+	CubeCamera.Distance = 0 ;
+}
+#endif
 
 
 #ifdef	LBA_EDITOR

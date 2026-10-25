@@ -197,6 +197,14 @@ S32	ExtraConque = -1 ;	// Numero extra visant Twinsen (avec Conque)
 
 S32	AllCameras = TRUE ;
 S32	ReverseStereo = FALSE ;
+#ifndef	__WATCOMC__
+/*
+ * FEATURE: the camera's centring in the exteriors where lba2.cfg's
+ * AutoCameraCenter is 1, the default, and 1997's camera with 0. Taken
+ * from the Classic 3.2.4.
+ */
+S32	AutoCameraCenter = TRUE ;
+#endif
 S32	Island = 0	;
 S32	Planet = 0	;
 
@@ -289,6 +297,10 @@ MOVE		RealShifting ;
 S32		StepShifting = 1 ;
 U8		NumObjFollow = NUM_PERSO ;
 U8		CameraZone = FALSE ;
+#ifndef	__WATCOMC__
+// FEATURE: the camera zone whose camera the exteriors' glide takes, with AutoCameraCenter, TLBA2C.exe 0x87fea0. Taken from the Classic 3.2.4.
+T_ZONE		*AutoCameraZone = NULL ;
+#endif
 S32		StartXCube = 0	;
 S32		StartYCube = 0	;
 S32		StartZCube = 0	;

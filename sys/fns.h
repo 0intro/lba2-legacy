@@ -21,6 +21,10 @@ void	endwrites(void);
 /* mem.c */
 void	meminit(void);
 
+/* sys.c */
+int32_t	gamekey(char*);
+char*	gamekeyname(int);
+
 /* sdl.c */
 void	fatal(char*, ...);
 #ifdef __GNUC__

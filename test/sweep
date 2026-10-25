@@ -15,6 +15,8 @@
 # saveload.out/SAVE/current.lba, a new game in Twinsen's house, Zoe's
 # first words heard) in the scene from its own start, and beside them
 # saves/lba2.cfg, the CD's LBA2.CFG in English as tools/dosrun sets it.
+# The port's preferences take it with the key of the play at 1997's
+# value, AutoCameraCenter at 0, as LBA2.DOS plays.
 # The game loads a save named as its first parameter, LBA2 SCENE.LBA,
 # after the two logos and without the menu, and plays it untouched.
 # dos's shots come from the saves as they are, and each record of
@@ -135,11 +137,13 @@ saves() {
 	echo "sweep: $NSCENES saves in ${SW#"$LBA2TMP"/}/saves"
 }
 
-# pref dir scene: the port's preferences for a scene's save
+# pref dir scene: the port's preferences for a scene's save, the keys
+# of the play at 1997's values
 pref() {
 	rm -rf -- "$1"
 	mkdir -p "$1/SAVE"
 	cp "$SW/saves/lba2.cfg" "$1/"
+	printf 'AutoCameraCenter: 0\r\n' >> "$1/lba2.cfg"
 	cp "$SW/saves/$2.LBA" "$1/SAVE/SCENE.LBA"
 }
 

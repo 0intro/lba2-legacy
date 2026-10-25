@@ -1,6 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include <system/adeline.h>
+#include <system/deffile.h>
 #include <system/dossys.h>
 #include "dat.h"
 #include "fns.h"
@@ -21,4 +23,44 @@ ManageEvents(void)
 	idle();
 	if (ManageProc != NULL)
 		ManageProc();
+}
+
+typedef struct Gamekey Gamekey;
+
+/* a key of lba2.cfg the game's own code reads, and its default */
+struct Gamekey
+{
+	char	*key;
+	int32_t	dflt;
+};
+
+/*
+ * gamekeys: the keys of lba2.cfg the game's own code reads
+ * (sources/perso.c), each with its default, the value sys/lba2.cfg holds
+ * (cfgtest holds the two to each other)
+ */
+static Gamekey	gamekeys[] = {
+	{"AutoCameraCenter", 1},
+};
+
+/* gamekey: the value lba2.cfg gives the key key of gamekeys, its default where the file leaves it out */
+int32_t
+gamekey(char *key)
+{
+	Gamekey *k;
+
+	for (k = gamekeys; k < gamekeys + nelem(gamekeys); k++)
+		if (strcmp(k->key, key) == 0)
+			return DefFileBufferReadValueDefault(key, k->dflt);
+	fatal("no game's key %s", key);
+	return 0;
+}
+
+/* gamekeyname: the key of gamekeys n, NULL past the last */
+char*
+gamekeyname(int n)
+{
+	if (n < 0 || n >= (int)nelem(gamekeys))
+		return NULL;
+	return gamekeys[n].key;
 }
