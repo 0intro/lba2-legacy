@@ -259,6 +259,12 @@ void    LoadListAnim3DS( void )
         U32     handle, buffer ;
         S32     n ;
 
+        /*
+         * FIXED: LBA2.DOS and LBA2.EXE load the list with n unset when the
+         * open fails. It loads after a successful open alone, and a failed
+         * one ends the game as a failed load does. Taken from the Classic
+         * 3.2.4.
+         */
         // recupere nombre d'anim dans la banque
         handle = OpenRead( HQRPtrAnim3DS->Name ) ;
         if( handle )
@@ -266,10 +272,18 @@ void    LoadListAnim3DS( void )
                 Read( handle, &buffer, 4 ) ;
                 Close ( handle ) ;
                 n = (buffer / 4)-2 ;
+
+#ifdef	FIXES
+                // Charge table de description des anims
+                ListAnim3DS     = (T_ANIM_3DS *)LoadMalloc_HQR( PATH_RESSOURCE"anim3ds.hqr", n ) ;
+        }
+#else
         }
 
         // Charge table de description des anims
         ListAnim3DS     = (T_ANIM_3DS *)LoadMalloc_HQR( PATH_RESSOURCE"anim3ds.hqr", n ) ;
+#endif
+
         if( !ListAnim3DS )      TheEndCheckFile( PATH_RESSOURCE"anim3ds.hqr" ) ;
 }
 
@@ -1454,12 +1468,23 @@ startloop:
                                         RestoreTimer() ;
                                         break ;
 
+                                /*
+                                 * FIXED: LBA2.DOS and LBA2.EXE show the
+                                 * diving suit's modes, 7 and 9 to 11,
+                                 * through DefSysText's four texts, and
+                                 * read past them. The modes show as Normal
+                                 * and Sportif. Taken from the Classic 3.2.4.
+                                 */
                                 case C_SCAPH_INT_NORM:
                                         if( Input&I_SPORTIF )
                                         {
                                                 SaveTimer() ;
                                                 SetComportement( (U8)C_SCAPH_INT_SPOR ) ;
+#ifdef	FIXES
+                                                IncrustComportement( C_SPORTIF ) ;
+#else
                                                 IncrustComportement( Comportement ) ;
+#endif
                                                 RestoreTimer() ;
                                         }
                                         break ;
@@ -1469,7 +1494,11 @@ startloop:
                                         {
                                                 SaveTimer() ;
                                                 SetComportement( (U8)C_SCAPH_INT_NORM ) ;
+#ifdef	FIXES
+                                                IncrustComportement( C_NORMAL ) ;
+#else
                                                 IncrustComportement( Comportement ) ;
+#endif
                                                 RestoreTimer() ;
                                         }
                                         break ;
@@ -1479,7 +1508,11 @@ startloop:
                                         {
                                                 SaveTimer() ;
                                                 SetComportement( (U8)C_SCAPH_EXT_SPOR ) ;
+#ifdef	FIXES
+                                                IncrustComportement( C_SPORTIF ) ;
+#else
                                                 IncrustComportement( Comportement ) ;
+#endif
                                                 RestoreTimer() ;
                                         }
                                         break ;
@@ -1489,7 +1522,11 @@ startloop:
                                         {
                                                 SaveTimer() ;
                                                 SetComportement( (U8)C_SCAPH_EXT_NORM ) ;
+#ifdef	FIXES
+                                                IncrustComportement( C_NORMAL ) ;
+#else
                                                 IncrustComportement( Comportement ) ;
+#endif
                                                 RestoreTimer() ;
                                         }
                                         break ;
@@ -1863,6 +1900,7 @@ startloop:
  *══════════════════════════════════════════════════════════════════════════*/
 /*──────────────────────────────────────────────────────────────────────────*/
 
+
 void    ReadConfigFile( void )
 {
         char *ptr ;
@@ -1903,6 +1941,7 @@ void    ReadConfigFile( void )
 
         // version distributeur
         DistribVersion = DefFileBufferReadValueDefault( "Version", UNKNOWN_VERSION ) ;
+
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/

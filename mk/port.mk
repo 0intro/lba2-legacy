@@ -76,13 +76,12 @@ $(O)/asmreplay$(EXE): $(patsubst %,$(R)/%.o,$(ORACLEMAIN) $(ORACLETESTS) $(XLATM
 # port builds, sys/compat.h first, in the configuration of neither 1997
 # build, the port's, and with every warning on the new C. A diagnostic
 # fails the check, but clang's at the faults the old C keeps as it
-# shipped them (C99OLDFLAGS): a char[256] ended at [256], a comparison
-# out of its type's range and a loop emptied by its semicolon.
+# shipped them (C99OLDFLAGS): a comparison out of its type's range and a
+# loop emptied by its semicolon.
 C99FLAGS=-std=c99 -pedantic -Werror -fsyntax-only -funsigned-char\
 	-include sys/compat.h -Ilib386/h
 C99NEWFLAGS=-Wall -Wextra -Wno-unknown-pragmas -Isys $(SOFTFLOATAPI)
-C99OLDFLAGS_clang=-Wno-array-bounds -Wno-empty-body\
-	-Wno-tautological-constant-out-of-range-compare
+C99OLDFLAGS_clang=-Wno-empty-body -Wno-tautological-constant-out-of-range-compare
 
 $(O)/c99/%.ok: %.c sys/compat.h sys/dos.h
 	@mkdir -p $(@D)

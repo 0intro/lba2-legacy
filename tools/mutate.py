@@ -35,15 +35,15 @@ file says why.
 
 For example, from the tree's root, LBA2TMP set, the mutants of
 lib386/3d/mulmati.c against asmoracle's test of its module, on the image
-of the DOS build, of the tree mutate.py runs in:
+of the DOS build with the fixes, of the tree mutate.py runs in:
 
     python3 -I tools/mutate.py -d "$LBA2TMP/mut" -c 'gcc -m32 -std=c99 \\
         -O2 -g -funsigned-char -fno-strict-aliasing -fwrapv \\
         -include sys/compat.h -Ilib386/h -Isys -DLITTLEENDIAN \\
         -DSOFTFLOAT_FAST_INT64 -D_BUILDING_LIB -DLIB_LOCAL -c -o $OBJ $SRC' \\
         lib386/3d/mulmati.c 'make -s build/oracle/asmoracle' \\
-        'build/oracle/asmoracle $MAIN/build/dos-386-watcom/lba0.elf \\
-        $MAIN/build/dos-386-watcom/lba0.sym mulmat'
+        'build/oracle/asmoracle $MAIN/build/dos-386-watcom-fixes/lba0.elf \\
+        $MAIN/build/dos-386-watcom-fixes/lba0.sym mulmat'
 """
 import concurrent.futures
 import os

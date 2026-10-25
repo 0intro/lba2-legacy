@@ -17,8 +17,9 @@ a function declared through such a type (extern Func_X *NAME) gets
 asmp_NAME, which calls through the image's pointer of that name as it
 holds it at the call. out.h declares them. Interrupt and far routines,
 which no call from C reaches, are left out, and named in a comment. The
-headers are read as the DOS build reads them: _WIN32, __cplusplus, 0
-and LBA2BUILD == 970625 false, __WATCOMC__ and any other test true.
+headers are read as the DOS build with FIXES=1 reads them, whose
+program the oracle runs: _WIN32, __cplusplus, 0 and LBA2BUILD == 970625
+false, __WATCOMC__, FIXES and any other test true.
 
 With -r the functions are a replay's, built without the image: each
 returns 0 and does nothing.
@@ -72,7 +73,7 @@ def falsetest(line):
     if kind == "ifdef":
         return test in ("_WIN32", "__cplusplus")
     if kind == "ifndef":
-        return test == "__WATCOMC__"
+        return test in ("__WATCOMC__", "FIXES")
     if re.match(r"0\s*$", test) or re.search(r"LBA2BUILD\s*==\s*970625", test):
         return True
     if re.match(r"defined\s*\(?\s*_WIN32\s*\)?\s*$", test):

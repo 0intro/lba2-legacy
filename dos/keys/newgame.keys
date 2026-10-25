@@ -1,0 +1,29 @@
+# A new game, which the first start without a save begins: the
+# introduction's movie passed, Zoe's two pages, the first scene. Areas are
+# of the 1280x960 Xephyr screen dosrun's DOSBox draws in.
+
+# The introduction, a movie from Adeline's logo on, takes Escape on a
+# first start past its frame 290 alone, some 10 s after PRESENTS leaves
+# the screen: the key comes 25 s after, and a key too early leaves the
+# movie to its end, within the first page's bound.
+wait presents 400x60+440+452 120
+leave presents 400x60+440+452 30
+sleep 25
+key Escape
+# Zoe's first page, typed whole: its lines. A key while a page is typed
+# shows it whole, so each waits a little, and the last page closes once
+# her voice has ended.
+wait page1 880x164+186+588 300
+sleep 2
+key Return
+wait page2 880x164+186+588 30
+sleep 10
+key Return
+# the room once the dialogue closes: the wall with the door, clear of
+# Zoe and Twinsen
+wait room 360x360+166+164 30
+down Up
+sleep 1
+up Up
+sleep 1
+shot walked

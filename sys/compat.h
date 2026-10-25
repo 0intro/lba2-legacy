@@ -6,6 +6,15 @@
  * that the names rename only the old files' calls (mingw declares
  * _splitpath as imported from its DLL), then dos.h.
  */
+
+/*
+ * The port takes the fixes of the old code's faults, which a build of
+ * the CD's program takes with FIXES=1. A pass that reads this file as
+ * the DOS build sees the code, DOS defined, takes them from its flags.
+ */
+#ifndef	DOS
+#define	FIXES
+#endif
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>

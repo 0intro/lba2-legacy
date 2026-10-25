@@ -313,6 +313,18 @@ static S32 GetHandleIndice(U32 sample)
 		// get array indice
 		hnum = sample & 0xFF	;
 
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE index Sample_Handle with the
+		 * handle's low byte unchecked, so that a handle of -1, which
+		 * HQ_MixSample gives for a sample it leaves unplayed, reads
+		 * entry 255, past the 12. A byte past them answers -1, as a
+		 * stopped sample does. Taken from the Classic 3.2.4.
+		 */
+#ifdef	FIXES
+		if(hnum >= MAX_SAMPLE_VOICES)
+			return	-1	;
+#endif
+
 		// right sample playing?
 		if(Sample_Handle[hnum].sample == sample)
 			return hnum	;

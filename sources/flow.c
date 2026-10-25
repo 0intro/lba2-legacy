@@ -334,6 +334,18 @@ U32	CreateExtraParticleFlow(S32 type, S32 owner, S32 num, S32 num2,
 
 	beta += flow->Beta ;
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE read num_extra unset for a flow of a
+	 * type other than FLOW_EXTRA_OBJ, FLOW_EXTRA_SPRITE and
+	 * FLOW_EXTRA_POF, and shadow unset for a flow of pofs. num_extra
+	 * starts at -1, no extra, and shadow at 3. Taken from the Classic
+	 * 3.2.4.
+	 */
+#ifdef	FIXES
+	num_extra = -1 ;
+	shadow = 3 ;
+#endif
+
 	for( n=0; n<nbdot; n++ )
 	{
 		vitesse = MyRnd(demi_speed) + flow->Speed ;

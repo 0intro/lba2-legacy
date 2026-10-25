@@ -1738,6 +1738,7 @@ void	GereExtras(void)
 			continue ; //	t'occupe pas du reste
 		}
 
+
 		if( ptrextra->Flags & EXTRA_FLY )
 		{
 			time = (TimerRefHR - ptrextra->Timer)/20 ;
@@ -2403,6 +2404,17 @@ void	GereExtras(void)
 				T_OBJET *ptrobj ;
 
 				taken = FALSE ;
+
+				/*
+				 * FIXED: LBA2.DOS and LBA2.EXE read numobj unset
+				 * where the conch takes a heart, and show the heart
+				 * as the hero's find when it holds NUM_PERSO. It
+				 * starts at 255, no object. Taken from the Classic
+				 * 3.2.4.
+				 */
+#ifdef	FIXES
+				numobj = 255 ;
+#endif
 
 				if( Comportement==C_CONQUE
 				AND ListObjet[NUM_PERSO].GenAnim==GEN_ANIM_MARCHE

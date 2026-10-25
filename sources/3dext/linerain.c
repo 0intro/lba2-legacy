@@ -263,7 +263,12 @@ draw:
 	if ((S32)adx < 0) {
 		adx = -adx;
 		incx = -incx;
-		ScreenXMin = (S32)incx;	/* the assembly's -1, where x1 was meant */
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE set ScreenXMin to the step of -1
+		 * here, where x1 was meant. The assembly and the C set it to x1.
+		 * Taken from the Classic 3.2.4.
+		 */
+		ScreenXMin = x1;
 		ScreenXMax = x0;
 	}
 	ScreenYMin = y0;

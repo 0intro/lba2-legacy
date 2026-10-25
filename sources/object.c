@@ -678,7 +678,6 @@ void	UseOneClover( void )
 			NewCube = ValideCube ;
 			ChangeCube() ;
 		}
-
 		RestartValidePos() ;
 	}
 	else
@@ -1006,7 +1005,17 @@ void	RestartPerso(void)
 
 	ptrobj->Move = MOVE_MANUAL ;
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE keep the hero's work flags across a
+	 * change of cube, TRACK_MASTER_ROT among them when his track was
+	 * turning him, and no track of the new cube clears it, so that
+	 * HitObj leaves him facing as he was at each blow. It is cleared.
+	 * Taken from the Classic 3.2.4.
+	 */
 	if( FlagReinit==0 )	ptrobj->WorkFlags = 0 ;
+#ifdef	FIXES
+	else			ptrobj->WorkFlags &= ~(TRACK_MASTER_ROT) ;
+#endif
 
 	ptrobj->Flags =	  OBJ_FALLABLE
 			+ CHECK_ZONE
@@ -1134,6 +1143,7 @@ void	ClearHQRs( void )
 	CleanHQR( HQRPtrSpriteRaw ) ;
 }
 
+
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 /*══════════════════════════════════════════════════════════════════════════*/
 void	InitLoadedGame( void)
@@ -1209,6 +1219,7 @@ void	InitLoadedGame( void)
 					ptr3d->LastOfsFrame = ptr3d->NextOfsFrame ;
 					ptr3d->LastOfsIsPtr = FALSE ;
 				}
+
 
 				x = ptr3d->X ;
 				y = ptr3d->Y ;
@@ -1339,6 +1350,24 @@ void	ChangeCube(void)
 
 // lance usine
 	LoadScene( NewCube ) ;
+
+	/*
+	 * FIXED: scene 132's camera zones 3 and 5 leave uncovered the
+	 * slope between them and the lava's stepping stones, which carry
+	 * the hero at 872, a unit below zone 5, so that the exterior's own
+	 * camera takes over from the scene's there. Zone 3 runs east to
+	 * 16848 and up to 4924, zone 5 west to 14872 and down to 0. Taken
+	 * from the Classic 3.2.4.
+	 */
+#ifdef	FIXES
+	if( NumCube==132 )
+	{
+		ListZone[3].X1 = 16848 ;
+		ListZone[3].Y1 = 4924 ;
+		ListZone[5].X0 = 14872 ;
+		ListZone[5].Y0 = 0 ;
+	}
+#endif
 
 	ManageSystem() ;// for streaming
 
@@ -3228,7 +3257,20 @@ S32	CheckCarryBy( U8 numobj )
 					validepos = FALSE ;
 				}
 			}
+
+			/*
+			 * FIXED: LBA2.DOS and LBA2.EXE test whether the object
+			 * still stands on its carrier only when the carrier has
+			 * not turned, so that an object that jumped off a turning
+			 * carrier stays bound to it, pulled back into its box,
+			 * while it turns. The test follows a turn too. Taken from
+			 * the Classic 3.2.4.
+			 */
+#ifdef	FIXES
+			if( !CheckZvOnZv( numobj, (U8)nu ) )
+#else
 			else if( !CheckZvOnZv( numobj, (U8)nu ) )
+#endif
 			{
 				APtObj->CarryBy = -1 ;
 			}
@@ -5166,6 +5208,17 @@ void	ResetCinemaMode( void )
 		NumCube	   = -1 ;	// pour forcer le changement de cube
 		NewCube	   = CinemaMode	;
 		CinemaMode = FALSE	;
+
+		/*
+		 * FIXED: an Escape in scene 43's arrival after its script has
+		 * set variable 59 from 7 to 8 reloads the scene with 8, and the
+		 * script, which takes the branch of an Escape at 7 alone, leaves
+		 * the hero at the scene's start and FLAG_ESC at 1. 59 goes back
+		 * to 7. Taken from the Classic 3.2.4.
+		 */
+#ifdef	FIXES
+		if( NewCube==43 AND ListVarGame[59]==8 )	ListVarGame[59] = 7 ;
+#endif
 
 		if( !FlagFade )	FadeToBlackAndSamples( PtrPal ) ;
 		FlagFade = TRUE 	;

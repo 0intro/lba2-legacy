@@ -7,10 +7,13 @@
 # July 3, 1997 and its LBA2.EXE of June 25, or linux or windows, 386 or
 # amd64, and gcc or clang, which build asmreplay, the oracle's tests
 # without LBA2.DOS's image, and check the C as C99 in the port's
-# configuration.
+# configuration. FIXES=1 builds a watcom target with the fixes of their
+# faults, which the code holds under FIXES and the port's configuration
+# takes always.
 OS=dos
 ARCH=386
 CC=watcom
+FIXES=
 
 # LBA2TMP holds the game's files, the downloads and the tools, by
 # default ../lba2-tmp beside the tree, and the scripts the recipes run
@@ -38,12 +41,20 @@ endif
 ifeq ($(filter $(OS)-$(ARCH)-$(CC),$(TARGETS)),)
 $(error no target $(OS)-$(ARCH)-$(CC): the targets are $(strip $(TARGETS)))
 endif
+ifneq ($(filter-out 1,$(FIXES)),)
+$(error FIXES=1 or nothing, where FIXES=$(FIXES))
+endif
+ifneq ($(FIXES),)
+ifneq ($(CC),watcom)
+$(error FIXES=1 builds CC=watcom alone: the port's configuration takes the fixes always)
+endif
+endif
 
 # TARGET names the build, O its directory, D its distribution, the
 # folder dist builds, and ARCHIVE that folder's archive, a zip file.
 # DATE is the time of LBA2.DOS's build in UTC, its version string's
 # 16:37:50 in France: the archives' files take it.
-TARGET=$(OS)-$(ARCH)-$(CC)
+TARGET=$(OS)-$(ARCH)-$(CC)$(if $(FIXES),-fixes)
 O=build/$(TARGET)
 D=dist/$(TARGET)
 ARCHIVE_windows=.zip
@@ -52,7 +63,7 @@ ARCHIVE=dist/lba2-$(TARGET)$(ARCHIVE_$(OS))
 DATE=1997-07-03T14:37:50Z
 
 # make keeps the target's variables out of the recipes' environment.
-unexport OS ARCH CC
+unexport OS ARCH CC FIXES
 
 .DELETE_ON_ERROR:
 .PHONY: usage fetch all dist test check c99 replay oracles vectors asan lint clean
@@ -60,7 +71,7 @@ unexport OS ARCH CC
 # usage lists the goals.
 usage::
 	@echo 'usage: make goal ... [OS=dos|windows|linux] [ARCH=386|amd64]'
-	@echo '                     [CC=watcom|gcc|clang]'
+	@echo '                     [CC=watcom|gcc|clang] [FIXES=1]'
 	@echo ''
 	@echo 'the target that OS, ARCH, and CC name (dos, 386, watcom unless given):'
 	@echo '  fetch        install the tools the target needs into LBA2TMP (mk/fetch.mk)'
@@ -75,10 +86,11 @@ usage::
 	@echo 'the targets:'
 	@echo '  $(wordlist 1,4,$(TARGETS))'
 	@echo '  $(wordlist 5,8,$(TARGETS))'
+	@echo '  and with FIXES=1 dos-386-watcom-fixes and windows-386-watcom-fixes'
 	@echo ''
 	@echo 'the tree:'
 	@echo '  oracles      build asmoracle into build/oracle'
-	@echo "  vectors      record the oracle's digests in tools/oracle/vectors (dos-386-watcom)"
+	@echo "  vectors      record the oracle's digests in tools/oracle/vectors (dos-386-watcom-fixes)"
 	@echo '  asan         build asmoracle-asan, asmoracle under AddressSanitizer, into build/oracle'
 	@echo "  lint         check the tree's rules a program can"
 	@echo '  clean        remove build/ and dist/'
@@ -635,15 +647,15 @@ HEADERS=$(sort $(wildcard lib386/h/*.h lib386/h/*/*.h sources/*.h sources/3dext/
 	lib386/system/hqrress.c sources/3dext/terrain.c
 
 # ORACLE holds asmoracle. VECTORS is its record: each test's digest from
-# the seeds 1 to 3 on LBA2.DOS's image, and those on the game's data
-# where LBA2TMP holds the EU CD's files, GAMEDIR. make vectors writes it
-# from dos-386-watcom alone.
+# the seeds 1 to 3 on LBA2.DOS's image, with the fixes, and those on the
+# game's data where LBA2TMP holds the EU CD's files, GAMEDIR. make
+# vectors writes it from dos-386-watcom-fixes alone.
 ORACLE=build/oracle
 VECTORS=tools/oracle/vectors
 GAMEFLAG=$(if $(wildcard $(GAMEDIR)),-g $(GAMEDIR))
 ifneq ($(filter vectors,$(MAKECMDGOALS)),)
-ifneq ($(OS)-$(CC),dos-watcom)
-$(error make vectors reads LBA2.DOS: give OS=dos ARCH=386 CC=watcom)
+ifneq ($(OS)-$(CC)-$(FIXES),dos-watcom-1)
+$(error make vectors reads LBA2.DOS with the fixes: give OS=dos ARCH=386 CC=watcom FIXES=1)
 endif
 endif
 

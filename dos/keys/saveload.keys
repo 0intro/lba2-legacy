@@ -1,0 +1,49 @@
+# The inventory, the behaviour menu, a save named abc from the menu, then
+# that save loaded from the menu. Areas are of the 1280x960 Xephyr screen
+# dosrun's DOSBox draws in.
+
+wait presents 400x60+440+452 120
+leave presents 400x60+440+452 30
+sleep 25
+key Escape
+wait page1 880x164+186+588 300
+sleep 2
+key Return
+wait page2 880x164+186+588 30
+sleep 10
+key Return
+wait room 360x360+166+164 30
+
+# the inventory opens on Shift, closes on Escape: its lower rows
+key Shift_L
+wait inventory 900x230+176+514 20
+key Escape
+sleep 2
+
+# the behaviour menu stays while Ctrl is held: its label
+down Control_L
+wait behaviour 636x54+332+480 20
+up Control_L
+sleep 2
+
+# Escape opens the menu: its Quit's text, below Zoe and Twinsen and
+# inside the box, whose corners show the scene
+key Escape
+wait menu 774x56+254+721 20
+key Down Down Return
+# Save Game lists the saves, New Game first: the title, above Zoe
+wait list 450x48+416+140 20
+# the name's entry empties the keys typed before it: it gets 5 s
+key Return
+sleep 5
+key a b c
+sleep 1
+shot typed
+key Return
+# the menu again, with Load Game: its Quit's text, lower than before
+wait saved 766x52+258+768 30
+key Down Down Return
+# Load Game lists the one save: the title
+wait load 350x50+460+140 20
+key Return
+wait loaded 360x360+166+164 30
