@@ -194,6 +194,8 @@ mk/port.mk $(addprefix $(O)/,$(PORT)): lba1	game: LBA1's sys/ reads no game head
 mk/port.mk $(patsubst %,$(O)/test/%.o,$(filter-out keybtest scaletest,$(TESTS))) $(O)/tools/pcm.o: lba2	game: LBA2's test of sys/keyb.c's gamepad
 mk/port.mk C99FLAGS= lba2	game: LBA2's make c99
 mk/port.mk C99NEWFLAGS= lba2	game: LBA2's make c99
+mk/port.mk CDIMAGES= lba2	game: LBA2's CDs' images, whose names hold blanks and an apostrophe, on Linux alone
+mk/port.mk CDIMAGETEST_linux= lba2	game: LBA2's CDs' images, whose names hold blanks and an apostrophe, on Linux alone
 mk/port.mk CFGTEST= apart	game: the game's code each test links
 mk/port.mk CFLAGS= apart	game: LBA1's DOS build defines CDROM for every module, LBA2's makefiles for its sources
 mk/port.mk CHECKDEPS_linux= lba1	game: LBA1's checks of its music, the cuts and the start in real time
@@ -236,6 +238,13 @@ mk/watcom.mk * lba2	game: LBA1's DOS builds by OpenWatcom and JWasm or by Watcom
 sys/cd.c * apart	game: LBA1's cdrom.asm's CD in C, LBA2's MSS redbook from track files
 sys/cd.c * lba1	game: LBA1's cdrom.asm's CD in C, LBA2's MSS redbook from track files
 sys/cd.c * lba2	game: LBA1's cdrom.asm's CD in C, LBA2's MSS redbook from track files
+sys/cdimage.c addfile apart	game: LBA1 decodes its Classic's MP3 music padded, LBA2 every file gapless
+sys/cdimage.c imagesound lba1	game: the PlayStation's tunes in its audio tracks
+sys/cdimage.c inaudio lba1	game: the PlayStation's tunes in its audio tracks
+sys/cdimage.c settle apart	game: the PlayStation's image, whose root names its tunes TRACKn.WAV and whose tracks LBA1's cd.c plays at their places
+sys/cdimage.c struct Image apart	game: the PlayStation's image, whose root names its tunes TRACKn.WAV and whose tracks LBA1's cd.c plays at their places
+sys/cdimage.c struct Itrack apart	game: the PlayStation's image, whose root names its tunes TRACKn.WAV and whose tracks LBA1's cd.c plays at their places
+sys/cdimage.c trackat lba1	game: the PlayStation's tunes in its audio tracks
 sys/compat.c #else lba1	game: the C library calls each game makes
 sys/compat.c #endif lba1	game: the C library calls each game makes
 sys/compat.c #ifdef _WIN32 lba1	game: the C library calls each game makes
@@ -684,6 +693,41 @@ sys/video.c windowpicture apart	game: lib_svga's own routines and mode 13h, agai
 sys/video.c writewide lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/wide.c enum Minw apart	game: the cap, the 1997 code's tables' MAX_SCREEN_X in LBA2, and the rounding, 4 for LBA1's fillers, 8 for LIB386's boxes
 sys/wide.c screenwidth apart	game: the cap, the 1997 code's tables' MAX_SCREEN_X in LBA2, and the rounding, 4 for LBA1's fillers, 8 for LIB386's boxes
+test/cdimagetest.c #define O_BINARY lba2	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c #else#3 lba1	game: LBA1's CD_LBA, a name without extension whose last dot a copied tree keeps, and GOG's tree of the CD's files by their base names
+test/cdimagetest.c #ifdef _WIN32#3 lba1	game: LBA1's CD_LBA, a name without extension whose last dot a copied tree keeps, and GOG's tree of the CD's files by their base names
+test/cdimagetest.c #ifndef O_BINARY lba2	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c #include <fcntl.h> lba2	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c #include <io.h> lba2	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c alike lba2	game: LBA2's port gives the CD's tracks as WAV files, decoded where the sheet names MP3 or OGG files
+test/cdimagetest.c autorun lba2	game: each game's CD, its files, its volume and its date
+test/cdimagetest.c check apart	game: each game's CD, its files, its volume and its date
+test/cdimagetest.c coded lba2	game: LBA2's port gives the CD's tracks as WAV files, decoded where the sheet names MP3 or OGG files
+test/cdimagetest.c decl portclose lba2	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c decl portfopen lba2	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c decl portlseek lba2	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c decl portopen lba2	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c decl portread lba2	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c enum Autorec lba2	game: each game's CD, its files, its volume and its date
+test/cdimagetest.c enum Cdrec lba1	game: each game's CD, its files, its volume and its date
+test/cdimagetest.c enum Sector apart	game: LBA2's port's handles and the WAV files it gives for the CD's tracks
+test/cdimagetest.c gamedir apart	game: each game's CD, its files, its volume and its date
+test/cdimagetest.c made apart	game: each game's CD, its files, its volume and its date
+test/cdimagetest.c makebin apart	game: a data track's subheader of MODE2/2352, the PlayStation's in LBA1, the EU CD's in LBA2
+test/cdimagetest.c makeiso apart	game: each game's CD, its files, its volume and its date
+test/cdimagetest.c named lba1	game: LBA1's PlayStation's tunes, named in its root and read as sounds, against LBA2's tracks as the port's WAV files
+test/cdimagetest.c own apart	game: each game's CD, its files, its volume and its date
+test/cdimagetest.c port apart	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c readall apart	game: each game's file calls, lib386's OpenRead and the CD's tracks as sys/cd.c plays them in LBA1, the C library's open on the port's handles in LBA2
+test/cdimagetest.c rootlisted lba1	game: LBA1's PlayStation's tunes, named in its root and read as sounds, against LBA2's tracks as the port's WAV files
+test/cdimagetest.c sound lba1	game: LBA1's PlayStation's tunes, named in its root and read as sounds, against LBA2's tracks as the port's WAV files
+test/cdimagetest.c sounds lba1	game: LBA1's PlayStation's tunes, named in its root and read as sounds, against LBA2's tracks as the port's WAV files
+test/cdimagetest.c track lba2	game: LBA2's port gives the CD's tracks as WAV files, decoded where the sheet names MP3 or OGG files
+test/cdimagetest.c tracks apart	game: LBA1's PlayStation's tunes, named in its root and read as sounds, against LBA2's tracks as the port's WAV files
+test/cdimagetest.c walkdir apart	game: LBA1's trees hold the directories the 1994 game reads, LBA2's the whole CD
+test/cdimagetest.c walked apart	game: LBA1's CD_LBA, a name without extension whose last dot a copied tree keeps, and GOG's tree of the CD's files by their base names
+test/cdimagetest.c windows lba1	game: LBA1's CD_LBA, a name without extension whose last dot a copied tree keeps, and GOG's tree of the CD's files by their base names
+test/cdimagetest.c windows#2 lba1	game: LBA1's CD_LBA, a name without extension whose last dot a copied tree keeps, and GOG's tree of the CD's files by their base names
 test/cfgtest.c * apart	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with each port's keys
 test/cfgtest.c * lba1	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with each port's keys
 test/cfgtest.c * lba2	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with each port's keys

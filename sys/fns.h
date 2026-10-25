@@ -3,6 +3,19 @@ int	watcomstricmp(const char*, const char*);
 int	watcomstrnicmp(const char*, const char*, size_t);
 char*	watcomstrupr(char*);
 
+/* cdimage.c */
+Image*	imageopen(char*, char*, int);
+void	imageclose(Image*);
+int	imagefile(Image*, char*, uint32_t*, uint32_t*);
+int	imagedir(Image*, char*);
+uint32_t	imageread(Image*, uint32_t, uint32_t, uint8_t*, uint32_t);
+int	imagelist(Image*, char*, void(*)(void*, char*, int, uint32_t, uint16_t, uint16_t), void*);
+char*	imagelabel(Image*);
+uint32_t	imageaudio(Image*, int32_t);
+int	imagecoded(Image*, int32_t);
+int32_t	tracknum(const char*);
+uint32_t	imagetrackread(Image*, int32_t, uint64_t, uint8_t*, uint32_t);
+
 /* decode.c */
 Decoder*	decopen(const char*);
 void	decinfo(Decoder*, uint32_t*, uint32_t*, uint64_t*);

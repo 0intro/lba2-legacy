@@ -1,14 +1,16 @@
 """isocat.py: list or copy files out of an ISO 9660 image.
 
 The image is either cooked, 2048 bytes a sector (an ISO file), or raw,
-2352 bytes a sector as a cue/bin dump keeps it (mode 1, whose user data
-starts 16 bytes into each sector, or mode 2 form 1, as the Internet
-Archive's rip of the EU CD is, 24 bytes in), or the cue sheet of such a
-dump, whose first file is the data track. A directory entry may point
-past the data track into the audio tracks. Such a file is listed, and
-copied from a cue sheet alone, which places the disc's sectors in its
-files: as a WAV file, 16-bit stereo at 44100 Hz, the entry's extent, a
-frame of 2352 bytes of samples for each 2048 bytes of its size.
+2352 bytes a sector as a cue/bin dump keeps it (GOG's LBA2.GOG), its
+user data 16 bytes into each sector in mode 1 and 24 in mode 2 form 1
+(the Internet Archive's rip of the EU CD), or the cue sheet of such a
+dump, whatever its name, whose files are BINARY and whose first holds
+the data track, its FILE lines read as the port reads them (cuefile). A
+directory entry may point past the data track into the audio tracks.
+Such a file is listed, and copied from a cue sheet alone, which places
+the disc's sectors in its files: as a WAV file, 16-bit stereo at
+44100 Hz, the entry's extent, a frame of 2352 bytes of samples for each
+2048 bytes of its size.
 
     isocat.py -l image                 list every file: size, sector, date, path
     isocat.py image path               write one file to standard output
@@ -37,21 +39,77 @@ def fail(msg):
     sys.exit(1)
 
 
+def cuelines(cue):
+    """A cue sheet's lines, stripped, a UTF-8 byte order mark dropped."""
+    for line in open(cue, encoding="latin-1"):
+        yield line.replace("\xef\xbb\xbf", "", 1).strip()
+
+
+def cuefileline(w):
+    """A FILE line's name and kind, the keyword in any case, or None."""
+    return re.match(r'FILE\s+"(.*)"\s+(\S+)$', w, re.I) or re.match(r'FILE\s+(\S+)\s+(\S+)$', w, re.I)
+
+
+def cuefile(base, name):
+    """The path of a FILE line's name, its \\ read as /, found beside the
+    sheet, base, or from the root, each part whatever its case, as the
+    port finds it. One missing is said in a line."""
+    name = name.replace("\\", "/")
+    path = "/" if name.startswith("/") else base or "."
+    for part in name.split("/"):
+        if part in ("", "."):
+            continue
+        p = os.path.join(path, part)
+        if not os.path.exists(p):
+            try:
+                p = next(os.path.join(path, e) for e in sorted(os.listdir(path)) if e.lower() == part.lower())
+            except (OSError, StopIteration):
+                fail("%s: no such file beside %s" % (name, base or "."))
+        path = p
+    return path
+
+
 def cuefiles(cue):
     """The files a cue sheet names, in order: (path, frames of 2352 bytes)."""
     base = os.path.dirname(cue)
     out = []
-    for line in open(cue, encoding="latin-1"):
-        w = line.strip()
-        m = re.match(r'FILE\s+"(.*)"\s+(\S+)$', w) or re.match(r'FILE\s+(\S+)\s+(\S+)$', w)
+    for w in cuelines(cue):
+        m = cuefileline(w)
         if m:
-            if m.group(2) != "BINARY":
+            if m.group(2).upper() != "BINARY":
                 fail("%s: only BINARY files" % m.group(1))
-            path = os.path.join(base, m.group(1))
+            path = cuefile(base, m.group(1))
             out.append((path, os.path.getsize(path) // RAW))
     if not out:
         fail("%s: no FILE" % cue)
     return out
+
+
+def cuedata(cue):
+    """The sectors of the data track where the first file holds an audio
+    track too, its first INDEX, or None for a file of its own."""
+    nfile, audio = 0, False
+    for w in cuelines(cue):
+        if cuefileline(w):
+            nfile += 1
+            continue
+        m = re.match(r"TRACK\s+\d+\s+(\S+)", w, re.I)
+        if m:
+            audio = m.group(1).upper() == "AUDIO"
+            continue
+        m = re.match(r"INDEX\s+\d+\s+(\d+):(\d+):(\d+)", w, re.I)
+        if m and audio:
+            if nfile != 1:
+                return None
+            return (int(m.group(1)) * 60 + int(m.group(2))) * 75 + int(m.group(3))
+    return None
+
+
+def cuesheet(path):
+    """Whether the file at path is a cue sheet: a FILE line among its first bytes."""
+    with open(path, "rb") as f:
+        head = f.read(4096)
+    return re.search(rb"^[ \t]*FILE[ \t]", head, re.M | re.I) is not None
 
 
 class Image:
@@ -60,8 +118,10 @@ class Image:
 
     def __init__(self, path):
         self.files = None
-        if path.lower().endswith(".cue"):
+        self.data = None
+        if path.lower().endswith(".cue") or cuesheet(path):
             self.files = cuefiles(path)
+            self.data = cuedata(path)
             path = self.files[0][0]
         self.f = open(path, "rb")
         self.size = os.fstat(self.f.fileno()).st_size
@@ -75,7 +135,7 @@ class Image:
         fail("%s: no ISO 9660 volume descriptor" % path)
 
     def nsectors(self):
-        return self.size // self.secsize
+        return self.data if self.data is not None else self.size // self.secsize
 
     def sector(self, lba):
         self.f.seek(lba*self.secsize + self.skip)

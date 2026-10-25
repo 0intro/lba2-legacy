@@ -107,10 +107,10 @@ int	watcommkdir(const char*);
 
 /*
  * The C library's functions that take a path, on DOS's paths for the
- * old files, and those that take the handles open gives, a file of the
- * preferences in memory among them, and the streams' close:
- * sys/files.c's. write takes its arguments, as sources/lzss.c names a
- * variable write.
+ * old files, and those that take the handles open gives, a file of a
+ * CD's image or of the preferences in memory among them, and the
+ * streams' close: sys/files.c's. write takes its arguments, as
+ * sources/lzss.c names a variable write.
  */
 #define open		portopen
 #define fopen		portfopen
