@@ -49,6 +49,7 @@ static int	ntracks;	/* the disc's, track 1 among them */
 static int	opened;
 
 static int	fd = -1;	/* the track playing, -1 for silence */
+static int	coded;	/* its sound a decoder's (portcoded) */
 static int	cur;	/* the track playing, 0 for none */
 static int	paused;
 static uint32_t	from;	/* its samples played from */
@@ -179,14 +180,16 @@ now(void)
 /*
  * cdtick: the frames of the track playing that the port's clock has
  * passed, and Ahead more, read and handed to the stream, each summed in
- * a record. At its end the play stops.
+ * a record, a decoder's by its place, whose samples differ by build. At
+ * its end the play stops.
  */
 void
 cdtick(uint64_t ns)
 {
-	uint8_t buf[Chunk*4];
+	uint8_t buf[Chunk*4], place[64];
 	uint64_t due;
 	uint32_t n;
+	int len;
 
 	if (cur == 0 || paused)
 		return;
@@ -202,7 +205,11 @@ cdtick(uint64_t ns)
 			break;
 		}
 		sdlcd(buf, (int)(4*n));
-		summedcd(++played, buf, (int)(4*n));
+		if (fd >= 0 && coded) {
+			len = snprintf((char*)place, sizeof place, "%s %lu", tracks[cur - 1].name, (unsigned long)(from + fed));
+			summedcd(++played, place, len);
+		} else
+			summedcd(++played, buf, (int)(4*n));
 		fed += n;
 	}
 	if (fed >= to - from && (ns - began) * Rate / 1000000000 >= to - from) {
@@ -303,6 +310,7 @@ AIL_API_redbook_play(HREDBOOK hand, U32 startmsec, U32 endmsec)
 	if (t->name[0] != '\0') {
 		if ((fd = open(t->name, O_RDONLY|O_BINARY)) < 0)
 			return 0;
+		coded = portcoded(fd);
 		if (lseek(fd, (long)(t->data + 4*s), SEEK_SET) < 0) {
 			halt();
 			return 0;

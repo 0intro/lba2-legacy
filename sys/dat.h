@@ -45,6 +45,9 @@ extern uint8_t	lba2cfg[];
 extern uint8_t	lba2bmp[];
 extern uint32_t	nlba2bmp;
 
+/* an MP3 or Ogg Vorbis file's decoder (decode.c) */
+typedef struct Decoder Decoder;
+
 extern Vga	vga;	/* the video card (video.c) */
 extern int32_t	Wide_X;	/* the widest screen the run takes, the display's shape (video.c) */
 extern int32_t	Screen_X;	/* the screen's width, 640 or Wide_X (video.c) */
