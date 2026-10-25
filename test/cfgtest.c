@@ -36,6 +36,7 @@ int32_t	DefFileBufferWriteString(char*, char*);
 /* sys/sys.c's, which sys/compat.h declares for the old files */
 void	readplatform(void);
 
+int32_t	DisableAltF4, DisableWindowsKeys;	/* sys/syskeys.c's */
 int32_t	FullScreen;	/* initmode.c's */
 static int32_t	full;	/* as readplatform gave it */
 static char	*pref;
@@ -151,7 +152,7 @@ text(char *name, char *want)
 
 /* The port's keys, in readplatform's order */
 static char *names[] = {
-	"FullScreen",
+	"DisableAltF4", "DisableWindowsKeys", "FullScreen",
 };
 
 /* readplatform's values for the game's file name into v, in names' order */
@@ -160,7 +161,9 @@ platform(char *name, int32_t *v)
 {
 	use(name);
 	readplatform();
-	v[0] = full;
+	v[0] = DisableAltF4;
+	v[1] = DisableWindowsKeys;
+	v[2] = full;
 }
 
 /* key named in sys/lba2.cfg, the buffer's, and its value a where the CD's LBA2.CFG leaves it out the same as b, sys/lba2.cfg's */
