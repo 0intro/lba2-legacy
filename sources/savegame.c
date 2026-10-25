@@ -357,8 +357,17 @@ void	SaveGame( S32 flagmess )
 }
 
 // Version 4 : LBA II only !!
+/*
+ * FIXED: LBA2.DOS and LBA2.EXE parse what is left in Screen when the
+ * load fails. PtrSave is then NULL, and the callers return. Taken from
+ * the Classic 3.2.4.
+ */
+#ifdef	FIXES
+#define	LoadGameV4(name)	PtrSave = Load( name, (U8*)Screen ) ? (U8*)Screen : NULL ;
+#else
 #define	LoadGameV4(name)	Load( name, (U8*)Screen ) ;\
 				PtrSave = (U8*)Screen ;
+#endif
 
 #ifndef	EDITLBA2
 /*──────────────────────────────────────────────────────────────────────────*/
@@ -369,6 +378,9 @@ void	LoadGameNumCube( void)
 	U8	*ptr  ;
 
 	LoadGameV4( GamePathname ) ;
+#ifdef	FIXES
+	if( !PtrSave )	return ;
+#endif
 
 	LbaReadByte( numversion ) ;	// num version
 	LbaReadLong( NewCube ) ;
@@ -442,7 +454,6 @@ U8	*LoadGameScreen( void)
 #else
 	PtrSave = BufSpeak+50000L ;
 #endif
-
 	if( !Load( GamePathname, PtrSave ) )	return( NULL ) ;
 
 	LbaReadByte( NumVersion ) ;	// num version
@@ -490,6 +501,9 @@ S32	LoadGame( void )
 #endif
 
 	LoadGameV4( GamePathname ) ;
+#ifdef	FIXES
+	if( !PtrSave )	return FALSE ;
+#endif
 
 	LbaReadByte( NumVersion ) ;	// num version
 	LbaReadLong( NewCube ) ;
@@ -573,6 +587,9 @@ S32	LoadGameOldVersion( void )
 	U8		wbyte ;
 
 	LoadGameV4( GamePathname ) ;
+#ifdef	FIXES
+	if( !PtrSave )	return FALSE ;
+#endif
 
 	LbaReadByte( NumVersion ) ;	// num version
 	LbaReadLong( NewCube ) ;
@@ -1422,6 +1439,7 @@ S32	LoadContexte( S32 *savetimerrefhr )
 			break ;// 1 seul suffit pour qu'il soit actif
 		}
 	}
+
 #endif
 
 	// Zones

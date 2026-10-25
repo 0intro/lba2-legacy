@@ -5,8 +5,8 @@
 # build/oracle/asm, and asmoracle-asan, the same under AddressSanitizer,
 # its objects in build/oracle/asan: a translation that reads or writes
 # past its arrays where no test reads it back fails it there
-# (tools/mutate.py's second test). make test on dos-386-watcom runs
-# asmoracle after the program's SHA-256.
+# (tools/mutate.py's second test). make test on dos-386-watcom-fixes
+# runs asmoracle after the program's SHA-256.
 
 # -Werror lies in ORACLECC: a build that gives a compiler of its own
 # takes a warning and goes on.

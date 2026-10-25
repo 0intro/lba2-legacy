@@ -288,6 +288,9 @@ S32	PlayAcf( char *name )
 	S32		ret 		;
 	U8		*decompbuf	;
 	U32		smackflags	;
+#ifdef	FIXES
+	U8		pal[768]	;
+#endif
 #ifdef	LBA_EDITOR
 	char		name_acf[256] 	;
 
@@ -522,6 +525,15 @@ S32	PlayAcf( char *name )
 
 fin_play:
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE fade to black from smk->Palette once
+	 * SmackClose has freed smk. The palette is copied first. Taken from
+	 * the Classic 3.2.4.
+	 */
+#ifdef	FIXES
+	memcpy( pal, smk->Palette, 768 ) ;
+#endif
+
 	SmackClose( smk ) ;
 
 #ifndef	LBA_EDITOR
@@ -531,7 +543,11 @@ fin_play:
 
 	radfree( decompbuf ) ;
 
+#ifdef	FIXES
+	FadeToBlack( pal ) ;
+#else
 	FadeToBlack( smk->Palette ) ;
+#endif
 	Cls() ;
 	BoxStaticFullflip() ;
 	SetBlackPal() ;

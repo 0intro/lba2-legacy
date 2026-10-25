@@ -166,8 +166,25 @@ S32	GiveTriangle( S32 x, S32 z )
 {
 	S32	dx,dz;
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE index MapPolyGround with x>>9 and
+	 * z>>9 unchecked, so that a position off the island reads before
+	 * or past its 64 by 64 cells. x and z are held at 0 or above, and
+	 * the cells at 63 at most: the island's edge. Taken from the
+	 * Classic 3.2.4.
+	 */
+#ifdef	FIXES
+	if( x < 0 )	x = 0 ;
+	if( z < 0 )	z = 0 ;
+#endif
+
 	dx = x>>9; // div512
 	dz = z>>9; // div512
+
+#ifdef	FIXES
+	if( dx > 63 )	dx = 63 ;
+	if( dz > 63 )	dz = 63 ;
+#endif
 
 	x &= 511 ;
 	z &= 511 ;
@@ -195,8 +212,24 @@ S32	GiveTerrainCol( S32 x, S32 z )
 {
 	S32	dx,dz;
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE index MapPolyGround, and set
+	 * IndexMapPolyTested, with the cell of a position off the island,
+	 * before or past its 64 by 64 cells. The position is held to the
+	 * island's edge, as in GiveTriangle. Taken from the Classic 3.2.4.
+	 */
+#ifdef	FIXES
+	if( x < 0 )	x = 0 ;
+	if( z < 0 )	z = 0 ;
+#endif
+
 	dx = x>>9; // div512
 	dz = z>>9; // div512
+
+#ifdef	FIXES
+	if( dx > 63 )	dx = 63 ;
+	if( dz > 63 )	dz = 63 ;
+#endif
 
 	IndexMapPolyTested = dz*64*2+dx*2 ;	// pour le recuperer dans
 						// perso pour glisser sur les

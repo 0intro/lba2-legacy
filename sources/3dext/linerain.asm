@@ -161,6 +161,14 @@ Draw_Line:
 			mov	[ScreenXMin],eax
 			mov	[ScreenXMax],ecx
 
+			; FIXED: LBA2.DOS and LBA2.EXE set ScreenXMin to ECX below,
+			; the step of -1, where x1 was meant. EBX keeps x1 for it,
+			; and is given back at DeltaX_Pos. Taken from the Classic
+			; 3.2.4.
+IFDEF	FIXES
+			push	ebx
+			mov	ebx,ecx
+ENDIF
 			mov	edi,ecx
 			mov	ecx,1			; ECX = Incr_X
 
@@ -170,9 +178,16 @@ Draw_Line:
 			neg	edi
 			neg	ecx
 
+IFDEF	FIXES
+			mov	[ScreenXMin],ebx
+ELSE
 			mov	[ScreenXMin],ecx
+ENDIF
 			mov	[ScreenXMax],eax
 DeltaX_Pos:						; EDI = ABS(Delta_X)
+IFDEF	FIXES
+			pop	ebx
+ENDIF
 
 			mov	[ScreenYMin],ebx
 			mov	[ScreenYMax],edx

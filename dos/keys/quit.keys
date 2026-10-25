@@ -1,0 +1,20 @@
+# Quit from the menu, which ends the program. Areas are of the 1280x960
+# Xephyr screen dosrun's DOSBox draws in.
+
+wait presents 400x60+440+452 120
+leave presents 400x60+440+452 30
+sleep 25
+key Escape
+wait page1 880x164+186+588 300
+sleep 2
+key Return
+wait page2 880x164+186+588 30
+sleep 10
+key Return
+wait room 360x360+166+164 30
+
+key Escape
+wait menu 774x56+254+721 20
+key Down Down Down Down Return
+sleep 5
+shot quit

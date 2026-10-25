@@ -111,7 +111,18 @@ S32	ParamsCPU(void)
 	S32	result	;
 	S32	i	;
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE write the 0 into str[256], past
+	 * str, and leave str[255] unset, so that an argument of 255
+	 * characters or more, which strncpy copies without its 0, is read
+	 * past str. The 0 goes into str[255], as the Classic 3.2.4 puts it
+	 * in ParamsSvga and ParamsOS.
+	 */
+#ifdef	FIXES
+	str[255] = 0	;
+#else
 	str[256] = 0	;
+#endif
 	result = FALSE	;
 
 	i = 1	;

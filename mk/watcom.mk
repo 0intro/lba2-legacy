@@ -1,6 +1,8 @@
 # watcom.mk builds the CD's programs of 1997, LBA2.DOS of July 3 for
-# dos-386-watcom and LBA2.EXE of June 25 for windows-386-watcom, by the
-# tools and flags that built them. The game compiles as sources/makefile
+# dos-386-watcom and LBA2.EXE of June 25 for windows-386-watcom, and with
+# FIXES=1 the fixes of their faults, which the code holds under #ifdef
+# FIXES (IFDEF FIXES in the assembly). Each is built with the tools and
+# the flags that built the CD's. The game compiles as sources/makefile
 # and sources/win/lba2.mk1 compile it, with LBA2BUILD at 970703 or
 # 970625, and 3DEXT as the game, followed for DOS by -d2 -of. LIB386's
 # libraries take the members and flags of their makefiles, MSS 3.6B and
@@ -14,8 +16,9 @@
 # (tools/dosrun), behind a clock tools/dosclock.py stops at the CD's
 # stamps: version.c's compile, and for Windows the link and the
 # resources, the build's directory on DOSBox's O:. make test compares the
-# program's SHA-256 with dos/lba2.sums or win/lba2.sums, the CD's, and
-# make c99 compiles the C as C99 (below).
+# program's SHA-256 with dos/lba2.sums or win/lba2.sums, the CD's, or
+# with FIXES=1 with dos/lba2-fixes.sums or win/lba2-fixes.sums, and make
+# c99 compiles the C as C99 (below).
 
 W=tools/wtool
 DOSRUN=tools/dosrun -n -q
@@ -23,9 +26,13 @@ MLFIX=python3 -I tools/mlfix.py
 # a path as DOS names it
 dospath=$(subst /,\,$(1))
 
+# the fixes' define for Watcom's compilers and wasm, and for ML
+FIXESC=$(if $(FIXES),-dFIXES)
+FIXESA=$(if $(FIXES),-DFIXES)
+
 # LIB386's flags, its C's and its assembly's, and each library's own
-LIBC=-d_BUILDING_LIB -d1 -oaxt -zq -s -w3 -mf -dLIB_LOCAL
-LIBA=-nologo -Cx -Zm -c -W0 -Sa -Zd
+LIBC=-d_BUILDING_LIB -d1 -oaxt -zq -s -w3 -mf -dLIB_LOCAL $(FIXESC)
+LIBA=-nologo -Cx -Zm -c -W0 -Sa -Zd $(FIXESA)
 system_C=-4r
 system_A=-DREG_CALL -Cp
 svga_C=-4r -ew -zp8
@@ -60,16 +67,16 @@ RADML=$(addprefix lib386/ail/mss/,mssasm mssmix)\
 # stamp of version.c's compile, LIB386's target flags in C and in
 # assembly, and the program.
 GAMEC_dos=-hw -oneatxz -zp2 -5r -zq -s -w3 -bt=DOS -dDOS4GW\
-	-dONE_GAME_DIRECTORY -d1 -dCDROM -dLBA2BUILD=970703
+	-dONE_GAME_DIRECTORY -d1 -dCDROM -dLBA2BUILD=970703 $(FIXESC)
 GAMEC_windows=-w4 -e25 -d_WIN32 -dONE_GAME_DIRECTORY -dLBA_GAME -dCDROM -zq\
-	-otexan -d1 -zld -5r -bt=nt -mf -dLBA2BUILD=970625
-GAMEA_dos=-nologo -Cx -Zm -Zi -c -W0 -Sa
+	-otexan -d1 -zld -5r -bt=nt -mf -dLBA2BUILD=970625 $(FIXESC)
+GAMEA_dos=-nologo -Cx -Zm -Zi -c -W0 -Sa $(FIXESA)
 GAMEA_windows=-Zd -W3 -nologo -D_WIN32 -c -Cx -Zm -Sa -DNoLanguage=SYSCALL\
-	'-Djumps=;'
+	'-Djumps=;' $(FIXESA)
 GAMEINC_dos=lib386/h
 GAMEINC_windows=lib386/h:$(O)/dx
 EXTC_dos=-hw -oneatxz -zp2 -5r -zq -s -w3 -bt=DOS -dDOS4GW\
-	-dONE_GAME_DIRECTORY -dCDROM -dLBA_GAME -d2 -of
+	-dONE_GAME_DIRECTORY -dCDROM -dLBA_GAME -d2 -of $(FIXESC)
 EXTC_windows=$(GAMEC_windows)
 STAMP_dos=07/03/1997 16:37:50
 STAMP_windows=06/19/1997 12:08:55
@@ -158,11 +165,11 @@ $(O)/lib386/%.obj: lib386/%.c $(W106_OK) $(OLDH)
 
 $(RADWASM:%=$(O)/%.obj): $(O)/%.obj: %.asm $(W106_OK)
 	@mkdir -p $(@D)
-	$(W) wasm -q -fo=$@ $<
+	$(W) wasm -q $(FIXESC) -fo=$@ $<
 
 $(RADML:%=$(O)/%.obj): $(O)/%.obj: %.asm $(ML_OK)
 	@mkdir -p $(@D)
-	$(W) ml -nologo -c -Cx -Fo$@ $<
+	$(W) ml -nologo -c -Cx $(FIXESA) -Fo$@ $<
 	$(MLFIX) $@
 
 # version.c, compiled behind the clock stopped at its stamp, its
@@ -352,15 +359,16 @@ c99: $(C99OK)
 
 -include $(wildcard $(C99O)/ow/*/*.d $(C99O)/ow/*/*/*.d $(C99O)/ow/*/*/*/*.d)
 
-# SUMS holds the CD's SHA-256 of the program. LBA2.DOS also comes with
-# its map's symbols and its image as tools/le2elf.py lays it out, on
-# which the oracle runs: oraclerun flags holds each test's digest from
-# seed 1 to the vectors, with flags given to asmoracle, those on the
-# game's data where flags give it.
-SUMS_dos=dos/lba2.sums
-SUMS_windows=win/lba2.sums
+# SUMS holds the CD's SHA-256 of the program, or with FIXES=1 the
+# fixes'. With FIXES=1 LBA2.DOS also comes with its map's symbols and
+# its image as tools/le2elf.py lays it out, on which the oracle runs:
+# oraclerun flags holds each test's digest from seed 1 to the vectors,
+# with flags given to asmoracle, those on the game's data where flags
+# give it.
+SUMS_dos=dos/lba2$(if $(FIXES),-fixes).sums
+SUMS_windows=win/lba2$(if $(FIXES),-fixes).sums
 
-ifeq ($(OS),dos)
+ifeq ($(OS)$(FIXES),dos1)
 $(O)/lba0.sym: $(PROGRAM) tools/wmap2sym.py
 	python3 -I tools/wmap2sym.py $(O)/LBA0.map $(PROGRAM) > $@.tmp
 	mv $@.tmp $@
@@ -384,8 +392,8 @@ vectors: $(ORACLEDEPS)
 	mv $(VECTORS).tmp $(VECTORS)
 endif
 
-# test holds the program to its sums, and LBA2.DOS to the vectors of
-# seed 1 on its image alone.
+# test holds the program to its sums, and LBA2.DOS with the fixes to the
+# vectors of seed 1 on its image alone.
 test: all $(ORACLEDEPS)
 	cd $(O) && sha256sum $(notdir $(PROGRAM)) | diff ../../$(SUMS_$(OS)) -
 	$(call oraclerun,)
