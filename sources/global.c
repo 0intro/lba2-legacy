@@ -236,6 +236,15 @@ S32	AdvancedOptions = TRUE ;
  * alone with 0. Taken from the Classic 3.2.4.
  */
 S32	EnableGamepad = TRUE ;
+/*
+ * FEATURE: a save's file named after the name it is saved under,
+ * SAVE\<name>.LBA, and renamed when the save is written under a new
+ * name, where lba2.cfg's LongSaveNames is 1, the default, and S and a
+ * number with 0. A save whose file a folder the port only reads holds,
+ * the Classic's, keeps its file's name. Taken from the Classic 3.2.4,
+ * as LBA2.EXE names them.
+ */
+S32	LongSaveNames = TRUE ;
 #endif
 S32	Island = 0	;
 S32	Planet = 0	;

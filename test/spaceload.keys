@@ -1,0 +1,59 @@
+# The Classic's saves, each file named after the name it is saved
+# under (-f, five in SAVE):
+# Load game and the list of their names, the save named with a space
+# loaded, F2 and Return twice to save over it under its name, F3 and
+# the list again, then the save with a space before its dot and the one
+# whose file is named apart from the name it holds, loaded in turn.
+# Each step waits long and each key is held 0.4 s, the arrows 0.1 s,
+# below the lists' repeat at 150 ms, for a busy machine.
+
+sleep 45
+shot menu
+hold 0.1
+key Down
+sleep 4
+hold 0.4
+key Return
+sleep 8
+shot list
+hold 0.1
+key Down
+sleep 3
+key Down
+sleep 3
+shot onprison
+hold 0.4
+key Return
+sleep 25
+shot loaded
+key F2
+sleep 8
+shot savelist
+key Return
+sleep 5
+shot name
+key Return
+sleep 15
+key F3
+sleep 8
+shot list2
+hold 0.1
+key Up
+sleep 3
+shot onspace
+hold 0.4
+key Return
+sleep 25
+shot loaded2
+key F3
+sleep 8
+hold 0.1
+key Down
+sleep 3
+key Down
+sleep 3
+shot onten
+hold 0.4
+key Return
+sleep 25
+shot loaded3

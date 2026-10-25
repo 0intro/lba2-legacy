@@ -285,6 +285,7 @@ sys/files.c #include <sys/utime.h> lba2	game: each game's file calls, lib386's O
 sys/files.c AddExt lba1	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
 sys/files.c Close lba1	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
 sys/files.c Delete apart	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
+sys/files.c FileReadOnly lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 sys/files.c FileSize lba1	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
 sys/files.c OpenRead lba1	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
 sys/files.c OpenReadWrite lba1	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2

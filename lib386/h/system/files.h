@@ -115,6 +115,12 @@ extern	U32	Delete(char *name)		;
 //--------------------------------------------------------------------------//
 extern	U32	FileSize( char *name )		;
 
+#ifndef	__WATCOMC__
+//--------------------------------------------------------------------------//
+// FEATURE: whether a folder the port only reads, the Classic's, holds the file, under the preferences' copy or alone, for the game's LongSaveNames (sys/files.c). The port's own.
+extern	S32	FileReadOnly( char *name )	;
+#endif
+
 //--------------------------------------------------------------------------//
 #ifdef	__cplusplus
 }

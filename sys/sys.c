@@ -62,6 +62,7 @@ static Gamekey	gamekeys[] = {
 	{"SeamlessCubeChange", 1},
 	{"RaiseMagicAddPenguins", 1},
 	{"VideoFullScreen", 1},
+	{"LongSaveNames", 1},
 	{"AdvancedOptions", 1},
 };
 
