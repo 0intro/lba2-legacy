@@ -25,9 +25,11 @@ void	meminit(void);
 /* video.c */
 void	wideinit(int, int);
 int32_t	SetFullScreen(int32_t);
+int32_t	SetSmoothScaling(int32_t);
 int32_t	SetWideScreen(int32_t);
 
 /* sys.c */
+int32_t	readdisplaynum(void);
 int32_t	gamekey(char*);
 char*	gamekeyname(int);
 
@@ -41,8 +43,14 @@ uint64_t	sdlnanos(void);
 void	sdlsleep(uint64_t);
 void	sdlshow(void);
 void	sdldesktop(int*, int*);
+void	sdldisplay(void);
 void	setdisplay(int, int);
+uint64_t	sdlwindowframe(void);
+uint64_t	sdlrefresh(void);
+void	setrefresh(uint64_t);
+void	sdlvsync(int);
 void	sdlscreen(void);
+void	sdlfilter(int);
 void	sdlsize(void);
 void	sdlfullscreen(int);
 void	sdlgamepad(void);
@@ -69,6 +77,10 @@ uint64_t	pumps(void);
 uint32_t	shown(void);
 void	vsync(void);
 void	framesync(void);
+uint64_t	framepace(uint64_t, uint64_t);
+int	vsyncframes(uint64_t, uint64_t);
+void	displayvsync(void);
+int32_t	SetDisplaySync(int32_t);
 
 /* mss.c: MSS's timer service, at each of the PIT's interrupts */
 void	pitirq(void);

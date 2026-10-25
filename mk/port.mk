@@ -137,6 +137,7 @@ TESTS=\
 	keybtest\
 	widetest\
 	clocktest\
+	scaletest\
 
 TESTS_linux=\
 	padtest\
@@ -192,6 +193,11 @@ CLOCKTEST=\
 	test/clocktest.o\
 	sys/timer.o\
 	lib386/system/timerdos.o\
+
+# scaletest: SDL's renderers' scale modes, which sys/sdl.c gives the
+# screen, held to what each must give (test/scaletest.c).
+SCALETEST=\
+	test/scaletest.o\
 
 # padtest: sys/sdl.c's gamepad held to what each event must give, on
 # SDL's virtual gamepad (test/padtest.c).
@@ -299,6 +305,9 @@ $(O)/clocktest$(EXE): $(addprefix $(O)/,$(CLOCKTEST)) $(MANIFEST)
 $(O)/padtest$(EXE): $(addprefix $(O)/,$(PADTEST)) $(MANIFEST)
 	$(LINK) $(SDLLIBS)
 
+$(O)/scaletest$(EXE): $(addprefix $(O)/,$(SCALETEST)) $(MANIFEST) $(SDLLIBS_$(OS))
+	$(COMPILE) $(LD) -o $@ $(addprefix $(O)/,$(SCALETEST)) $(MANIFEST) $(SDLLIBS)
+
 # sys/'s files, each with the headers it reads.
 $(PORTGAME:%=$(O)/%.o): $(O)/%.o: %.c
 	@mkdir -p $(@D)
@@ -360,8 +369,8 @@ $(O)/%.o: %.c
 		$(call c99defs,$<) -c -o $@ $<
 
 # The unit tests, with POSIX's declarations on Linux: keybtest reads the
-# game's headers, padtest SDL's.
-$(patsubst %,$(O)/test/%.o,$(filter-out keybtest,$(TESTS))):\
+# game's headers, padtest and scaletest SDL's.
+$(patsubst %,$(O)/test/%.o,$(filter-out keybtest scaletest,$(TESTS))):\
 		$(O)/%.o: %.c
 	@mkdir -p $(@D)
 	$(COMPILE) $(CFLAGS) $(NEWFLAGS) $(DEFS_$(OS)) -c -o $@ $<
@@ -370,8 +379,8 @@ $(O)/test/keybtest.o: test/keybtest.c
 	@mkdir -p $(@D)
 	$(COMPILE) $(CFLAGS) $(NEWFLAGS) -include sys/compat.h -Ilib386/h -c -o $@ $<
 
-# padtest reads SDL's headers.
-$(O)/test/padtest.o: test/padtest.c $(SDLDEP_$(OS))
+# padtest and scaletest read SDL's headers.
+$(O)/test/padtest.o $(O)/test/scaletest.o: $(O)/test/%.o: test/%.c $(SDLDEP_$(OS))
 	@mkdir -p $(@D)
 	$(COMPILE) $(CFLAGS) $(NEWFLAGS) $(SDLCFLAGS) -c -o $@ $<
 
