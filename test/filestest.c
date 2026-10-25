@@ -64,19 +64,23 @@
  * fills a hole with zeros, refuses the reads and writes its open leaves
  * out and writes past 64 MB, and the port's handles stop at 16.
  * _dos_findfirst lists the preferences' and the game's files as one,
- * sorted whatever the case, however many, 8.3 names in upper case, each
- * dated as its file within DOS's dates. A file whose host's path runs
- * past the port's 1024 bytes is read from the next game directory that
- * holds it, never under its name cut to fit, and a write of it is
- * refused. A name kept with ISO 9660's last dot, README., is read as
- * README where the name itself is missing. The CD, D:, is read alone.
- * Given the Classic's Common, a game directory, each jingle
- * MUSIC\NAME.WAV, LOGADPCM, JADPCM01 and TADPCM1, which it holds as
- * Music\NAME.ogg and Music\track1.ogg, is a WAV file of 16-bit samples,
- * its header that of its OGG's rate, channels and frames, its samples
- * those the decoder gives from the start, read through in parts and
- * sought back and forth, and a jingle it lacks opens none, nor one of
- * its Music as the CD's root. Each failure is a line, and filestest
+ * sorted whatever the case, however many: in C:\LBA2\SAVE each name a
+ * DOS path names, in its own case and of 245 characters at most, but
+ * the private names, and elsewhere 8.3 names in upper case, each dated
+ * as its file within DOS's dates. A Save bound read only at SAVE, as
+ * the Classic's, lists under the preferences' copy a write over one of
+ * its files makes, and comes back when a removal takes that copy. A
+ * file whose host's path runs past the port's 1024 bytes is read from
+ * the next game directory that holds it, never under its name cut to
+ * fit, and a write of it is refused. A name kept with ISO 9660's last
+ * dot, README., is read as README where the name itself is missing. The
+ * CD, D:, is read alone. Given the Classic's Common, a game directory,
+ * each jingle MUSIC\NAME.WAV, LOGADPCM, JADPCM01 and TADPCM1, which it
+ * holds as Music\NAME.ogg and Music\track1.ogg, is a WAV file of 16-bit
+ * samples, its header that of its OGG's rate, channels and frames, its
+ * samples those the decoder gives from the start, read through in parts
+ * and sought back and forth, and a jingle it lacks opens none, nor one
+ * of its Music as the CD's root. Each failure is a line, and filestest
  * exits 1 after any.
  */
 
@@ -915,6 +919,104 @@ dates(void)
 	}
 }
 
+/*
+ * The saves' folder, C:\LBA2\SAVE: its names in their own case, long or
+ * spaced ones too, its directories' names as well, and 8.3 names in
+ * upper case below it and elsewhere.
+ */
+static void
+saves(void)
+{
+	char want[256];
+
+	put("pref/SAVE/En prison.LBA", "spaced");
+	put("game0/SAVE/Zoe 31 .LBA", "a space before the dot");
+	put("game1/SAVE/Parachutes.LBA", "ten");
+	put("pref/SAVE/Cochons.LBA", "short");
+	put("pref/SAVE/.x.LBA", "dot");
+	put("pref/SAVE/shoot/lba00001.pcx", "shot");
+	put("pref/SAVE/shoot/long shot.pcx", "long");
+	put("pref/VOX/en_000.vox", "voice");
+	put("pref/VOX/long voice.vox", "long");
+	snprintf(want, sizeof want, "%s", ".x.LBA 3\nCochons.LBA 5\nEn prison.LBA 6\nParachutes.LBA 3\nZoe 31 .LBA 22\n");
+	lists("C:\\LBA2\\SAVE\\*.LBA", want);
+	lists("save\\*.lba", want);
+	listsattr("C:\\LBA2\\SAVE\\*.*", _A_SUBDIR,
+		".x.LBA 3\nCochons.LBA 5\nEn prison.LBA 6\nParachutes.LBA 3\nshoot 0 dir\nZoe 31 .LBA 22\n");
+	reads("C:\\LBA2\\SAVE\\En prison.LBA", "spaced");
+	reads("SAVE\\ZOE 31 .LBA", "a space before the dot");
+	reads("SAVE\\Parachutes.LBA", "ten");
+	lists("C:\\LBA2\\SAVE\\shoot\\*.PCX", "LBA00001.PCX 4\n");
+	lists("C:\\LBA2\\VOX\\*.VOX", "EN_000.VOX 5\n");
+}
+
+#ifndef _WIN32
+/*
+ * The saves' folder's names a Windows host refuses or whose path runs
+ * past its 260 characters: a \ and a : left out, 245 characters in, 246
+ * out.
+ */
+static void
+longsaves(void)
+{
+	char name[Npath], path[Npath], want[512];
+	size_t n;
+
+	put("pref/SAVE/En prison.LBA", "spaced");
+	put("pref/SAVE/a\\b.LBA", "x");
+	put("pref/SAVE/a:b.LBA", "x");
+	n = 245 - strlen(".LBA");
+	memset(name, 'z', n);
+	strcpy(name + n, ".LBA");
+	snprintf(path, sizeof path, "pref/SAVE/%s", name);
+	put(path, "245");
+	snprintf(path, sizeof path, "pref/SAVE/y%s", name);
+	put(path, "246");
+	snprintf(want, sizeof want, "En prison.LBA 6\n%s 3\n", name);
+	lists("C:\\LBA2\\SAVE\\*.LBA", want);
+	snprintf(path, sizeof path, "SAVE\\%s", name);
+	reads(path, "245");
+	writeall(path, O_WRONLY|O_CREAT|O_TRUNC, "written back");
+	snprintf(path, sizeof path, "pref/SAVE/%s", name);
+	holds(path, "written back");
+}
+#endif
+
+/*
+ * A Save bound read only at SAVE, as the Classic's: a write over one of
+ * its files goes to the preferences, whose copy lists in its place, in
+ * its own spelling, and a removal takes the preferences' copy alone.
+ */
+static void
+bound(void)
+{
+	char at[] = "SAVE", dir[Npath], err[256];
+
+	put("classic/Save/En prison.LBA", "classic's");
+	put("classic/Save/Zoe 31 .LBA", "classic's zoe");
+	put("classic/Save/Parachutes.LBA", "classic's ten");
+	put("pref/SAVE/ZOE 31 .LBA", "port's zoe");
+	snprintf(dir, sizeof dir, "%s", host("classic/Save"));
+	if (bindpath(0, at, dir, err, sizeof err) < 0) {
+		fail("bindpath %s: %s", dir, err);
+		return;
+	}
+	lists("C:\\LBA2\\SAVE\\*.LBA", "En prison.LBA 9\nParachutes.LBA 13\nZOE 31 .LBA 10\n");
+	reads("C:\\LBA2\\SAVE\\En prison.LBA", "classic's");
+	writeall("C:\\LBA2\\SAVE\\En prison.LBA", O_WRONLY|O_CREAT|O_TRUNC, "port's own");
+	reads("C:\\LBA2\\SAVE\\En prison.LBA", "port's own");
+	lists("C:\\LBA2\\SAVE\\*.LBA", "En prison.LBA 10\nParachutes.LBA 13\nZOE 31 .LBA 10\n");
+	holds("pref/SAVE/En prison.LBA", "port's own");
+	holds("classic/Save/En prison.LBA", "classic's");
+	removes("C:\\LBA2\\SAVE\\Parachutes.LBA", -1);
+	holds("classic/Save/Parachutes.LBA", "classic's ten");
+	removes("C:\\LBA2\\SAVE\\En prison.LBA", 0);
+	reads("C:\\LBA2\\SAVE\\En prison.LBA", "classic's");
+	lists("C:\\LBA2\\SAVE\\*.LBA", "En prison.LBA 9\nParachutes.LBA 13\nZOE 31 .LBA 10\n");
+	missing("pref/SAVE/En prison.LBA");
+	holds("classic/Save/En prison.LBA", "classic's");
+}
+
 /* The CD, read alone. */
 static void
 cd(void)
@@ -1459,6 +1561,11 @@ static void (*cases[])(void) = {
 	listings,
 	many,
 	dates,
+	saves,
+#ifndef _WIN32
+	longsaves,
+#endif
+	bound,
 	cd,
 	binds,
 	refused,

@@ -110,6 +110,7 @@ PORTOWN=\
 	sys/cpu\
 	sys/decode\
 	sys/files\
+	sys/install\
 	sys/mem\
 	sys/replay\
 	sys/sdl\
@@ -145,6 +146,7 @@ TESTS=\
 	keybtest\
 	widetest\
 	clocktest\
+	installtest\
 	cdimagetest\
 	scaletest\
 
@@ -207,6 +209,17 @@ CLOCKTEST=\
 	test/clocktest.o\
 	sys/timer.o\
 	lib386/system/timerdos.o\
+
+# installtest: the install the port finds where it starts, and the
+# game's files through its binds.
+INSTALLTEST=\
+	test/installtest.o\
+	sys/install.o\
+	sys/files.o\
+	sys/compat.o\
+	sys/cdimage.o\
+	sys/decode.o\
+	sys/lba2cfg.o\
 
 # cdimagetest: a CD's image read as the CD.
 CDIMAGETEST=\
@@ -330,6 +343,9 @@ $(O)/widetest$(EXE): $(addprefix $(O)/,$(WIDETEST)) $(MANIFEST)
 
 $(O)/clocktest$(EXE): $(addprefix $(O)/,$(CLOCKTEST)) $(MANIFEST)
 	$(LINK)
+
+$(O)/installtest$(EXE): $(addprefix $(O)/,$(INSTALLTEST) $(DECODE)) $(MANIFEST)
+	$(LINK) -lm
 
 $(O)/cdimagetest$(EXE): $(addprefix $(O)/,$(CDIMAGETEST) $(DECODE)) $(MANIFEST)
 	$(LINK) -lm

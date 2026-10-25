@@ -1,8 +1,10 @@
 /*
  * What Watcom's dos.h gave the 1997 code: the search for files, the
  * drive, and the critical error handler's installation, as the DOS
- * build declared them. Included by compat.h and by the port files that
- * implement these.
+ * build declared them, but a file's name, as long as the Windows
+ * build's run-time gave it, for the saves' long names
+ * (sys/files.c's _dos_findfirst). Included by compat.h and by the port
+ * files that implement these.
  */
 #define _A_NORMAL	0x00
 #define _A_RDONLY	0x01
@@ -24,7 +26,7 @@ struct find_t
 	unsigned short	wr_time;
 	unsigned short	wr_date;
 	uint32_t	size;
-	char		name[13];
+	char		name[256];	/* 8.3, or in SAVE a long name (sys/files.c) */
 };
 
 unsigned	_dos_findfirst(const char*, unsigned, struct find_t*);
