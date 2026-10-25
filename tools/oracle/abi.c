@@ -15,7 +15,7 @@
 
 uintptr_t	abifn;
 uint32_t	abiebp, abiesp, abibroke;
-uint32_t	regesp0, regesp1;
+uint32_t	regesp0, regesp1, regflags;
 
 #ifndef REPLAY
 __asm__(
@@ -79,8 +79,8 @@ __asm__(
 /*
  * regcall(fn, r) calls fn as the assembly calls its register entries:
  * with EAX to EBP as r holds them, and the direction flag clear. What
- * fn leaves in them goes back into r. ESP and the registers the
- * convention keeps are put back.
+ * fn leaves in them goes back into r, and its flags into regflags. ESP
+ * and the registers the convention keeps are put back.
  */
 uintptr_t	regfn;
 Regs	*regp;
@@ -109,6 +109,8 @@ __asm__(
 	"	movl 0(%eax), %eax\n"
 	"	cld\n"
 	"	call *regfn\n"
+	"	pushfl\n"
+	"	popl regflags\n"
 	"	pushl %eax\n"
 	"	movl regp, %eax\n"
 	"	popl 0(%eax)\n"
@@ -167,6 +169,8 @@ __asm__(
 	"	cld\n"
 	"	call *regfn\n"
 	"	movl %esp, regesp1\n"
+	"	pushfl\n"
+	"	popl regflags\n"
 	"	pushl %eax\n"
 	"	movl regp, %eax\n"
 	"	popl 0(%eax)\n"

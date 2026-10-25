@@ -764,7 +764,15 @@ Jmp_SolidFogZBuf	ENDP
 
 
 Jmp_TrameFogZBuf	PROC
+			; FIXED: LBA2.DOS and LBA2.EXE take Fill_Logical_Palette's
+			; first entry, whatever the polygon's color, here and in
+			; Jmp_TrameFogNZW. Take its color's entry, as Jmp_TrameFog
+			; does.
+IFDEF	FIXES
+			mov	bl,[Fill_Logical_Palette+ebx]
+ELSE
 			mov	bl,[Fill_Logical_Palette]
+ENDIF
 			mov	eax,Offset Filler_TrameZBuf
 
 			mov	[Fill_Filler],eax
@@ -858,7 +866,11 @@ Jmp_SolidFogNZW		ENDP
 
 
 Jmp_TrameFogNZW		PROC
+IFDEF	FIXES
+			mov	bl,[Fill_Logical_Palette+ebx]
+ELSE
 			mov	bl,[Fill_Logical_Palette]
+ENDIF
 			mov	eax,Offset Filler_TrameNZW
 
 			mov	[Fill_Filler],eax

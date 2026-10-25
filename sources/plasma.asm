@@ -54,6 +54,20 @@ Do_Plasma		PROC
 			dec	ebp
 			mov	byte ptr [Nb_Pts_Control],ch
 
+			; FIXED: LBA2.DOS and LBA2.EXE count the lines and the
+			; control points with a byte, and the points between two
+			; control points with a long, each from its number or its
+			; number less one, and run 256 lines, 256 control points or
+			; 2^32 points where there is none to run: a plasma of no
+			; control point, of one, or of an Interleave of 0 writes
+			; far past TabVirgule and the texture. Leave each such
+			; loop at once, here, at @@Col and at @@Fill and
+			; @@Fill_Last.
+IFDEF	FIXES
+			test	ch,ch
+			jz	@@NoPoint
+ENDIF
+
 			mov	dl,ch
 			mov	esi,dword ptr [esi].Plasma_PTR_TabVirgule
 @@Lines:
@@ -63,6 +77,9 @@ Do_Plasma		PROC
 			mov	edi,esi			; Memo le ptr de controle
 			dec	ch			; si 4 pts de controle, alors 3 iterations plus le cas particulier
 							; du dernier point, qui doit boucler avec le premier
+IFDEF	FIXES
+			jz	@@Last
+ENDIF
 @@Col:
 			mov	edx,ebp
 			xor	ebx,ebx
@@ -82,6 +99,10 @@ Do_Plasma		PROC
 			adc	eax,1
 
 			sar	eax,1
+IFDEF	FIXES
+			test	edx,edx
+			jz	@@Filled
+ENDIF
 @@Fill:
 			add	ebx,eax
 			dec	edx
@@ -90,11 +111,18 @@ Do_Plasma		PROC
 			lea	esi,[esi+2]
 
 			jne	@@Fill
+IFDEF	FIXES
+@@Filled:
+ENDIF
 
 			dec	ch
 			jne	@@Col
 
+IFDEF	FIXES
+@@Last:							; Traite le dernier point
+ELSE
 							; Traite le dernier point
+ENDIF
 			mov	edx,ebp
 			xor	ebx,ebx
 
@@ -113,6 +141,10 @@ Do_Plasma		PROC
 			adc	eax,1
 
 			sar	eax,1
+IFDEF	FIXES
+			test	edx,edx
+			jz	@@Filled_Last
+ENDIF
 @@Fill_Last:
 			add	ebx,eax
 			dec	edx
@@ -121,6 +153,9 @@ Do_Plasma		PROC
 			lea	esi,[esi+2]
 
 			jne	@@Fill_Last
+IFDEF	FIXES
+@@Filled_Last:
+ENDIF
 
 
 			pop	ecx
@@ -208,6 +243,13 @@ Do_Plasma		PROC
 			pop	ebp
 
 			ret
+IFDEF	FIXES
+@@NoPoint:
+			pop	edi
+			pop	esi
+			pop	ebp
+			ret
+ENDIF
 
 Do_Plasma		ENDP
 

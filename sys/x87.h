@@ -19,6 +19,7 @@ void	fld64(const double*);
 void	fldst(int);
 void	fild16(const int16_t*);
 void	fild32(const int32_t*);
+void	fild64(const int64_t*);
 void	fldz(void);
 void	fld1(void);
 
@@ -32,6 +33,7 @@ void	fist16(int16_t*);
 void	fistp16(int16_t*);
 void	fist32(int32_t*);
 void	fistp32(int32_t*);
+void	fistp64(int64_t*);
 
 void	fadd32(const float*);
 void	fadd64(const double*);

@@ -42,8 +42,10 @@
  *		the 3D library's pointers through Chooser from their start,
  *		the 387 under each control word of cws, ObjectDisplay
  *		finding its body through TransFctBody at times, bodies at
- *		odd offsets and spheres on the camera's plane or as large
- *		as their words hold among them
+ *		odd offsets, spheres on the camera's plane or as large as
+ *		their words hold, blocks of no polygons, counts of lines,
+ *		spheres and groups of 0 or less and lines of types past
+ *		Poly_Jump among them
  *	affgame	the same on BODY.HQR's bodies, under -g
  *
  * Both sides draw into apoly.c's arena, the screen and the Z buffer
@@ -54,13 +56,7 @@
  * lib386/pol_work, ScreenXMin to ScreenYMax among them, the pointers
  * Chooser sets, the code they patch and the 387 are compared. Ours
  * runs alone first, its state kept and put back, Fill_Poly weighing
- * each polygon: a case where the assembly would fault runs on neither
- * side, a polygon whose slopes idiv cannot hold in its fillers, a
- * projection by integers whose quotient leaves the longs, or in
- * isometry a point of depth 0, which divides 2^30 for W. The factors
- * of the projection stay within 2^11, which keeps a sphere's radius
- * within idiv's quotient, and a line's Z in the Z buffer comes in
- * perspective alone, where aff_obj.asm computes it.
+ * each polygon's type for the kind of Fill_Color it leaves.
  */
 
 /* aff_obj.c's data, in aff_obj.asm's order, and its forms of TestVisible */
@@ -877,13 +873,15 @@ rndnormal(U8 *p, U32 group)
 
 /*
  * A random body at b: points in groups, a normal each, faces' normals,
- * blocks of polygons of every type and kind, lines, spheres and
- * textures, of animated's Info, its sorting and transparency random,
- * its points and its polygons at odd offsets at times. Where kind is
- * Wide, its points lie across the words at one depth before
- * viewwide's camera, but four about the camera, the centres of half
- * its spheres. Where kind is Far, its points lie 2^15 away, about the
- * axis at times, its spheres as large as their words hold. Its bytes.
+ * blocks of polygons of every type and kind, of none at times, lines,
+ * of types past Poly_Jump at times, spheres and textures, the counts of
+ * lines and spheres below 0 where there are none and of groups 0 or
+ * less at times, of animated's Info, its sorting and transparency
+ * random, its points and its polygons at odd offsets at times. Where
+ * kind is Wide, its points lie across the words at one depth before
+ * viewwide's camera, but four about the camera, the centres of half its
+ * spheres. Where kind is Far, its points lie 2^15 away, about the axis
+ * at times, its spheres as large as their words hold. Its bytes.
  */
 static U32
 rndbody(U8 *b, int animated, int kind)
@@ -993,6 +991,8 @@ rndbody(U8 *b, int animated, int kind)
 	o = opo;
 	while (np > 0) {
 		n = (U32)rndin(1, 30);
+		if (rnd()%16 == 0)
+			n = 0;
 		if (n > np)
 			n = np;
 		np -= n;
@@ -1026,7 +1026,7 @@ rndbody(U8 *b, int animated, int kind)
 				put16(b + o + (quad ? 14 : 6), rnd() % nt);
 			else if (type > 7 && quad) {
 				put16(b + o + 28, rnd() % nt);
-				put16(b + o + 30, 0);
+				put16(b + o + 30, rnd()%4 == 0 ? rnd() : 0);
 			} else if (type > 7)
 				put16(b + o + 6, rnd() % nt);
 		}
@@ -1036,6 +1036,8 @@ rndbody(U8 *b, int animated, int kind)
 		put16(b + o, 0);
 		if (rnd()%16 == 0)
 			put16(b + o, (U32)rndin(1, 2));
+		if (rnd()%32 == 0)
+			put16(b + o, (U32)rndin(3, 159));
 		put16(b + o + 2, rnd());
 		put16(b + o + 4, rnd() % npts);
 		put16(b + o + 6, rnd() % npts);
@@ -1072,6 +1074,8 @@ rndbody(U8 *b, int animated, int kind)
 	put32(b, w);
 	put16(b + 4, Hdr);
 	put32(b + 32, ng);
+	if (rnd()%16 == 0)
+		put32(b + 32, (U32)-rndin(0, 2));
 	put32(b + 36, og);
 	put32(b + 40, npts);
 	put32(b + 44, op);
@@ -1082,8 +1086,12 @@ rndbody(U8 *b, int animated, int kind)
 	put32(b + 64, ne - nl - ns);
 	put32(b + 68, opo);
 	put32(b + 72, nl);
+	if (nl == 0 && rnd()%8 == 0)
+		put32(b + 72, (U32)-rndin(1, 3));
 	put32(b + 76, ol);
 	put32(b + 80, ns);
+	if (ns == 0 && rnd()%8 == 0)
+		put32(b + 80, (U32)-rndin(1, 3));
 	put32(b + 84, os);
 	put32(b + 88, nt);
 	put32(b + 92, ot);
@@ -1135,85 +1143,33 @@ objcall(int asm, void *arg)
 }
 
 /*
- * Fill_Poly as ours runs alone: each polygon weighed, its type kept for
- * the kind of Fill_Color it leaves, nothing drawn. A polygon of a
- * texture in perspective takes Ws within 2^20, the product of which by
- * a coordinate, shifted 8 bits down, Draw_Triangle's slopes hold in 32
- * bits.
+ * Fill_Poly as ours runs alone: each polygon's type kept for the kind
+ * of Fill_Color it leaves, nothing drawn.
  */
-static int	unsafe;
 static S32	types[Npts];
 static int	ntypes;
 
 static S32
 weigh(S32 type, S32 color, S32 n, Struc_Point *p)
 {
-	S32 k;
-
 	(void)color;
+	(void)n;
+	(void)p;
 	if (ntypes < (int)nelem(types))
 		types[ntypes++] = type;
-	if (!polysafe(p, (int)n, type))
-		unsafe = 1;
-	for (k = 0; k < n && type >= POLY_TEXTURE_Z; k++)
-		if ((S32)p[k].Pt_W > 1<<20 || (S32)p[k].Pt_W < -(1<<20))
-			unsafe = 1;
-	return 0;
-}
-
-/* whether idiv faults dividing n by d */
-static int
-idivfaults(int64_t n, S32 d)
-{
-	int64_t q;
-
-	if (d == 0)
-		return 1;
-	q = n / d;
-	return q < INT32_MIN || q > INT32_MAX;
-}
-
-/*
- * Whether the assembly would fault on the body's points as ours turned
- * them: ProjectList3DI's idiv, or in isometry a point of depth 0 for W.
- */
-static int
-pointsfault(const U8 *body)
-{
-	T_OBJ_POINT *p;
-	S32 n, k, x, y, z;
-
-	n = (S32)get32(body + 40);
-	for (k = 0; k < n && k < Npts; k++) {
-		p = &Obj_ListRotatedPoints[k];
-		if (TypeProj != TYPE_3D) {
-			if ((S32)((U32)p->Z + (U32)PosZWr) == 0)
-				return 1;
-			continue;
-		}
-		if (ProjectList != ProjectList3DI)
-			continue;
-		z = (S32)(0 - (U32)PosZWr - (U32)p->Z);
-		if (z < NearClip)
-			continue;
-		x = (S32)((U32)p->X + (U32)PosXWr);
-		y = (S32)(0 - ((U32)p->Y + (U32)PosYWr));
-		if (idivfaults((int64_t)x*LFactorX, z) || idivfaults((int64_t)y*LFactorY, z))
-			return 1;
-	}
 	return 0;
 }
 
 /*
- * Whether the case runs on both sides: ours alone first, its state
- * kept and put back about it, the screen and the Z buffer which its
- * lines and spheres draw in, Fill_Poly weighing its polygons.
+ * The case run by ours alone, its state kept and put back about it, the
+ * screen and the Z buffer which its lines and spheres draw in, Fill_Poly
+ * weighing its polygons.
  */
-static int
+static void
 weighcase(Case *c)
 {
 	static U8 *s, *zb;
-	int k, bad;
+	int k;
 
 	if (s == NULL) {
 		s = malloc(Maxpitch*Height);
@@ -1228,22 +1184,17 @@ weighcase(Case *c)
 	polyours(1);
 	a3dours(1);
 	datakeep(NULL, dprobe);
-	unsafe = 0;
 	ntypes = 0;
 	Fill_Poly = weigh;
 	x87reset();
 	objcall(0, c);
-	bad = unsafe || pointsfault(lBody);
 	databack(NULL, dprobe);
 	a3dours(0);
 	polyours(0);
 	memcpy(scr, s, Maxpitch*Height);
 	memcpy(zbuf, zb, 2*Maxpitch*Height);
-	if (bad)
-		return 0;
 	for (k = 0; k < ntypes; k++)
 		polycolor(types[k], c->mode);
-	return 1;
 }
 
 /*
@@ -1300,6 +1251,10 @@ view(S32 *t, int iso, int edge)
 			fy = rndin(0, 2048);
 		else
 			fy = rndin(100, 600);
+		if (rnd()%16 == 0) {
+			fx = rndin(0, 1<<20);
+			fy = rndin(0, 1<<20);
+		}
 		if (edge) {
 			clip = 1;
 			fx = 2048;
@@ -1373,11 +1328,10 @@ viewwide(S32 f)
 /*
  * The screen, the fillers and their mode, the clip window, the Z
  * buffer's factor, the CLUTs and the fog of both sides, the Z buffer at
- * its farthest or random, the screen random. A body with lines takes a
- * mode without the Z buffer in isometry.
+ * its farthest or random, the screen random.
  */
 static void
-fill(Case *c, int iso, int lines)
+fill(Case *c)
 {
 	S32 x0, x1, y0, y1;
 	U32 pitch;
@@ -1389,8 +1343,6 @@ fill(Case *c, int iso, int lines)
 	asm_SetScreenPitch((void*)sym("TabOffLine"));
 	SetScreenPitch(TabOffLine);
 	c->mode = (S32)(rnd() % 8);
-	if (iso && lines)
-		c->mode &= 3;
 	asm_Switch_Fillers((U32)c->mode);
 	Switch_Fillers((U32)c->mode);
 	x0 = 0;
@@ -1521,14 +1473,14 @@ setobj(T_OBJ_3D *o, U8 *body, U32 ng, int trans, S32 x, S32 y, S32 z)
  * the module's data, a place near the camera's target, the routine at
  * random, ObjectDisplay for an animated body, then weighed and run, a
  * wide or far body by BodyDisplay or BodyDisplay_AlphaBeta still
- * before viewwide's camera. Whether it agreed, -1 where it did not run.
+ * before viewwide's camera. Whether it agreed.
  */
 static int
 objcase(U8 *b, U32 n, T_OBJ_3D *obj, int k, int game, int kind)
 {
 	char what[160];
 	Case c;
-	int iso, edge, trans, lines;
+	int iso, edge, trans;
 	U32 ng;
 
 	memset(&c, 0, sizeof c);
@@ -1538,14 +1490,13 @@ objcase(U8 *b, U32 n, T_OBJ_3D *obj, int k, int game, int kind)
 	fpucw = cws[k % nelem(cws)];
 	iso = kind == Plain && rnd()%4 == 0;
 	edge = rnd()%16 == 0;
-	lines = get32(b + 72) != 0;
 	if (kind == Wide)
 		viewwide(2048);
 	else if (kind == Far)
 		viewwide(rndin(1<<17, 1<<20));
 	else
 		view(c.t, iso, edge);
-	fill(&c, iso, lines);
+	fill(&c);
 	regions[Rbody].img = (uintptr_t)b;
 	regions[Rbody].c = b;
 	regions[Rbody].n = regions[Rbody].nc = n;
@@ -1580,8 +1531,7 @@ objcase(U8 *b, U32 n, T_OBJ_3D *obj, int k, int game, int kind)
 	}
 	if (c.which == 2)
 		setobj(obj, b, ng, trans, c.x, c.y, c.z);
-	if (!weighcase(&c))
-		return -1;
+	weighcase(&c);
 	snprintf(what, sizeof what, "%s of %s %d, mode %d, %s, control word %#x", names[c.which],
 		game ? "BODY.HQR's body" : "random body", k, c.mode, iso ? "isometry" : "perspective", fpucw);
 	return runcase(&c, what);
@@ -1608,12 +1558,11 @@ static void
 affobj(void)
 {
 	U32 n;
-	int k, r, ran, kind, anim;
+	int k, kind, anim;
 
 	objstart();
 	rndbytes(tex, Ntex);
 	rndbytes(clut, Nclut);
-	ran = 0;
 	for (k = 0; k < Ncases; k++) {
 		if (k%Block == 0)
 			cpustart(&cpus[k/Block % nelem(cpus)]);
@@ -1623,13 +1572,9 @@ affobj(void)
 			kind = Wide + (int)(rnd() % 2);
 		anim = rnd()%4 != 0;
 		n = rndbody(body, anim, kind);
-		r = objcase(body, n, &obj, k, 0, kind);
-		if (r == 0)
+		if (!objcase(body, n, &obj, k, 0, kind))
 			break;
-		ran += r > 0;
 	}
-	if (k == Ncases && ran < Ncases/2)
-		fail("affobj: %d cases of %d ran", ran, Ncases);
 	objend();
 }
 
@@ -1638,7 +1583,7 @@ affgame(void)
 {
 	U8 *b;
 	U32 n;
-	int k, i, r, nb, ran;
+	int k, i, r, nb;
 
 	nb = hqrentries("BODY.HQR");
 	if (nb <= 0) {
@@ -1648,7 +1593,6 @@ affgame(void)
 	objstart();
 	rndbytes(tex, Ntex);
 	rndbytes(clut, Nclut);
-	ran = 0;
 	r = 1;
 	for (k = 0; k < nb && r != 0; k++) {
 		b = hqr("BODY.HQR", k, &n);
@@ -1661,13 +1605,9 @@ affgame(void)
 		memcpy(body, b, n);
 		free(b);
 		cpustart(&cpus[k % nelem(cpus)]);
-		for (i = 0; i < 2 && r != 0; i++) {
+		for (i = 0; i < 2 && r != 0; i++)
 			r = objcase(body, n, &obj, k, 1, Plain);
-			ran += r > 0;
-		}
 	}
-	if (r != 0 && ran < nb)
-		fail("affgame: %d cases of %d ran", ran, 2*nb);
 	objend();
 }
 

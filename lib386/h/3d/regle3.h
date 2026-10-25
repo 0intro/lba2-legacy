@@ -10,6 +10,17 @@ extern	"C"	{
 //****************************************************************************
 S32	RegleTrois(S32 Val1, S32 Val2, S32 NbSteps, S32 CurrentStep);
 
+/*
+ * FIXED: LBA2.DOS and LBA2.EXE put an idiv in place of each call, which
+ * faults where the quotient passes 32 bits. Each call goes to
+ * RegleTrois, which divides through LongIDiv.
+ */
+#ifdef	FIXES
+#pragma aux RegleTrois		"*"		\
+	parm caller	[ebx] [eax] [ecx] [edx]	\
+	modify exact	[eax edx]		\
+	value		[eax]
+#else
 #pragma aux RegleTrois		=		\
 "		test	ecx, ecx	"	\
 "		jle	exitregle3	"	\
@@ -21,6 +32,7 @@ S32	RegleTrois(S32 Val1, S32 Val2, S32 NbSteps, S32 CurrentStep);
 	parm caller	[ebx] [eax] [ecx] [edx]	\
 	modify exact	[eax edx]		\
 	value		[eax]
+#endif
 
 //****************************************************************************
 S32	BoundRegleTrois(S32 Val1, S32 Val2, S32 NbSteps, S32 CurrentStep);

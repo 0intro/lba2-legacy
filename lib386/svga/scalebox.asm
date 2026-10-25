@@ -38,6 +38,19 @@ ScaleBox	proc,	\
 		push	edi			; ys1
 		push	ecx			; ys0
 
+		; FIXED: LBA2.DOS and LBA2.EXE divide by the destination's
+		; width and height, which faults where one is 0, and draw
+		; far past the box where one is less. Draw nothing where one
+		; is 0 or less. Taken from the Classic 3.2.4.
+IFDEF	FIXES
+		mov	ecx, yd1
+		cmp	ecx, yd0
+		jl	nobox
+		mov	ecx, xd1
+		cmp	ecx, ebx
+		jl	nobox
+ENDIF
+
 		mov	edi, ptrd
 		mov	ecx, xd1
 
@@ -134,10 +147,21 @@ xloop:		mov	al, byte ptr[esi]
 		add	edi, esi		; width-delta x screen
 		mov	edx, [Hauteur]
 
+		; FIXED: LBA2.DOS and LBA2.EXE take the next line from the
+		; source's line before they step it, so that the first two
+		; lines both come from the first. Step it first. Taken from
+		; the Classic 3.2.4.
+IFDEF	FIXES
+		mov	eax, TabOffLine[eax*4]
+		add	ebp, eax
+
+		mov	esi, ebp
+ELSE
 		mov	esi, ebp
 		mov	eax, TabOffLine[eax*4]
 
 		add	ebp, eax
+ENDIF
 		dec	edx
 
 		mov	[Hauteur], edx
@@ -146,6 +170,13 @@ xloop:		mov	al, byte ptr[esi]
 		pop	ebp
 
 		ret
+
+IFDEF	FIXES
+nobox:		pop	ecx
+		pop	edi
+
+		ret
+ENDIF
 
 ScaleBox	endp
 

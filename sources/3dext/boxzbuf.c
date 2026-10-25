@@ -11,19 +11,20 @@ static S32	IncZ;
 
 /*
  * ZBufBoxOverWrite2 is boxzbuf.asm ZBufBoxOverWrite2: the box from
- * xmin, ymin to xmax, ymax and a column more copied from Screen to Log
- * where the Z buffer's word is below the box's Z, which goes from z1 on
- * the first line toward z0 on the last, each scaled by
- * Fill_ZBuffer_Factor and taken in its high 16 bits: 1 where every
- * pixel was copied, 0 else. The first line starts at TabOffLine[ymin],
- * the next ones ScreenPitch bytes on, the Z buffer's twice as many. A
- * box whose xmax comes before its xmin has one column, at xmin.
+ * xmin, ymin to xmax, ymax copied from Screen to Log where the Z
+ * buffer's word is below the box's Z, which goes from z1 on the first
+ * line toward z0 on the last, each scaled by Fill_ZBuffer_Factor and
+ * taken in its high 16 bits: 1 where every pixel was copied, 0 else.
+ * The first line starts at TabOffLine[ymin], the next ones ScreenPitch
+ * bytes on, the Z buffer's twice as many. A box whose xmax comes before
+ * its xmin has one column, at xmin.
  *
- * FIXED: the assembly divides by the box's lines and counts them down
- * to 0: a box of no line faults in the division and one of fewer runs
- * 2^32 lines, and a box whose xmax - xmin + 1 is 2^31 runs 2^31 + 1
- * columns. The C returns 1 for the first two, and runs one column for
- * the last, as for a box whose xmax comes before its xmin.
+ * FIXED: LBA2.DOS and LBA2.EXE divide by the box's lines and count them
+ * down to 0, so that a box of no line faults in the division and one of
+ * fewer runs 2^32 lines, and run a column more than the box, 2^31 + 1
+ * of them where xmax - xmin + 1 is 2^31. The assembly and the C return
+ * 1 for the first two, run the box's columns, and one column for the
+ * last, as for a box whose xmax comes before its xmin.
  */
 S32
 ZBufBoxOverWrite2(S32 z0, S32 z1, S32 xmin, S32 ymin, S32 xmax, S32 ymax)
@@ -39,7 +40,7 @@ ZBufBoxOverWrite2(S32 z0, S32 z1, S32 xmin, S32 ymin, S32 xmax, S32 ymax)
 		return 1;
 	z = (U32)z1*Fill_ZBuffer_Factor;
 	IncZ = (S32)((U32)z0*Fill_ZBuffer_Factor - z) / dy;
-	n = (S32)dx >= 1 ? dx + 1 : 1;
+	n = (S32)dx >= 1 ? dx : 1;
 	off = TabOffLine[ymin] + (U32)xmin;
 	log = (U8*)Log + off;
 	scr = (U8*)Screen + off;

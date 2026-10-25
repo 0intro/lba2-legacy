@@ -314,22 +314,25 @@ ROMotion4Decode(Xcf *x)
 
 /*
  * RCMotion4Decode is dec_xcf.asm RCMotion4Decode: each square from a
- * byte's columns and a byte's lines away. The assembly leaves its
- * unaligned bytes at the block's place in the frame before, where the
- * next blocks read them.
+ * byte's columns and a byte's lines away.
+ *
+ * FIXED: LBA2.DOS and LBA2.EXE leave the pointer to the unaligned bytes
+ * at the block's place in the frame before, where the next blocks read
+ * them. The assembly and the C keep it.
  */
 static int
 RCMotion4Decode(Xcf *x)
 {
+	U8 *base;
 	S32 dx, dy;
 	int k;
 
-	x->other = x->blk + DeltaBase;
+	base = x->blk + DeltaBase;
 	for (k = 0; k < 4; k++) {
 		dx = (S8)x->pad[0];
 		dy = (S8)x->pad[1];
 		x->pad += 2;
-		Tab_Addr[k] = x->other + dx + TabOfs[k] + dy*Scanline;
+		Tab_Addr[k] = base + dx + TabOfs[k] + dy*Scanline;
 	}
 	CopyMotion4(x);
 	return x->op - 60;

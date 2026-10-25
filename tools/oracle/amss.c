@@ -2172,8 +2172,8 @@ mssfiletest(void)
  */
 enum
 {
-	Lowa = 0xa5000,	/* the strings' */
-	Lowasize = 0xb000,
+	Lowa = 0xa8000,	/* the strings', past room for the image's code to grow */
+	Lowasize = 0x8000,
 	Lowb = 0xb1000,	/* the image's DOS memory */
 	Lowbsize = 0xf000,
 	Lowsize = 1<<20,	/* the megabyte a replay keeps */
@@ -3298,8 +3298,8 @@ msstimerstest(void)
 /*
  * MSS's clock in milliseconds on random timers, both sides: the PIT's
  * count read where it stands, at the edges of each millisecond too, the
- * interrupts counted, the last time given. Ours alone takes the time
- * past 4294967 seconds of the timers.
+ * interrupts counted, the last time given, the time past 4294967
+ * seconds of the timers among them.
  */
 static void
 mssclocktest(void)
@@ -3307,7 +3307,6 @@ mssclocktest(void)
 	Timers t;
 	Regs r;
 	uint32_t a, c, x, d, count;
-	uint64_t q;
 	int k;
 
 	pcinit();
@@ -3317,9 +3316,6 @@ mssclocktest(void)
 			t.ticks = rnd();
 		if (k % 3 == 0)
 			t.pitperiod = rnd() % 0x10000;
-		q = (uint64_t)t.pitperiod * t.ticks / 1000;
-		if (q >> 32 != 0)
-			t.ticks %= 100000;
 		if (k % 5 == 0)
 			t.divisor = rnd() % 8 == 0 ? 0 : rnd() % 16;
 		if (k % 7 == 0)
@@ -3369,8 +3365,11 @@ mssclocktest(void)
 		t.basems = rnd();
 		settimers(&t);
 		setpits(0, 0);
-		q = (uint64_t)t.pitperiod * t.ticks / 1000;
-		a = (uint32_t)q + t.basems;
+		regsinit(&r);
+		imageon();
+		regcall(sym("L8c25e"), &r);
+		imageoff();
+		a = r.eax;
 		c = timerms();
 		if (!same(&a, &c, 4)) {
 			fail("mssclock: past 32 bits, %u ms, want %u", c, a);

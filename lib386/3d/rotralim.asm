@@ -26,6 +26,12 @@
 
 RotTransListM	proc
 
+		; FIXED: LBA2.DOS and LBA2.EXE return for a count of 0 alone,
+		; and from one below 0 run through memory. Return for it too.
+IFDEF	FIXES
+		test		ecx, ecx
+		jle		Exit
+ENDIF
  		shl		ecx, 3
  		jz		Exit
 

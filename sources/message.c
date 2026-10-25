@@ -624,6 +624,17 @@ void    AddFileNameOnHD( char *filename, U32 size, U32 timer )
                 if ( !strcmp( pt->NameHD, filename ))   break   ;
         }
 
+        /*
+         * FIXED: LBA2.DOS and LBA2.EXE add a file past TabFileOnHD's
+         * MAX_FILE_VOICE entries, over TotalSizeFileHD, LanguageCD and
+         * NbFileOnHD after it, where VOX holds more than 90 voice
+         * files. Such a file stays out of the list, as the _GAM.VOX
+         * files do.
+         */
+#ifdef	FIXES
+        if( i == MAX_FILE_VOICE )       return ;
+#endif
+
         strcpy( pt->NameHD, filename )  ;//     Eventuelle recopie...
         pt->SaveTimer = timer           ;
         pt->SizeFileHD = size           ;
@@ -1734,6 +1745,9 @@ void    ExplainWinDial(void)
 S32     GereFlagDial( S32 text )
 {
         S32     ret = FALSE     ;
+#ifdef	FIXES
+        S32     size            ;
+#endif
 
         FlagMessageShade = TRUE ;
 
@@ -1777,8 +1791,21 @@ S32     GereFlagDial( S32 text )
 
                 // Optimisation : mise a jour des globales servant a
                 // GetMultiText pour ne pas charger le texte 2 fois
+                /*
+                 * FIXED: LBA2.DOS and LBA2.EXE copy the whole text into
+                 * BufferMultiText's 256 bytes, and a text past them
+                 * writes past the array. The copy stops at 256 bytes,
+                 * the text cut to 255 and its 0, as GetMultiText cuts it.
+                 */
+#ifdef	FIXES
+                size = SizeText                                 ;
+                if( size > 256 )        size = 256              ;
+                memmove( BufferMultiText, PtText, size )        ;
+                BufferMultiText[size-1] = 0                     ;
+#else
                 memmove( BufferMultiText, PtText, SizeText )    ;
                 BufferMultiText[SizeText-1] = 0                 ;
+#endif
                 NumMultiText = text                             ;
                 FileMultiText = LastFileInit                    ;
 
@@ -2058,8 +2085,19 @@ void    GetNextLine(void)
 
         if ( NbSpace )  NbSpace--       ;// Ne doit jamais arrive :-]
 
+        /*
+         * FIXED: LBA2.DOS and LBA2.EXE justify a line that more text
+         * follows by dividing its margin by NbSpace, 0 for a line of one
+         * word, and the division faults. A line is justified when it holds
+         * two words or more.
+         */
         if (( *PtDial != 0 )             // Derniere Ligne ou Ligne seule
+#ifdef	FIXES
+        AND ( flag == 1 )                // Pas tout le temps, c'est a c...
+        AND ( NbSpace ))
+#else
         AND ( flag == 1 ))               // Pas tout le temps, c'est a c...
+#endif
         {
                 dx = DialMaxSize-SizeLine       ;
                 dd = dx/NbSpace                 ;

@@ -36,11 +36,23 @@ void	ScaleRotBody3D( U8 *ptbody, S32 scale, S32 flagrot )
 		z1 = X0			;
 	}
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE store x0, y0, z0, x1, y1 and z1 in
+	 * XMin, XMax, YMin, YMax, ZMin and ZMax, in that order, so that
+	 * YMax holds the scaled XMax. Each value goes into its field.
+	 */
 	pth->XMin = (S16)x0	;
+#ifdef	FIXES
+	pth->XMax = (S16)x1	;
+	pth->YMin = (S16)y0	;
+	pth->YMax = (S16)y1	;
+	pth->ZMin = (S16)z0	;
+#else
 	pth->XMax = (S16)y0	;
 	pth->YMin = (S16)z0	;
 	pth->YMax = (S16)x1	;
 	pth->ZMin = (S16)y1	;
+#endif
 	pth->ZMax = (S16)z1	;
 
 //----- Les Points 3D

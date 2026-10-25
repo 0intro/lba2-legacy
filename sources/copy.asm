@@ -159,6 +159,12 @@ NextQuad:
 		dec		edx
 		jne		NextLine
 
+		; FIXED: LBA2.DOS and LBA2.EXE return in the MMX state, the
+		; 387's registers all taken, so that the 387's next load
+		; overflows its stack. Empty them.
+IFDEF	FIXES
+		emms
+ENDIF
 		ret
 
 CopyFrameDoubleXYM	ENDP

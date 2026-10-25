@@ -4,6 +4,10 @@ S32	ValideCube		;
 
 S32	ValidePos     = TRUE 	;
 S32	LastValidePos = TRUE 	;
+// FIXED: whether BufferValidePos holds a save's valid position, which RestartValidePos walks.
+#ifdef	FIXES
+S32	ValidePosLoaded = FALSE ;
+#endif
 
 T_OBJET	ValideHero ;
 U32	SizeOfBufferValidePos	;
@@ -28,6 +32,10 @@ void	SaveValidePos( void )
 	SaveContexte( timerrefhr ) ;
 
 	SizeOfBufferValidePos = (U32)(PtrSave-BufferValidePos) ;
+	// FIXED: the game's own valid position.
+#ifdef	FIXES
+	ValidePosLoaded = FALSE ;
+#endif
 
 	memcpy( ptrobj, &memoobj, sizeof(T_OBJET) ) ;
 
@@ -40,10 +48,27 @@ void	SaveValidePos( void )
 }
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+#ifdef	FIXES
+S32	RestartValidePos( void )
+#else
 void	RestartValidePos( void )
+#endif
 {
 	S32	flagload ;
 	S32	savetimerrefhr ;
+
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE restore at a clover the valid
+	 * position a save holds as it comes, and LoadContexte fills the
+	 * game's lists past their ends with its damaged counts and numbers.
+	 * The walk of a save's context goes over it first, against the scene
+	 * of ValideCube that UseOneClover went to, and RestartValidePos
+	 * returns FALSE where it fails, the hero then getting up where he
+	 * is, as where his position is valid.
+	 */
+#ifdef	FIXES
+	if( ValidePosLoaded AND !ContexteHolds( BufferValidePos, SizeOfBufferValidePos ) )	return FALSE ;
+#endif
 
 	PtrSave = BufferValidePos ;
 
@@ -59,4 +84,8 @@ void	RestartValidePos( void )
 	RestoreTimer() ;
 	SetTimerHR( savetimerrefhr ) ;
 	SaveTimer() ;
+
+#ifdef	FIXES
+	return TRUE ;
+#endif
 }

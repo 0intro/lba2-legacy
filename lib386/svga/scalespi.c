@@ -51,9 +51,7 @@ mid32(S32 a, S32 b)
  * drawn at xbrick, ybrick less its hot spot, both scaled by factorx and
  * factory, 16.16, within the clip, the box it covers in ScreenXMin and
  * its kin. A factor of 0 draws nothing, one below 0 stands for Big, and
- * two of Unit copy the sprite whole. Where it cuts the sprite at the
- * clip's left or top, the assembly adds its start in the sprite to
- * itself, where it meant to set it.
+ * two of Unit copy the sprite whole.
  */
 void
 ScaleSprite(S32 numbrick, S32 xbrick, S32 ybrick, S32 factorx, S32 factory, void *ptrbank)
@@ -76,9 +74,9 @@ ScaleSprite(S32 numbrick, S32 xbrick, S32 ybrick, S32 factorx, S32 factory, void
 		factory = Big;
 	}
 	/*
-	 * FIXED: the assembly divides 2^32 by each factor, signed, which
-	 * faults for 1 and 2: their quotients pass 2^31. The C takes them
-	 * as 0, and draws nothing.
+	 * FIXED: LBA2.DOS and LBA2.EXE divide 2^32 by each factor, signed,
+	 * which faults for 1 and 2: their quotients pass 2^31. The assembly
+	 * and the C draw nothing for those, as for a factor of 0.
 	 */
 	if (factorx < 3 || factory < 3)
 		goto exit;
@@ -99,8 +97,14 @@ ScaleSprite(S32 numbrick, S32 xbrick, S32 ybrick, S32 factorx, S32 factory, void
 		goto exit;
 	if (x0 < ClipXMin) {
 		ScreenXMin = ClipXMin;
-		start = (S32)((U32)Start_X + ((U32)ClipXMin - 1 - (U32)x0)*(U32)factorx);
-		Start_X = (S32)((U32)Start_X + (U32)start);
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE step the start a pixel less
+		 * than the sprite's part left of the clip, and add the start
+		 * to that, so that a sprite cut at the clip's left or top is
+		 * drawn from the wrong part of it. The assembly and the C set
+		 * the start, its steps the pixels cut, here and at the top.
+		 */
+		Start_X = (S32)((U32)Start_X + ((U32)ClipXMin - (U32)x0)*(U32)factorx);
 	}
 	x1 = (S32)((U32)x0 + (U32)w);
 	if (x1 < ClipXMin)
@@ -123,8 +127,7 @@ ScaleSprite(S32 numbrick, S32 xbrick, S32 ybrick, S32 factorx, S32 factory, void
 		goto exit;
 	if (y0 < ClipYMin) {
 		ScreenYMin = ClipYMin;
-		start = (S32)((U32)Start_Y + ((U32)ClipYMin - 1 - (U32)y0)*(U32)factory);
-		Start_Y = (S32)((U32)Start_Y + (U32)start);
+		Start_Y = (S32)((U32)Start_Y + ((U32)ClipYMin - (U32)y0)*(U32)factory);
 	}
 	y1 = (S32)((U32)y0 + (U32)w);
 	ScreenYMax = y1;

@@ -113,7 +113,14 @@ Local			@@Sup1, @@Sup2, @@Sup3
 
 
 INSERT_TRIANGLE		MACRO	Type
-Local			@@Do_Triangle, @@Next_Triangle
+Local			@@Do_Triangle, @@Next_Triangle, @@None
+			; FIXED: LBA2.DOS and LBA2.EXE count the block's polygons
+			; down to 0 after each, so that from a block of none they
+			; run through memory. Test the count first.
+IFDEF	FIXES
+			test	ecx,ecx
+			je	@@None
+ENDIF
 						; *** Triangle ***
 @@Do_Triangle:
 			push	ecx
@@ -158,7 +165,9 @@ ELSE
 ENDIF
 			dec	ecx
 			jne	@@Do_Triangle
-
+IFDEF	FIXES
+@@None:
+ENDIF
 			pop	eax			; POP Poly type
 			jmp	@@Loop_Polys
 			ENDM
@@ -167,7 +176,11 @@ ENDIF
 
 
 INSERT_QUAD		MACRO	Type
-Local			@@Do_Quad, @@Next_Quad
+Local			@@Do_Quad, @@Next_Quad, @@None
+IFDEF	FIXES
+			test	ecx,ecx
+			je	@@None
+ENDIF
 						; *** Triangle ***
 @@Do_Quad:
 			push	ecx
@@ -220,7 +233,9 @@ ELSE
 ENDIF
 			dec	ecx
 			jne	@@Do_Quad
-
+IFDEF	FIXES
+@@None:
+ENDIF
 			pop	eax			; POP Poly type
 			jmp	@@Loop_Polys
 			ENDM
@@ -487,6 +502,22 @@ ENDIF
 Extrn	SYSCALL		Fill_Sphere	:	PROC
 Extrn	SYSCALL		Line_A		:	PROC
 Extrn	SYSCALL		Chooser		:	PROC
+; FIXED: LBA2.DOS and LBA2.EXE divide 2^30 by each point's depth for W,
+; and a sphere's radius times LFactorX by its depth, by idiv, which
+; faults at a depth of 0 in isometry and where the radius's quotient
+; leaves the longs. Each of those divisions goes through LongIDiv, which
+; gives 0 for the first and the quotient's low 32 bits for the second.
+IFDEF	FIXES
+Extrn	SYSCALL		LongIDiv	:	PROC
+IDIV32	MACRO	divisor
+		push	divisor
+		call	LongIDiv
+		ENDM
+ELSE
+IDIV32	MACRO	divisor
+		idiv	divisor
+		ENDM
+ENDIF
 
 
 
@@ -760,8 +791,15 @@ EntityCreation::
 			pop	eax			; POP End loop pointer
 
 			mov	ecx,[ebp].Obj_Nb_Lines
+			; FIXED: LBA2.DOS and LBA2.EXE count the lines, then the
+			; spheres, down to 0 after each, so that from a count below
+			; 0 they run through memory. Skip a count of 0 or less.
 			test	ecx,ecx
+IFDEF	FIXES
+			jle	@@Do_Spheres		; Is there anything to do?
+ELSE
 			je	@@Do_Spheres		; Is there anything to do?
+ENDIF
 @@Loop_Lines:
 			mov	ebx,dword ptr [esi].Obj_Line_P1
 			mov	ebp,ebx
@@ -813,7 +851,11 @@ EntityCreation::
 				; AGI :(
 			mov	ecx,[ebp].Obj_Nb_Spheres
 			test	ecx,ecx
+IFDEF	FIXES
+			jle	@@Do_Sort		; Is there anything to do?
+ELSE
 			je	@@Do_Sort		; Is there anything to do?
+ENDIF
 
 @@Loop_Spheres:
 			push	ecx
@@ -925,6 +967,13 @@ EntityCreation::
 			add	ebp,edx			; EBP = Poly address
 			push	ecx
 
+			; FIXED: LBA2.DOS and LBA2.EXE jump through Poly_Jump at any
+			; index, past its 99 entries through the code after it.
+			; Draw nothing there.
+IFDEF	FIXES
+			cmp	eax,99
+			jae	@@Return_Display
+ENDIF
 			jmp	[@@Poly_Jump+eax*4]
 @@Return_Display:
 			pop	ecx
@@ -1588,7 +1637,14 @@ ByeBye::
 			mov	eax,[Obj_ListProjectedPoints+edx*4]
 
 			mov	dword ptr [esi+3*(Size STRUC_POINT)].Pt_XE,eax
+			; FIXED: LBA2.DOS and LBA2.EXE take the word after the
+			; handle with it, into bits 18 to 31 of the texture's
+			; offset. Take the handle alone.
+IFDEF	FIXES
+			movzx	edx,word ptr [ebp].Poly4_HandleText	; Get texture handle
+ELSE
 			mov	edx,dword ptr [ebp].Poly4_HandleText	; Get texture handle
+ENDIF
 
 			shl	edx,2
 			mov	eax,dword ptr [ebp].Poly4_U1
@@ -1857,7 +1913,7 @@ ByeBye::
 			mov	eax,W_NORM
 			mov	edi,dword ptr [Obj_ListRotatedPoints+edi*8].Obj_Pt_PZ
 
-			idiv	ebx
+			IDIV32	ebx
 
 			shl	ecx,16
 			mov	[esi].Pt_W,eax
@@ -1868,7 +1924,7 @@ ByeBye::
 			mov	eax,W_NORM
 			add	ecx,ebp
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	edi,16
 			mov	[esi+(Size STRUC_POINT)].Pt_W,eax
@@ -1879,7 +1935,7 @@ ByeBye::
 			mov	eax,W_NORM
 			add	edi,ebp
 
-			idiv	edi
+			IDIV32	edi
 
 			mov	[esi+2*(Size STRUC_POINT)].Pt_W,eax
 			pop	eax
@@ -1968,7 +2024,7 @@ ByeBye::
 
 			pop	ebp			; P4 in EBP
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi].Pt_W,eax
 			mov	ebx,dword ptr [Obj_ListRotatedPoints+ecx*8].Obj_Pt_PZ
@@ -1982,7 +2038,7 @@ ByeBye::
 			add	ebx,edx
 			xor	edx,edx
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi+(Size STRUC_POINT)].Pt_W,eax
 			mov	ebx,dword ptr [Obj_ListRotatedPoints+edi*8].Obj_Pt_PZ
@@ -1996,7 +2052,7 @@ ByeBye::
 			add	ebx,edx
 			xor	edx,edx
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi+2*(Size STRUC_POINT)].Pt_W,eax
 			mov	ebx,dword ptr [Obj_ListRotatedPoints+ebp*8].Obj_Pt_PZ
@@ -2010,7 +2066,7 @@ ByeBye::
 			add	ebx,edx
 			xor	edx,edx
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi+3*(Size STRUC_POINT)].Pt_W,eax
 			pop	eax
@@ -2101,7 +2157,7 @@ ByeBye::
 			mov	eax,W_NORM
 			mov	edi,dword ptr [Obj_ListRotatedPoints+edi*8].Obj_Pt_PZ
 
-			idiv	ebx
+			IDIV32	ebx
 
 			shl	ecx,16
 			mov	[esi].Pt_W,eax
@@ -2112,7 +2168,7 @@ ByeBye::
 			mov	eax,W_NORM
 			add	ecx,ebp
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	edi,16
 			mov	[esi+(Size STRUC_POINT)].Pt_W,eax
@@ -2123,7 +2179,7 @@ ByeBye::
 			mov	eax,W_NORM
 			add	edi,ebp
 
-			idiv	edi
+			IDIV32	edi
 
 			mov	[esi+2*(Size STRUC_POINT)].Pt_W,eax
 			pop	ebx			; Get light
@@ -2220,7 +2276,7 @@ ByeBye::
 
 			pop	ebp			; P4 in EBP
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi].Pt_W,eax
 			mov	ebx,dword ptr [Obj_ListRotatedPoints+ecx*8].Obj_Pt_PZ
@@ -2234,7 +2290,7 @@ ByeBye::
 			add	ebx,edx
 			xor	edx,edx
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi+(Size STRUC_POINT)].Pt_W,eax
 			mov	ebx,dword ptr [Obj_ListRotatedPoints+edi*8].Obj_Pt_PZ
@@ -2248,7 +2304,7 @@ ByeBye::
 			add	ebx,edx
 			xor	edx,edx
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi+2*(Size STRUC_POINT)].Pt_W,eax
 			mov	ebx,dword ptr [Obj_ListRotatedPoints+ebp*8].Obj_Pt_PZ
@@ -2262,7 +2318,7 @@ ByeBye::
 			add	ebx,edx
 			xor	edx,edx
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi+3*(Size STRUC_POINT)].Pt_W,eax
 			pop	ebx			; Get light
@@ -2355,7 +2411,7 @@ ByeBye::
 			mov	eax,W_NORM
 			mov	edi,dword ptr [Obj_ListRotatedPoints+edi*8].Obj_Pt_PZ
 
-			idiv	ebx
+			IDIV32	ebx
 
 			shl	ecx,16
 			mov	[esi].Pt_W,eax
@@ -2366,7 +2422,7 @@ ByeBye::
 			mov	eax,W_NORM
 			add	ecx,ebp
 
-			idiv	ecx
+			IDIV32	ecx
 
 			shl	edi,16
 			mov	[esi+(Size STRUC_POINT)].Pt_W,eax
@@ -2377,7 +2433,7 @@ ByeBye::
 			mov	eax,W_NORM
 			add	edi,ebp
 
-			idiv	edi
+			IDIV32	edi
 
 			mov	[esi+2*(Size STRUC_POINT)].Pt_W,eax
 			pop	eax
@@ -2481,7 +2537,7 @@ ByeBye::
 
 			pop	ebp			; P4 in EBP
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi].Pt_W,eax
 			mov	ebx,dword ptr [Obj_ListRotatedPoints+ecx*8].Obj_Pt_PZ
@@ -2495,7 +2551,7 @@ ByeBye::
 			add	ebx,edx
 			xor	edx,edx
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi+(Size STRUC_POINT)].Pt_W,eax
 			mov	ebx,dword ptr [Obj_ListRotatedPoints+edi*8].Obj_Pt_PZ
@@ -2509,7 +2565,7 @@ ByeBye::
 			add	ebx,edx
 			xor	edx,edx
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi+2*(Size STRUC_POINT)].Pt_W,eax
 			mov	ebx,dword ptr [Obj_ListRotatedPoints+ebp*8].Obj_Pt_PZ
@@ -2523,7 +2579,7 @@ ByeBye::
 			add	ebx,edx
 			xor	edx,edx
 
-			idiv	ebx
+			IDIV32	ebx
 
 			mov	[esi+3*(Size STRUC_POINT)].Pt_W,eax
 			pop	eax
@@ -4053,6 +4109,15 @@ ByeBye::
 			and	eax,0FFFFh		; EAX = P1
 
 			shr	ecx,16			; ECX = P2
+			; FIXED: LBA2.DOS and LBA2.EXE pass Line_A P1's Z in ESI
+			; and P2's in EDI, which it takes the other way round, and
+			; out of perspective leave there what they held, which
+			; Line_A takes for Z in the Z buffer. Pass P1's Z in EDI and
+			; P2's in ESI, and 0 out of perspective.
+IFDEF	FIXES
+			xor	esi,esi
+			xor	edi,edi
+ENDIF
 			cmp	[Fill_Flag_ZBuffer],TRUE
 
 			jne	@@NoZBufLine
@@ -4060,8 +4125,13 @@ ByeBye::
 			cmp	[TypeProj],TYPE_3D
 			jne	@@NoZBufLine
 
+IFDEF	FIXES
+			mov	edi,dword ptr [Obj_ListRotatedPoints+eax*8].Obj_Pt_PZ
+			mov	esi,dword ptr [Obj_ListRotatedPoints+ecx*8].Obj_Pt_PZ
+ELSE
 			mov	esi,dword ptr [Obj_ListRotatedPoints+eax*8].Obj_Pt_PZ
 			mov	edi,dword ptr [Obj_ListRotatedPoints+ecx*8].Obj_Pt_PZ
+ENDIF
 
 			shl	esi,16
 			mov	ebx,[PosZWr]
@@ -4162,7 +4232,7 @@ ByeBye::
 			je	@@SkipSphere
 
 			imul	[LFactorX]
-			idiv	ebp
+			IDIV32	ebp
 @@Return_Radius:
 			mov	ecx,eax
 			mov	eax,[Obj_ListProjectedPoints+ebx*4]
@@ -4571,8 +4641,15 @@ ObjectDisplay		PROC
 			mov	eax,[NbGroupes]
 			mov	ebx,[PtrGroupes]
 
+			; FIXED: LBA2.DOS and LBA2.EXE count the groups down to 0
+			; after each, so that from a count of 0 or less they run
+			; through memory. Go on while more than one is left.
 			dec	eax
+IFDEF	FIXES
+			jg	@@Next_Group
+ELSE
 			jne	@@Next_Group
+ENDIF
 
 
 			; ******************

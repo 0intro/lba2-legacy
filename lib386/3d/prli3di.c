@@ -15,8 +15,8 @@ over(S32 v)
 }
 
 /*
- * Whether idiv divides the 64 bits n by d, its quotient in *q: it
- * faults where d is 0 or the quotient leaves the longs.
+ * Whether LongIDiv divides the 64 bits n by d, its quotient in *q: it
+ * sets the carry where d is 0 or the quotient leaves the longs.
  */
 static int
 idiv(int64_t n, S32 d, S32 *q)
@@ -37,7 +37,8 @@ idiv(int64_t n, S32 d, S32 *q)
  * Src about (OrgX, OrgY, OrgZ) projected in perspective, words packed in
  * a long, Over nearer than NearClip or off the words, the box ScreenXMin
  * to ScreenYMax grown to take them in. The result is the last long
- * written.
+ * written, and where NbPt is 0 or less EAX as the assembly found it,
+ * which the C gives as 0.
  */
 S32
 ProjectList3DI(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 OrgZ)
@@ -47,8 +48,9 @@ ProjectList3DI(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 O
 
 	v = 0;
 	/*
-	 * FIXED: the assembly tests its count after each point, and from 0
-	 * or less runs through memory. The C tests it before each.
+	 * FIXED: LBA2.DOS and LBA2.EXE test the count after each point, so
+	 * that from 0 or less they run through memory. The assembly and the
+	 * C return at once for it.
 	 */
 	for (k = 0; k < NbPt; k++) {
 		z = (S32)((U32)OrgZ - (U32)Src[k].Z);
@@ -58,9 +60,10 @@ ProjectList3DI(TYPE_PT *Dst, TYPE_VT16 *Src, S32 NbPt, S32 OrgX, S32 OrgY, S32 O
 		x = (S32)((U32)Src[k].X - (U32)OrgX);
 		y = (S32)(0 - ((U32)Src[k].Y - (U32)OrgY));
 		/*
-		 * FIXED: the assembly's idiv faults where z is 0 or the
-		 * quotient leaves the longs, which the game's points keep
-		 * away from. The C takes the point as clipped.
+		 * FIXED: LBA2.DOS and LBA2.EXE divide by idiv, which faults
+		 * where z is 0 or the quotient leaves the longs, which the
+		 * game's points keep away from. The assembly, through
+		 * LongIDiv, and the C take the point as clipped.
 		 */
 		if (!idiv((int64_t)x * LFactorX, z, &xe) || !idiv((int64_t)y * LFactorY, z, &ye))
 			goto store;

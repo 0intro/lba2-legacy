@@ -76,13 +76,25 @@ MemoClipWindowYMax	dd	0
 
 SetClipWindow		proc
 
+			; FIXED: LBA2.DOS and LBA2.EXE test the left and the top
+			; with jae, which after a test always jumps, so that a
+			; left or a top below 0 is kept. jge holds them at 0.
+			; Taken from the Classic 3.2.4.
 			test	eax, eax
+IFDEF	FIXES
+			jge	OkLeft
+ELSE
 			jae	OkLeft
+ENDIF
 			xor	eax, eax
 OkLeft:			mov	ClipWindowXMin, eax
 
 			test	ebx, ebx
+IFDEF	FIXES
+			jge	OkUp
+ELSE
 			jae	OkUp
+ENDIF
 			xor	ebx, ebx
 OkUp:			mov	ClipWindowYMin, ebx
 

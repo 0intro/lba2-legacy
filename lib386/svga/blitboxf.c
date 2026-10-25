@@ -14,8 +14,8 @@ enum
 
 /*
  * BlitBoxF is blitboxf.asm BlitBoxF: the Width by Height bytes at src
- * onto dst at Left, Top, its lines TabOffPhysLine's, by doubles through
- * the 387, which quiets a signaling NaN's pattern.
+ * onto dst at Left, Top, its lines TabOffPhysLine's, by 64-bit integers
+ * through the 387.
  */
 void
 BlitBoxF(void *dst, void *src)
@@ -29,13 +29,20 @@ BlitBoxF(void *dst, void *src)
 	pitch = TabOffPhysLine[1];
 	d = (U8*)dst + TabOffPhysLine[Top] + Left + Width;
 	s = src;
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE copy 8 bytes at a time through fld
+	 * and fstp of doubles, where a load quiets a signaling NaN, so that
+	 * 8 bytes that read as one come out changed. The assembly and the C
+	 * copy them through fild and fistp of 64-bit integers, which keep
+	 * every bit.
+	 */
 	do {
 		do {
-			fld64((const double*)s);
-			fstp64((double*)(d + i));
-			fld64((const double*)(s + 8));
+			fild64((const int64_t*)s);
+			fistp64((int64_t*)(d + i));
+			fild64((const int64_t*)(s + 8));
 			s += 16;
-			fstp64((double*)(d + i + 8));
+			fistp64((int64_t*)(d + i + 8));
 			i += 16;
 		} while (i != 0);
 		i = -Width;

@@ -57,9 +57,10 @@ NextPointRotListI(TYPE_VT16 *Dst)
 
 	d = (U8*)Dst;
 	/*
-	 * FIXED: the assembly tests its end after each point, and with a
-	 * count of 0 or less runs through memory. The C tests before each
-	 * point that it lies below the end.
+	 * FIXED: LBA2.DOS and LBA2.EXE test the end after each point for its
+	 * very address, so that from a count of 0 or less they run through
+	 * memory. The assembly and the C test before each point that it
+	 * lies below the end.
 	 */
 	while ((uintptr_t)d < patch_End) {
 		x = word(d, patch_Delta0);

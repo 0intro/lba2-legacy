@@ -40,6 +40,23 @@ s_ebp			dd	0
 ;----------------------------------------------------------------------------
 			.CODE
 
+; FIXED: LBA2.DOS and LBA2.EXE divide the clippings' products by idiv,
+; which faults where the quotient passes 32 bits, as ends whose
+; differences wrap, or a DZ of -2^31 clipped over the whole line, can
+; make it. Each of those divisions goes through LongIDiv, which keeps the
+; quotient's low 32 bits.
+IFDEF	FIXES
+			Extrn	SYSCALL	LongIDiv		:PROC
+IDIV32	MACRO	divisor
+			push	divisor
+			call	LongIDiv
+			ENDM
+ELSE
+IDIV32	MACRO	divisor
+			idiv	divisor
+			ENDM
+ENDIF
+
 ;----------------------------------------------------------------------------
 			public	SYSCALL	Line
 			public	SYSCALL	LineZBufNZW
@@ -177,7 +194,7 @@ Line_Entry::
 			push	edx
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			sub	ebx,eax
 			mov	eax,[ClipXMin]
 			pop	edx
@@ -193,7 +210,7 @@ Line_Entry::
 			push	edx
 			sub	eax,[ClipXMax]		; y=y1-(x1-XMax)*dy/dx
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			sub	ebx,eax
 			pop	edx
 			mov	eax,[ClipXMax]
@@ -209,7 +226,7 @@ Line_Entry::
 			push	edx
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			pop	edx
 			sub	edx,eax
 			mov	ecx,[ClipXMin]
@@ -225,7 +242,7 @@ Line_Entry::
 			mov	eax,ecx
 			sub	eax,[ClipXMax]
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			pop	edx
 			sub	edx,eax
 			mov	ecx,[ClipXMax]
@@ -244,7 +261,7 @@ Line_Entry::
 			mov	eax,[ClipYMin]
 			sub	eax,ebx
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			pop	edx
 			add	eax,edx
 			mov	ebx,[ClipYMin]
@@ -264,7 +281,7 @@ Line_Entry::
 			mov	eax,[ClipYMax]
 			sub	eax,ebx
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			pop	edx
 			add	eax,edx
 			mov	ebx,[ClipYMax]
@@ -280,7 +297,7 @@ Line_Entry::
 			mov	eax,[ClipYMin]
 			sub	eax,edx
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			add	ecx,eax
 			mov	edx,[ClipYMin]
 			pop	eax
@@ -295,7 +312,7 @@ Line_Entry::
 			mov	eax,[ClipYMax]
 			sub	eax,edx
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			add	ecx,eax
 			mov	edx,[ClipYMax]
 			pop	eax
@@ -562,11 +579,11 @@ Line_ZBuffer		PROC
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			push	eax
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z1],eax
 			pop	eax
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			sub	ebx,eax
 			mov	eax,[ClipXMin]
 			pop	edx
@@ -584,11 +601,11 @@ Line_ZBuffer		PROC
 			sub	eax,[ClipXMax]		; y=y1-(x1-XMax)*dy/dx
 			push	eax
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z1],eax
 			pop	eax
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			sub	ebx,eax
 			pop	edx
 			mov	eax,[ClipXMax]
@@ -605,11 +622,11 @@ Line_ZBuffer		PROC
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			push	eax
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z2],eax
 			pop	eax
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			pop	edx
 			sub	edx,eax
 			mov	ecx,[ClipXMin]
@@ -626,11 +643,11 @@ Line_ZBuffer		PROC
 			sub	eax,[ClipXMax]
 			push	eax
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z2],eax
 			pop	eax
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			pop	edx
 			sub	edx,eax
 			mov	ecx,[ClipXMax]
@@ -650,11 +667,11 @@ Line_ZBuffer		PROC
 			sub	eax,ebx
 			push	eax
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z1],eax
 			pop	eax
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			pop	edx
 			add	eax,edx
 			mov	ebx,[ClipYMin]
@@ -676,11 +693,11 @@ Line_ZBuffer		PROC
 			sub	eax,ebx
 			push	eax
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z1],eax
 			pop	eax
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			pop	edx
 			add	eax,edx
 			mov	ebx,[ClipYMax]
@@ -697,11 +714,11 @@ Line_ZBuffer		PROC
 			sub	eax,edx
 			push	eax
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z2],eax
 			pop	eax
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			add	ecx,eax
 			mov	edx,[ClipYMin]
 			pop	eax
@@ -718,11 +735,11 @@ Line_ZBuffer		PROC
 			sub	eax,edx
 			push	eax
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z2],eax
 			pop	eax
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			add	ecx,eax
 			mov	edx,[ClipYMax]
 			pop	eax
@@ -761,11 +778,16 @@ Line_ZBuffer		PROC
 			mov	dword ptr [@@DX+2],edi
 			mov	dword ptr [@@DX1+2],edi
 
+			; FIXED: LBA2.DOS and LBA2.EXE negate Z's step where the
+			; line steps left, and up below, so that Z runs away from
+			; Z2 there. Step it from Z1 to Z2 whatever the line's way.
 			mov	eax,[DZ]
+IFNDEF	FIXES
 			test	ecx,ecx
 			jns	@@Pos1
 			neg	eax
 @@Pos1:
+ENDIF
 			mov	edx,eax
 			sar	edx,31
 			idiv	edi
@@ -827,10 +849,12 @@ Line_ZBuffer		PROC
 			mov	dword ptr [@@YDY1+2],esi
 
 			mov	eax,[DZ]
+IFNDEF	FIXES
 			test	ebp,ebp
 			jns	@@Pos2
 			neg	eax
 @@Pos2:
+ENDIF
 			mov	edx,eax
 			sar	edx,31
 			idiv	esi
@@ -908,7 +932,7 @@ Line_ZBuffer		PROC
 			mov	eax,[ClipYMin]
 			sub	eax,ebx
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z1],eax
 			mov	ebx,[ClipYMin]
 			pop	eax
@@ -926,7 +950,7 @@ Line_ZBuffer		PROC
 			mov	eax,[ClipYMax]
 			sub	eax,ebx
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z1],eax
 			pop	eax
 			pop	edx
@@ -941,7 +965,7 @@ Line_ZBuffer		PROC
 			mov	eax,[ClipYMin]
 			sub	eax,edx
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z2],eax
 			mov	edx,[ClipYMin]
 			pop	eax
@@ -955,7 +979,7 @@ Line_ZBuffer		PROC
 			mov	eax,[ClipYMax]
 			sub	eax,edx
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z2],eax
 			mov	edx,[ClipYMax]
 			pop	eax
@@ -978,7 +1002,7 @@ Line_ZBuffer		PROC
 			push	edx
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z1],eax
 			mov	eax,[ClipXMin]
 			pop	edx
@@ -987,13 +1011,20 @@ Line_ZBuffer		PROC
 @@DY_X1:
 			cmp	eax,[ClipXMax]
 			jle	@@DY_X1b
+			; FIXED: LBA2.DOS and LBA2.EXE test x1 against ClipXMin
+			; here, so that a horizontal line coming in from the
+			; window's right vanishes. Test it against ClipXMax.
+IFDEF	FIXES
+			cmp	ecx,[ClipXMax]
+ELSE
 			cmp	ecx,[ClipXMin]
+ENDIF
 			jg	@@End
 
 			push	edx
 			sub	eax,[ClipXMax]		; y=y1-(x1-XMax)*dy/dx
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z1],eax
 			pop	edx
 			mov	eax,[ClipXMax]
@@ -1008,7 +1039,7 @@ Line_ZBuffer		PROC
 			mov	eax,ecx
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z2],eax
 			pop	edx
 			pop	eax
@@ -1023,7 +1054,7 @@ Line_ZBuffer		PROC
 			mov	eax,ecx
 			sub	eax,[ClipXMax]
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z2],eax
 			pop	edx
 			pop	eax
@@ -1041,6 +1072,18 @@ Line_ZBuffer		PROC
 			add	ebx,[PTR_TabOffLine]
 			mov	ebx,[ebx]
 			add	ebx,eax
+			; FIXED: LBA2.DOS and LBA2.EXE plot a line of one point
+			; whatever the Z buffer holds. Plot it where the Z buffer
+			; holds its Z or more, which it then takes, as the other
+			; lines' points.
+IFDEF	FIXES
+			mov	edi,[Z1]
+			mov	esi,[PtrZBuffer]
+			sar	edi,16
+			cmp	word ptr [esi+ebx*2],di
+			jb	@@End
+			mov	word ptr [esi+ebx*2],di
+ENDIF
 			mov	al,[Color]
 			add	ebx,[Log]
 			mov	[ebx],al
@@ -1123,11 +1166,11 @@ Line_ZBuffer_NZW	PROC
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			push	eax
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z1],eax
 			pop	eax
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			sub	ebx,eax
 			mov	eax,[ClipXMin]
 			pop	edx
@@ -1145,11 +1188,11 @@ Line_ZBuffer_NZW	PROC
 			sub	eax,[ClipXMax]		; y=y1-(x1-XMax)*dy/dx
 			push	eax
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z1],eax
 			pop	eax
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			sub	ebx,eax
 			pop	edx
 			mov	eax,[ClipXMax]
@@ -1166,11 +1209,11 @@ Line_ZBuffer_NZW	PROC
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			push	eax
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z2],eax
 			pop	eax
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			pop	edx
 			sub	edx,eax
 			mov	ecx,[ClipXMin]
@@ -1187,11 +1230,11 @@ Line_ZBuffer_NZW	PROC
 			sub	eax,[ClipXMax]
 			push	eax
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z2],eax
 			pop	eax
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 			pop	edx
 			sub	edx,eax
 			mov	ecx,[ClipXMax]
@@ -1211,11 +1254,11 @@ Line_ZBuffer_NZW	PROC
 			sub	eax,ebx
 			push	eax
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z1],eax
 			pop	eax
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			pop	edx
 			add	eax,edx
 			mov	ebx,[ClipYMin]
@@ -1237,11 +1280,11 @@ Line_ZBuffer_NZW	PROC
 			sub	eax,ebx
 			push	eax
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z1],eax
 			pop	eax
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			pop	edx
 			add	eax,edx
 			mov	ebx,[ClipYMax]
@@ -1258,11 +1301,11 @@ Line_ZBuffer_NZW	PROC
 			sub	eax,edx
 			push	eax
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z2],eax
 			pop	eax
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			add	ecx,eax
 			mov	edx,[ClipYMin]
 			pop	eax
@@ -1279,11 +1322,11 @@ Line_ZBuffer_NZW	PROC
 			sub	eax,edx
 			push	eax
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z2],eax
 			pop	eax
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 			add	ecx,eax
 			mov	edx,[ClipYMax]
 			pop	eax
@@ -1323,10 +1366,12 @@ Line_ZBuffer_NZW	PROC
 			mov	dword ptr [@@DX1+2],edi
 
 			mov	eax,[DZ]
+IFNDEF	FIXES
 			test	ecx,ecx
 			jns	@@Pos1
 			neg	eax
 @@Pos1:
+ENDIF
 			mov	edx,eax
 			sar	edx,31
 			idiv	edi
@@ -1385,10 +1430,12 @@ Line_ZBuffer_NZW	PROC
 			mov	dword ptr [@@YDY1+2],esi
 
 			mov	eax,[DZ]
+IFNDEF	FIXES
 			test	ebp,ebp
 			jns	@@Pos2
 			neg	eax
 @@Pos2:
+ENDIF
 			mov	edx,eax
 			sar	edx,31
 			idiv	esi
@@ -1460,7 +1507,7 @@ Line_ZBuffer_NZW	PROC
 			mov	eax,[ClipYMin]
 			sub	eax,ebx
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z1],eax
 			mov	ebx,[ClipYMin]
 			pop	eax
@@ -1477,7 +1524,7 @@ Line_ZBuffer_NZW	PROC
 			mov	eax,[ClipYMax]
 			sub	eax,ebx
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z1],eax
 			pop	eax
 			pop	edx
@@ -1492,7 +1539,7 @@ Line_ZBuffer_NZW	PROC
 			mov	eax,[ClipYMin]
 			sub	eax,edx
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z2],eax
 			mov	edx,[ClipYMin]
 			pop	eax
@@ -1506,7 +1553,7 @@ Line_ZBuffer_NZW	PROC
 			mov	eax,[ClipYMax]
 			sub	eax,edx
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 			add	[Z2],eax
 			mov	edx,[ClipYMax]
 			pop	eax
@@ -1529,7 +1576,7 @@ Line_ZBuffer_NZW	PROC
 			push	edx
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z1],eax
 			mov	eax,[ClipXMin]
 			pop	edx
@@ -1537,13 +1584,17 @@ Line_ZBuffer_NZW	PROC
 @@DY_X1:
 			cmp	eax,[ClipXMax]
 			jle	@@DY_X1b
+IFDEF	FIXES
+			cmp	ecx,[ClipXMax]
+ELSE
 			cmp	ecx,[ClipXMin]
+ENDIF
 			jg	@@End
 
 			push	edx
 			sub	eax,[ClipXMax]		; y=y1-(x1-XMax)*dy/dx
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z1],eax
 			pop	edx
 			mov	eax,[ClipXMax]
@@ -1558,7 +1609,7 @@ Line_ZBuffer_NZW	PROC
 			mov	eax,ecx
 			sub	eax,[ClipXMin]		; y=y1-(x1-XMin)*dy/dx
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z2],eax
 			pop	edx
 			pop	eax
@@ -1573,7 +1624,7 @@ Line_ZBuffer_NZW	PROC
 			mov	eax,ecx
 			sub	eax,[ClipXMax]
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 			sub	[Z2],eax
 			pop	edx
 			pop	eax
@@ -1591,6 +1642,13 @@ Line_ZBuffer_NZW	PROC
 			add	ebx,[PTR_TabOffLine]
 			mov	ebx,[ebx]
 			add	ebx,eax
+IFDEF	FIXES
+			mov	edi,[Z1]
+			mov	esi,[PtrZBuffer]
+			sar	edi,16
+			cmp	word ptr [esi+ebx*2],di
+			jb	@@End
+ENDIF
 			mov	al,[Color]
 			add	ebx,[Log]
 			mov	[ebx],al

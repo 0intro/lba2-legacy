@@ -46,12 +46,13 @@ U8	*patch_YPtrLog;
 U16	*patch_YPtrZBuf;
 
 /*
- * a times b divided by c, as imul and idiv give them.
+ * a times b divided by c, as imul and LongIDiv give them.
  *
- * FIXED: idiv faults where the quotient passes 31 bits: where a DZ, a
- * DX or a DY of -2^31 meets a clip of its whole length, or where a flat
- * drop's clip, under a crossed clip window, runs many times its length.
- * The C keeps the quotient's low 32 bits.
+ * FIXED: LBA2.DOS and LBA2.EXE divide by idiv, which faults where the
+ * quotient passes 31 bits: where a DZ, a DX or a DY of -2^31 meets a
+ * clip of its whole length, or where a flat drop's clip, under a crossed
+ * clip window, runs many times its length. The assembly, through
+ * LongIDiv, and the C keep the quotient's low 32 bits.
  */
 static U32
 muldiv(U32 a, U32 b, U32 c)
@@ -103,8 +104,8 @@ rain(S32 off, U32 err, U32 n, U32 delta, U32 deltacmp, U32 deltasub, U32 minor, 
  * y0 to x1, y1 clipped, its ends of Z z0 and z1, in color coul, through
  * Fill_Logical_Palette under fog, where the Z buffer shows it. 0 where
  * it draws nothing, else 1, and 2 more where it touches the scene. Its
- * box in ScreenXMin to ScreenYMax, ScreenXMin -1 where x1 comes before
- * x0, and 0x7fffffff, 0x80000000 where it draws nothing.
+ * box in ScreenXMin to ScreenYMax, 0x7fffffff and 0x80000000 where it
+ * draws nothing.
  */
 S32
 LineRain(S32 x0, S32 y0, S32 z0, S32 x1, S32 y1, S32 z1, S32 coul)
@@ -230,9 +231,13 @@ dynul:
 		if (dx == 0)
 			goto plot;
 	}
-	/* the assembly's test of x1 against ClipXMin, where ClipXMax was meant */
 	if (x0 > ClipXMax) {
-		if (x1 > ClipXMin)
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE test x1 against ClipXMin here,
+		 * so that a flat drop coming in from the window's right
+		 * vanishes. The assembly and the C test it against ClipXMax.
+		 */
+		if (x1 > ClipXMax)
 			goto exit;
 		CurrentZ1 -= muldiv((U32)x0 - ClipXMax, DZ, dx);
 		x0 = ClipXMax;
@@ -287,9 +292,13 @@ draw:
 	patch_DELTA_Y = ady;
 	patch_DELTA_X = adx;
 	patch_DELTA_X1 = adx;
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE negate Z's step where the drop runs
+	 * left along X, or up along Y below, so that Z runs away from
+	 * CurrentZ2 there. The assembly and the C step it from CurrentZ1 to
+	 * CurrentZ2 whatever the drop's way.
+	 */
 	d = DZ;
-	if ((S32)incx < 0)
-		d = -d;
 	q = (U32)((S32)d / (S32)adx);
 	q += q >> 31;
 	patch_DELTA_Z = q << 16;
@@ -306,8 +315,6 @@ drawy:
 	patch_YDELTA_Y = ady;
 	patch_YDELTA_Y1 = ady;
 	d = DZ;
-	if ((S32)incy < 0)
-		d = -d;
 	q = (U32)((S32)d / (S32)ady);
 	q += q >> 31;
 	patch_YDELTA_Z = q << 16;

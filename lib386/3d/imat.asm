@@ -78,7 +78,14 @@ MatrixStd	endp
 
 Matrix3DS	proc
 
+		; FIXED: LBA2.DOS and LBA2.EXE set InitMatrix to
+		; InitMatrixInitStd, as MatrixStd does, so that a 3DS matrix
+		; is never computed. Set InitMatrixInit3DS.
+IFDEF	FIXES
+		mov	[InitMatrix], offset InitMatrixInit3DS
+ELSE
 		mov	[InitMatrix], offset InitMatrixInitStd
+ENDIF
 		ret
 
 Matrix3DS	endp

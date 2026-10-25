@@ -145,6 +145,15 @@ fild32(const int32_t *m)
 }
 
 void
+fild64(const int64_t *m)
+{
+	int64_t v;
+
+	memcpy(&v, m, sizeof v);
+	push(i64_to_extF80(v));
+}
+
+void
 fldz(void)
 {
 	extFloat80_t v;
@@ -239,6 +248,17 @@ void
 fistp32(int32_t *m)
 {
 	fist32(m);
+	pop();
+}
+
+void
+fistp64(int64_t *m)
+{
+	int64_t v;
+
+	mode();
+	v = extF80_to_i64(get(0), softfloat_roundingMode, false);
+	memcpy(m, &v, sizeof v);
 	pop();
 }
 

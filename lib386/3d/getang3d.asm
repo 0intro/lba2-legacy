@@ -29,6 +29,12 @@
 
 GetAngleVector3D proc
 
+		; FIXED: LBA2.DOS and LBA2.EXE change EDI here and in QSqr,
+		; which the pragma says this keeps. Keep it.
+IFDEF	FIXES
+		push	edi
+ENDIF
+
 		push	ebx		; Y
 		push	eax		; X
 
@@ -69,6 +75,10 @@ GetAngleVector3D proc
 		and	eax, 4095
 
 		mov	[X0], eax
+
+IFDEF	FIXES
+		pop	edi
+ENDIF
 
 		ret
 

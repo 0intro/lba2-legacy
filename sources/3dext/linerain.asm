@@ -47,6 +47,22 @@ Color	       		db	0
 IFDEF	_WIN32
 			Extrn	SYSCALL	AllowPatchAndPatch	:PROC
 ENDIF	; _WIN32
+; FIXED: LBA2.DOS and LBA2.EXE divide the clippings' products by idiv,
+; which faults where the quotient passes 32 bits, as a DZ, a DX or a DY
+; of -2^31 clipped over its whole length, or a flat drop's clip under a
+; crossed clip window, can make it. Each of those divisions goes
+; through LongIDiv, which keeps the quotient's low 32 bits.
+IFDEF	FIXES
+			Extrn	SYSCALL	LongIDiv		:PROC
+IDIV32	MACRO	divisor
+			push	divisor
+			call	LongIDiv
+			ENDM
+ELSE
+IDIV32	MACRO	divisor
+			idiv	divisor
+			ENDM
+ENDIF
 
 ;----------------------------------------------------------------------------
 			public	SYSCALL	LineRain
@@ -219,13 +235,19 @@ DeltaY_Pos:						; ESI = ABS(Delta_Y)
 			mov	dword ptr[DELTA_X+2],edi
 			mov	dword ptr[DELTA_X1+2],edi
 
+			; FIXED: LBA2.DOS and LBA2.EXE negate Z's step where the
+			; drop runs left, and up below, so that Z runs away from
+			; CurrentZ2 there. Step it from CurrentZ1 to CurrentZ2
+			; whatever the drop's way.
 			mov	eax,[DZ]
 
+IFNDEF	FIXES
 			test	ecx,ecx
 			jns	Pos1
 
 			neg	eax
 Pos1:
+ENDIF
 			mov	edx,eax			; compute Z gradient
 			sar	edx,31
 			idiv	edi
@@ -307,11 +329,13 @@ Draw_Y:
 
 			mov	eax,[DZ]
 
+IFNDEF	FIXES
 			test	ebp,ebp
 			jns	Pos2
 
 			neg	eax
 Pos2:
+ENDIF
 			mov	edx,eax
 			sar	edx,31
 			idiv	esi
@@ -409,13 +433,13 @@ Clip_X0:						; Case X1<XMin
 			push	eax
 
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 
 			sub	[CurrentZ1],eax		; z1-=(x1-XMin)*dz/dx
 			pop	eax
 
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 
 			sub	ebx,eax			; y1-=(x1-XMin)*dy/dx
 			mov	eax,[ClipXMin]		; x1 = ClipXMin
@@ -432,13 +456,13 @@ Clip_X1:						; Case X1>XMax
 			push	eax
 
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 
 			sub	[CurrentZ1],eax		; z1-=(x1-XMax)*dz/dx
 			pop	eax
 
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 
 			sub	ebx,eax			; y1-=(x1-XMax)*dy/dx
 			pop	edx
@@ -456,13 +480,13 @@ Clip_X2:						; Case X2<XMin
 			push	eax
 
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 
 			sub	[CurrentZ2],eax		; z2-=(x2-XMin)*dz/dx
 			pop	eax
 
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 
 			pop	edx
 			mov	ecx,[ClipXMin]		; x2 = ClipXMin
@@ -482,13 +506,13 @@ Clip_X3:						; Case X2>XMax
 			push	eax
 
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 
 			sub	[CurrentZ2],eax		; z2-=(x2-XMax)*dz/dx
 			pop	eax
 
 			imul	esi
-			idiv	edi
+			IDIV32	edi
 
 			pop	edx
 			mov	ecx,[ClipXMax]		; x2 = ClipXMax
@@ -512,13 +536,13 @@ Clip_Y0:						; Case Y1<YMin
 			push	eax
 
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 
 			sub	[CurrentZ1],eax		; z1-=(y1-YMin)*dz/dy
 			pop	eax
 
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 
 			mov	edx,eax
 			pop	eax
@@ -543,13 +567,13 @@ Clip_Y1:						; Case Y1>YMax
 			push	eax
 
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 
 			sub	[CurrentZ1],eax		; z1-=(y1-YMax)*dz/dy
 			pop	eax
 
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 
 			mov	edx,eax
 			pop	eax
@@ -569,13 +593,13 @@ Clip_Y2:						; Case Y2<YMin
 			push	eax
 
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 
 			sub	[CurrentZ2],eax		; z2-=(y2-YMin)*dz/dy
 			pop	eax
 
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 
 			sub	ecx,eax			; x2-=(y2-YMin)*dz/dy
 			mov	edx,[ClipYMin]		; y2 = ClipYMin
@@ -592,13 +616,13 @@ Clip_Y3:						; Case Y2>YMax
 			push	eax
 
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 
 			sub	[CurrentZ2],eax		; z2-=(y2-YMax)*dz/dy
 			pop	eax
 
 			imul	edi
-			idiv	esi
+			IDIV32	esi
 
 			sub	ecx,eax			; x2-=(y2-YMax)*dz/dy
 			mov	edx,[ClipYMax]		; y2 = ClipYMax
@@ -628,7 +652,7 @@ DX_Nul:
 			sub	eax,[ClipYMin]
 
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 
 			sub	[CurrentZ1],eax		; z1-=(y1-YMin)*dz/dy
 			pop	eax
@@ -654,7 +678,7 @@ DX_Y1:
 			sub	eax,[ClipYMax]
 
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 
 			sub	[CurrentZ1],eax		; z1-=(y1-YMax)*dz/dy
 			pop	eax
@@ -676,7 +700,7 @@ DX_Y1b:
 			sub	eax,[ClipYMin]
 
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 
 			sub	[CurrentZ2],eax		; z2-=(y2-YMin)*dz/dy
 			mov	edx,[ClipYMin]		; y2 = YMin
@@ -696,7 +720,7 @@ DX_Y2:
 			sub	eax,[ClipYMax]
 
 			imul	[DZ]
-			idiv	esi
+			IDIV32	esi
 
 			sub	[CurrentZ2],eax		; z2-=(y2-YMax)*dz/dy
 			mov	edx,[ClipYMax]		; y2 = YMax
@@ -724,7 +748,7 @@ DY_Nul:
 			sub	eax,[ClipXMin]
 
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 
 			sub	[CurrentZ1],eax		; z1-=(x1-XMin)*dz/dx
 			mov	edi,ecx
@@ -738,14 +762,21 @@ DY_Nul:
 DY_X1:
 			cmp	eax,[ClipXMax]
 			jle	DY_X1b
+			; FIXED: LBA2.DOS and LBA2.EXE test x2 against ClipXMin
+			; here, so that a flat drop coming in from the window's
+			; right vanishes. Test it against ClipXMax.
+IFDEF	FIXES
+			cmp	ecx,[ClipXMax]
+ELSE
 			cmp	ecx,[ClipXMin]
+ENDIF
 			jg	Exit
 
 			push	edx
 			sub	eax,[ClipXMax]
 
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 
 			sub	[CurrentZ1],eax		; z1-=(x1-XMax)*dz/dx
 			mov	edi,ecx
@@ -767,7 +798,7 @@ DY_X1b:
 			sub	eax,[ClipXMin]
 
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 
 			sub	[CurrentZ2],eax		; z2-=(x2-XMin)*dz/dx
 			mov	ecx,[ClipXMin]		; x2 = XMin
@@ -790,7 +821,7 @@ DY_X2:
 			sub	eax,[ClipXMax]
 
 			imul	[DZ]
-			idiv	edi
+			IDIV32	edi
 
 			sub	[CurrentZ2],eax		; z2-=(x2-XMax)*dz/dx
 			mov	ecx,[ClipXMax]		; x2 = XMax

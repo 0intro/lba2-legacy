@@ -164,12 +164,12 @@ AffGraph(S32 numgraph, S32 x, S32 y, void *bankgraph)
 	ScreenXMax = x1;
 	ScreenYMax = y1;
 	/*
-	 * FIXED: the assembly draws a sprite whole where its left and top
-	 * edges lie at or past the clip's, and its right and bottom at or
-	 * short of the clip's. One whose right or bottom edge wraps past
-	 * 2^31 meets that far from the screen, and the assembly draws it
-	 * there until it faults. The C draws nothing of it, and returns its
-	 * bottom edge as for a sprite outside the clip.
+	 * FIXED: LBA2.DOS and LBA2.EXE draw a sprite whole where its left
+	 * and top edges lie at or past the clip's, and its right and bottom
+	 * at or short of the clip's. One whose right or bottom edge wraps
+	 * past 2^31 meets that far from the screen, and they draw it there
+	 * until it faults. The assembly and the C draw nothing of it, and
+	 * return its bottom edge as for a sprite outside the clip.
 	 */
 	if (wrapped(x, p[0]) || wrapped(y, p[1]))
 		return y1;

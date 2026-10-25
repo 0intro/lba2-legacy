@@ -7,23 +7,11 @@
 
 extern S32	MMX_DEMI2[2];
 
-enum
-{
-	Nsintab = 5120,	/* SinTab's words */
-};
-
-/*
- * The two words from SinTab[i], as movd reads them. FIXED: at angle 4095
- * the assembly reads the cosine's second word past SinTab, at
- * SinTab[5120]: the C takes 0, which the DOS image holds there.
- */
+/* the two words from SinTab[i], as movd reads them */
 static U32
 tabpair(S32 i)
 {
-	U32 hi;
-
-	hi = i+1 < Nsintab ? (U16)SinTab[i+1] : 0;
-	return (U16)SinTab[i] | hi<<16;
+	return (U16)SinTab[i] | (U32)(U16)SinTab[i+1]<<16;
 }
 
 /*
@@ -48,7 +36,12 @@ LongRotateM(S32 x, S32 z, S32 angle)
 	punpcklwd(6, 7);
 	movq(7, 6);
 	psrlw(6, 1);
-	movdt(1, tabpair(1024 + angle));
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE read the cosine with the word after
+	 * it, which at angle 4095 lies past SinTab. The assembly and the C
+	 * read the cosine alone.
+	 */
+	movdt(1, (U16)SinTab[1024 + angle]);
 	psrlq(7, 32);
 	punpckldq(6, 7);
 	psubw(2, 0);

@@ -147,6 +147,21 @@ _TEXT			SEGMENT	USE32 PARA PUBLIC 'CODE'
 ;				*** Extrn proc ***
 ;				******************
 		extrn	SYSCALL	Chooser:PROC
+; FIXED: LBA2.DOS and LBA2.EXE divide Clipping_Z's factor by idiv, which
+; faults where the quotient passes 32 bits, as Z's differences that wrap
+; can make it. The division goes through LongIDiv, which keeps the
+; quotient's low 32 bits.
+IFDEF	FIXES
+		extrn	SYSCALL	LongIDiv:PROC
+IDIV32	MACRO	divisor
+		push	divisor
+		call	LongIDiv
+		ENDM
+ELSE
+IDIV32	MACRO	divisor
+		idiv	divisor
+		ENDM
+ENDIF
 
 
 ;				*******************
@@ -172,6 +187,15 @@ _TEXT			SEGMENT	USE32 PARA PUBLIC 'CODE'
 
 ClipperZ		PROC
 			push	ebp
+			; FIXED: LBA2.DOS and LBA2.EXE read the last vertex's
+			; offset from Precalc_Offset[ECX-1], before the table for
+			; 0 vertices and past it above 16, and run through memory
+			; to that vertex. Return 0 for those.
+IFDEF	FIXES
+			lea	ebp,[ecx-1]
+			cmp	ebp,16
+			jae	@@None
+ENDIF
 			test	ebx,ebx			; Which half-space?
 
 			jne	@@Case_Negative
@@ -362,6 +386,12 @@ ClipperZ		PROC
 			pop	ebx
 			mov	eax,ecx
 
+IFDEF	FIXES
+			pop	ebp
+			ret
+@@None:
+			xor	eax,eax
+ENDIF
 			pop	ebp
 			ret
 ClipperZ		ENDP
@@ -392,7 +422,7 @@ Clipping_Z		PROC
 
 			sar	edx,8
 
-			idiv	ecx
+			IDIV32	ecx
 
 			mov	ecx,eax
 			neg	ecx			; ECX = (65536*(ClipZ-LastZ)) / (CurZ-LastZ)

@@ -168,11 +168,12 @@ nextsection(void)
 
 /*
  * The CLUT's byte of the texel c in the line of the light's integer.
- * FIXED: Filler_TextureZGouraud and Filler_TextureZGouraudChromaKey
- * index the CLUT with all of EDX, Cur_Gouraud shifted 8 bits down, whose
- * third byte holds Cur_Gouraud's fourth at a line's first section: a
- * light of 2^24 or more reads past the CLUT, where the game's lights of
- * 16 bits stay. The C takes the light's integer and the texel alone.
+ * FIXED: LBA2.DOS and LBA2.EXE's Filler_TextureZGouraud and
+ * Filler_TextureZGouraudChromaKey index the CLUT with all of EDX,
+ * Cur_Gouraud shifted 8 bits down, whose third byte holds Cur_Gouraud's
+ * fourth at a line's first section: a light of 2^24 or more reads past
+ * the CLUT, where the game's lights of 16 bits stay. The assembly,
+ * through movzx, and the C take the light's integer and the texel alone.
  */
 static U8
 lit(const U8 *clut, U8 light, U8 c)

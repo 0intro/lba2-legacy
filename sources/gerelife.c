@@ -171,7 +171,18 @@ void	DoFuncLife( T_OBJET *ptrobj )
 			}
 			else
 			{
+				/*
+				 * FIXED: LBA2.DOS and LBA2.EXE go on to the test
+				 * of the angle, which reads angle unset here, and
+				 * answer 32000 whatever it holds. The answer is
+				 * 32000 at once.
+				 */
+#ifdef	FIXES
+				Value = 32000 ;
+				break ;
+#else
 				distance = 32000 ;
+#endif
 			}
 
 			angle = (ptrobj->Obj.Beta-angle+CONE_VIEW/2) & (MAX_ANGLE-1) ;
@@ -616,6 +627,16 @@ S32    DoTest(void)
 		case LT_DIFFERENT:
 			return (Value != valuebyte) ;
 		}
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE go on from a test past
+		 * LT_DIFFERENT into the next type's case, which reads its
+		 * operand too, down to RET_STRING's string. The tests of
+		 * RET_S8, RET_U8 and RET_S16 each end with a break, and
+		 * DoTest answers FALSE.
+		 */
+#ifdef	FIXES
+		break ;
+#endif
 
 //---------------------------------------------------------------------------
 	case RET_U8:
@@ -640,6 +661,9 @@ S32    DoTest(void)
 		case LT_DIFFERENT:
 			return (Value != valueUbyte) ;
 		}
+#ifdef	FIXES
+		break ;
+#endif
 
 //---------------------------------------------------------------------------
 	case RET_S16:
@@ -666,6 +690,9 @@ S32    DoTest(void)
 		case LT_DIFFERENT:
 			return (Value != valueword) ;
 		}
+#ifdef	FIXES
+		break ;
+#endif
 
 //---------------------------------------------------------------------------
 	case RET_STRING:
@@ -977,7 +1004,17 @@ void	DoLife( U8 numobj )
 					switch( oldmove )
 					{
 						case MOVE_WAGON:
+							/*
+							 * FIXED: LBA2.DOS and LBA2.EXE clear
+							 * MANUAL_INTER_FRAME on the object whose
+							 * script runs, where the wagon leaves its
+							 * move. The wagon's flag is cleared.
+							 */
+#ifdef	FIXES
+							ptrobjt->WorkFlags &= ~(MANUAL_INTER_FRAME) ;
+#else
 							ptrobj->WorkFlags &= ~(MANUAL_INTER_FRAME) ;
+#endif
 
 						case MOVE_CIRCLE:
 						case MOVE_CIRCLE2:
@@ -1014,7 +1051,30 @@ void	DoLife( U8 numobj )
 						ToggleSortProtection() ;
 					}
 				}
+#ifdef	FIXES
+				else
+				{
+					/*
+					 * FIXED: LBA2.DOS and LBA2.EXE pass by the
+					 * move alone for a dead object, so that the
+					 * byte AdjustDirObject takes after the moves
+					 * that have one ran as the next instruction.
+					 * The move's byte is passed by too.
+					 */
+					switch( *PtrPrg++ )
+					{
+						case MOVE_FOLLOW:
+						case MOVE_SAME_XZ:
+						case MOVE_SAME_XZ_BETA:
+						case MOVE_CIRCLE:
+						case MOVE_CIRCLE2:
+							PtrPrg++ ;
+							break ;
+					}
+				}
+#else
 				else	PtrPrg++ ;
+#endif
 				}
 				break ;
 
@@ -1586,7 +1646,19 @@ void	DoLife( U8 numobj )
 							if( ptrdisp->Num == -1 )
 								continue ;
 
+							/*
+							 * FIXED: LBA2.DOS and LBA2.EXE seek the
+							 * counters as INCRUST_CMPT, where they
+							 * are made INCRUST_CMPT|INCRUST_YCLIP, and
+							 * find none: a counter on the screen stays
+							 * under the new one. The test is the one
+							 * of LM_GIVE_GOLD_PIECES.
+							 */
+#ifdef	FIXES
+							if( ptrdisp->Type==(INCRUST_CMPT|INCRUST_YCLIP) )
+#else
 							if( ptrdisp->Type==INCRUST_CMPT )
+#endif
 							{
 								ptrdisp->Num = -1 ;
 							}
@@ -1874,9 +1946,24 @@ void	DoLife( U8 numobj )
 
 //---------------------------------------------------------------------------
 			case LM_ADD_CHOICE:
+				/*
+				 * FIXED: LBA2.DOS and LBA2.EXE add choices
+				 * unbounded, past the 7 that GameChoiceMenu holds
+				 * and the 10 of GameListChoice. A choice past the
+				 * 7th is dropped.
+				 */
+#ifdef	FIXES
+				if( GameNbChoices<7 )
+				{
+					GameListChoice[GameNbChoices] = PeekS16(PtrPrg) ;
+					GameNbChoices++ ;
+				}
+				PtrPrg += 2 ;
+#else
 				GameListChoice[GameNbChoices] = PeekS16(PtrPrg) ;
 				PtrPrg += 2 ;
 				GameNbChoices++ ;
+#endif
 				break ;
 
 //---------------------------------------------------------------------------

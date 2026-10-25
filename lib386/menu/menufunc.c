@@ -438,7 +438,17 @@ void	Message( char *message, S32 flag )
 
 		CloseMenu(&menu)	;
 
+		/*
+		 * FIXED: LBA2.DOS empties this loop with a semicolon and runs
+		 * the block after it once, the closed menu staying on the
+		 * screen while the button or the key is held. The block is
+		 * the loop's body, as in the two loops above.
+		 */
+#ifdef	FIXES
+		while( Click OR Key)
+#else
 		while( Click OR Key)	;
+#endif
 		{
 			BoxUpdate()	;
 		}

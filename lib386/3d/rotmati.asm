@@ -195,7 +195,14 @@ dogamma:
 		imul	ecx, [esi].MAT_M32
 		sub	ecx, eax
 		sar	ecx, 14
+		; FIXED: LBA2.DOS and LBA2.EXE add the bit the shift drops to
+		; EBX, so that this M32, and beta's M33 below, is rounded down
+		; where the others are rounded. Add it to ECX, here and there.
+IFDEF	FIXES
+		adc	ecx, 0
+ELSE
 		adc	ebx, 0
+ENDIF
 		mov	[edi].MAT_M32, ecx
 
 
@@ -312,7 +319,11 @@ nopb:
 		imul	eax, [esi].MAT_M31
 		add	ecx, eax
 		sar	ecx, 14
+IFDEF	FIXES
+		adc	ecx, 0
+ELSE
 		adc	ebx, 0
+ENDIF
 		mov	[edi].MAT_M33, ecx
 
 		ret

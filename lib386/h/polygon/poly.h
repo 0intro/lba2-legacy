@@ -91,12 +91,32 @@ extern	U32		IsPolygonHidden		;// normalizing factor for Z Buffer
 //--------------------------------------------------------------------------
 S32		INV64(S32 a);
 
+/*
+ * FIXED: LBA2.DOS and LBA2.EXE divide by idiv in place of each call,
+ * which faults for an a of 0, and of 1, whose quotient passes 32 bits.
+ * Give 0 for the first and the quotient's low 32 bits, 0x80000000, for
+ * the second.
+ */
+#ifdef	FIXES
+#pragma	aux	INV64= 					\
+		"	xor	eax, eax"		\
+		"	cmp	ebx, 1"			\
+		"	jb	inv64end"		\
+		"	mov	eax, 80000000h"		\
+		"	je	inv64end"		\
+		"	xor	edx, edx"		\
+		"	idiv	ebx"			\
+		"inv64end:"			\
+		parm caller	[ebx]			\
+		modify		[edx]
+#else
 #pragma	aux	INV64= 					\
 		"	mov	eax, 80000000h"		\
 		"	xor	edx, edx"		\
 		"	idiv	ebx"			\
 		parm caller	[ebx]			\
 		modify		[edx]
+#endif
 
 // Renvoie :    Nombre_passe_en_parametre en 1.0.31
 
@@ -144,9 +164,20 @@ extern	FUNC_FILL_POLY	Fill_PolyFast	;
 extern	void	Fill_Sphere( 	S32 Type_Sphere, S32 Color_Sphere,
 				S32 Centre_X, S32 Centre_Y, S32 Rayon)	;
 
+/*
+ * FIXED: LBA2.DOS and LBA2.EXE's Fill_Sphere changes EAX, EBX, ECX, EDX,
+ * ESI and EBP, where their pragma names EDI alone, so that a caller in C
+ * would lose them. The pragma names them all.
+ */
+#ifdef	FIXES
+#pragma aux	Fill_Sphere	"*"				\
+		parm caller	[esi] [edx] [eax] [ebx] [ecx]	\
+		modify		[eax ebx ecx edx esi edi ebp]
+#else
 #pragma aux	Fill_Sphere	"*"				\
 		parm caller	[esi] [edx] [eax] [ebx] [ecx]	\
 		modify		[edi]
+#endif
 
 //--------------------------------------------------------------------------
 extern	void	SetCLUT(	U32 defaultline		);

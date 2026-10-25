@@ -214,6 +214,19 @@ void	DrawLineShade(	S32 x0, S32 z0, S32 x1, S32 z1, S32 x2, S32 z2, S32 x3, S32 
 
 	DrawOmbre(x0,z0,x1,z1,x2,z2,x3,z3);
 
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE run from MinYTabPoint, which
+	 * CalculeLigneOmbre sets a line above the clip where a side crosses
+	 * its top, and from ClipYMax to ClipYMin where the clip is empty, so
+	 * that a shadow clipped at line 0 reads TabNbPoint[-1], the last
+	 * word of TabCoorPoint, as its count, and clears it. The loop runs
+	 * within the clip, where the points lie.
+	 */
+#ifdef	FIXES
+	if (MinYTabPoint<ClipYMin) MinYTabPoint=ClipYMin;
+	if (MaxYTabPoint>ClipYMax) MaxYTabPoint=ClipYMax;
+#endif
+
 	for ( y = MinYTabPoint; y <= MaxYTabPoint; y++ )
 	{
 		switch( TabNbPoint[y] )

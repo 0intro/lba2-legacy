@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <system/adeline.h>
 #include <svga/logphys.h>
+#include <svga/clip.h>
 #include <svga/affstr.h>
 
 /* affstr.asm's data, in its order */
@@ -272,22 +273,41 @@ static U8	Font8X8[] = {
  * AffString is affstr.asm AffString: str drawn on Log from x, y in
  * Font8X8, SizeChar pixels a character, its set pixels in TextInk and
  * the others in TextPaper, unless TextPaper and the word after it make
- * 255.
+ * 255, the characters within the clip alone.
  */
 void
 AffString(S32 x, S32 y, char *str)
 {
 	U8 *start, *p, *glyph, bits, n;
 	U32 c;
-	S32 i;
+	S32 i, left;
 
 	if (str == NULL)
 		return;
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE draw the string whatever the clip,
+	 * past the screen where it lies off it. The assembly and the C draw
+	 * nothing of a string whose lines leave the clip's, skip the
+	 * characters left of the clip, and end before the first past its
+	 * right. Taken from the Classic 3.2.4.
+	 */
+	if (y < ClipYMin || (S32)((U32)ClipYMax + 1 - (U32)y) < (S32)SizeChar)
+		return;
+	while (x < ClipXMin) {
+		if (*str == '\0')
+			return;
+		str++;
+		x = (S32)((U32)x + SizeChar);
+	}
+	left = (S32)((U32)ClipXMax + 1 - (U32)x);
 	start = (U8*)Log + TabOffLine[y] + x + SizeChar;
 	for (;;) {
 		c = (U8)*str++ * SizeChar;
 		if (c == 0)
 			return;
+		if (left < (S32)SizeChar)
+			return;
+		left = (S32)((U32)left - SizeChar);
 		p = start;
 		n = (U8)SizeChar;
 		glyph = Font8X8 + c;

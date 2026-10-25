@@ -370,6 +370,7 @@ LIB_3d=\
 	litlistf\
 	litlistm\
 	move\
+	regle3\
 
 LIB_object=\
 	aff_obj\

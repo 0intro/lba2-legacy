@@ -3,9 +3,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifndef REPLAY
-#include <sys/mman.h>
-#endif
 #include <system/adeline.h>
 #include <3d/sqrroot.h>
 #include <3d/sintab.h>
@@ -54,16 +51,15 @@
  *		CopyMatrix through Chooser for each CPU
  *	imattra	InitMatrixTransI, F and M on random matrices and numbers, F
  *		under each control word, the matrices after the case's
- *		compared, and InitMatrixTrans through Chooser for each CPU, M
- *		allowed the EAX, EBX and ECX it changes
+ *		compared, and InitMatrixTrans through Chooser for each CPU
  *	imatstd	InitMatrixStdI, F and M on random matrices and angles, F
  *		under each control word, the library's variables and the
  *		matrices after the case's compared, and InitMatrixStd through
  *		Chooser for each CPU
- *	imat3ds	InitMatrix3DSI, F and M the same, F given ESI as EDI, and M
- *		beta's sine where it reads it, at SinTab plus 1<<30
+ *	imat3ds	InitMatrix3DSI, F and M the same
  *	imat	for each CPU, InitMatrix from its start and through the form
- *		it takes, Matrix3DS and MatrixStd, and InitMatrixInit3DS
+ *		it takes, Matrix3DS, InitMatrix through InitMatrixInit3DS and
+ *		the form it takes, and MatrixStd
  *	lrot3d	LongRotatePointI, F and M on random matrices, any or the
  *		game's, and points, F under each control word, X0, Y0, Z0 and
  *		the other variables compared, and LongRotatePoint through
@@ -83,8 +79,7 @@
  *		256 (with -x, 2048), at the longs' edges, and on random ones,
  *		about the diagonals among them
  *	getang3d
- *		GetAngleVector3D on random vectors, X0 and Y0 compared, the
- *		EDI it changes allowed
+ *		GetAngleVector3D on random vectors, X0 and Y0 compared
  *	rotmat	RotateMatrixI and RotateMatrixU on random matrices and
  *		angles, the destination the source or MatrixLib1, U on each
  *		CPU, and RotateMatrix through Chooser for each CPU
@@ -96,39 +91,38 @@
  *		SetFollowCamera the same, in 3D, in isometry and with
  *		another TypeProj
  *	lproj3d	LongProjectPoint3DI and F on random points and states, the
- *		game's and any, F under each control word, I kept from the
- *		assembly where its idiv faults, LongProjectPoint3D and
- *		LongProjectPoint through Chooser for each CPU, and both forms
- *		at the edges of idiv's quotients
+ *		game's and any, F under each control word, LongProjectPoint3D
+ *		and LongProjectPoint through Chooser for each CPU, and both
+ *		forms at the edges of idiv's quotients
  *	lprojiso
  *		LongProjectPointIso and LongWorldRotateProjectPointIso on
  *		random points and states
  *	lrpro3d	LongRotateProjectPoint3DI, F and M and their forms by
  *		MatriceWorld on random matrices, points and states, F under
- *		each control word, I and M kept from the assembly where its
- *		idiv faults, their pointers and LongWorldRotateProjectPoint
- *		through Chooser for each CPU, and I and M on points turned to
- *		the edges of idiv's quotients
+ *		each control word, their pointers and
+ *		LongWorldRotateProjectPoint through Chooser for each CPU, and
+ *		I and M on points turned to the edges of idiv's quotients
  *	lrprois	LongRotateProjectPointIsoI, F and M the same
  *	lrpro	LongRotateProjectPoint from its start, in 3D and in
  *		isometry, for each CPU
- *	prli3d	ProjectList3DI, F and MF on random lists of 0 to 40 points,
+ *	prli3d	ProjectList3DI, F and MF on random lists of -2 to 40 points,
  *		states and origins, the game's and any, and of a point at the
  *		edges of idiv's quotients, F and MF under each control word,
- *		MF at times from MMX's state, I kept from the assembly where
- *		its idiv faults, the lists and the guards about them compared,
- *		and ProjectList3D and ProjectList through Chooser for each CPU
+ *		MF at times from MMX's state, the lists and the guards about
+ *		them compared, and ProjectList3D and ProjectList through
+ *		Chooser for each CPU
  *	lprli3d	LongProjectList3DI, F and MF the same on lists of longs
- *	prliiso	ProjectListIso and LongProjectListIso on random lists
+ *	prliiso	ProjectListIso and LongProjectListIso on random lists of -2
+ *		to 40 points
  *	proj	SetProjection and SetIsoProjection on random centres, planes
  *		and factors, on each CPU and a 386, under each control word,
  *		at times from MMX's state on MMX's, the pointers they set
  *		compared
- *	litlist	LightListI, F and M on random lists of 0 to 40 normals,
+ *	litlist	LightListI, F and M on random lists of -2 to 40 normals,
  *		matrices and lights, the game's and any, F under each control
  *		word, and LightList through Chooser for each CPU
  *	rotrali	RotateListI and RotTransListI, F and M on random matrices and
- *		lists of 1 to 40 points, M of none too, the destination apart,
+ *		lists of -2 to 40 points, the destination apart,
  *		before the source or the source, the code the integers' forms
  *		patch compared, and RotTransList through Chooser for each CPU
  *	sqr	Sqr on every number below 2^24, the squares and powers of two
@@ -980,51 +974,14 @@ mat3(char *name, Mat3 *asmp, char **names, Mat3 **asmf, CMat3 **cf, int nforms,
 	mat3ptr(name, asmp, names, cf, nforms, num, extra);
 }
 
-/*
- * fn called as InitMatrixTrans is, but for EAX, EBX and ECX, which
- * InitMatrixTransM changes where its pragma keeps every register.
- */
-static void
-calltrans(uintptr_t fn, const void *m, S32 x, S32 y, S32 z)
-{
-	Regs r, in;
-
-	regsinit(&r);
-	r.edi = (uint32_t)(uintptr_t)m;
-	r.eax = (uint32_t)x;
-	r.ebx = (uint32_t)y;
-	r.ecx = (uint32_t)z;
-	in = r;
-	fpuenter();
-	regcall(fn, &r);
-	fpuleave();
-	regsame("InitMatrixTrans", &r, &in, REDX|RESI|REDI|REBP);
-}
-
-static void
-asmtransm(const void *m, S32 x, S32 y, S32 z)
-{
-	static uintptr_t fn;
-
-	if (fn == 0)
-		fn = sym("InitMatrixTransM");
-	calltrans(fn, m, x, y, z);
-}
-
-static void
-asmptrans(const void *m, S32 x, S32 y, S32 z)
-{
-	calltrans(*(uint32_t*)sym("InitMatrixTrans"), m, x, y, z);
-}
-
 static void
 imattra(void)
 {
-	static Mat3 *asmf[] = { asm_InitMatrixTransI, asm_InitMatrixTransF, asmtransm };
+	static Mat3 *asmf[] = { asm_InitMatrixTransI, asm_InitMatrixTransF, asm_InitMatrixTransM };
 	static CMat3 *cf[] = { InitMatrixTransI, InitMatrixTransF, InitMatrixTransM };
 	static char *names[] = { "InitMatrixTransI", "InitMatrixTransF", "InitMatrixTransM" };
 
-	mat3("InitMatrixTrans", asmptrans, names, asmf, cf, 3, rndval, NULL);
+	mat3("InitMatrixTrans", asmp_InitMatrixTrans, names, asmf, cf, 3, rndval, NULL);
 }
 
 static void
@@ -1037,54 +994,14 @@ imatstd(void)
 	mat3("InitMatrixStd", asmp_InitMatrixStd, names, asmf, cf, 3, rndval, NULL);
 }
 
-#ifndef REPLAY
-/*
- * The word InitMatrix3DSM reads as beta's sine, at SinTab plus 1<<30,
- * in a page the oracle maps for it.
- */
-static uint16_t*
-sin3dsm(void)
-{
-	static uint16_t *w;
-	uintptr_t a;
-	void *m;
-
-	if (w != NULL)
-		return w;
-	a = sym("SinTab") + ((uintptr_t)1 << 30);
-	m = mmap((void*)(a & ~(uintptr_t)0xfff), 0x2000, PROT_READ|PROT_WRITE,
-		MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED_NOREPLACE, -1, 0);
-	if (m == MAP_FAILED) {
-		fail("cannot map the page InitMatrix3DSM reads");
-		exit(2);
-	}
-	w = (uint16_t*)a;
-	return w;
-}
-#else
-static uint16_t*
-sin3dsm(void)
-{
-	static uint16_t w;
-
-	return &w;
-}
-#endif
-
-/*
- * fn called as InitMatrix3DS is, ESI pointing at the matrix as EDI
- * does, for InitMatrix3DSF, and beta's sine where InitMatrix3DSM reads
- * it, which is what their translations take instead.
- */
+/* fn called as InitMatrix3DS is. */
 static void
 call3ds(uintptr_t fn, const void *m, S32 alpha, S32 beta, S32 gamma)
 {
 	Regs r, in;
 
-	*sin3dsm() = (uint16_t)SinTab[beta & 4095];
 	regsinit(&r);
 	r.edi = (uint32_t)(uintptr_t)m;
-	r.esi = r.edi;
 	r.eax = (uint32_t)alpha;
 	r.ebx = (uint32_t)beta;
 	r.ecx = (uint32_t)gamma;
@@ -1131,9 +1048,8 @@ imat3ds(void)
 	mat3("InitMatrix3DS", asmp3ds, names, asmf, cf, 3, rndval, NULL);
 }
 
-/* imat.c's InitMatrixInit3DS, and MatrixStd, which imat.h names MatrixSTD */
+/* imat.c's InitMatrixInit3DS */
 Func_InitMatrix	InitMatrixInit3DS;
-void	MatrixStd(void);
 
 /* Whether the pointer name holds on both sides what it started from, through same. */
 static int
@@ -1152,13 +1068,20 @@ atstart(char *name)
 	return 1;
 }
 
-static void
-asmmatrixstd(void)
+/* Whether InitMatrix holds InitMatrixInit3DS on both sides, through same. */
+static int
+at3ds(void)
 {
-	Regs r;
+	int theirs, ours;
 
-	regsinit(&r);
-	regcall(sym("MatrixStd"), &r);
+	theirs = *(uint32_t*)sym("InitMatrix") == (uint32_t)sym("InitMatrixInit3DS");
+	ours = InitMatrix == InitMatrixInit3DS;
+	if (!same(&theirs, &ours, sizeof ours)) {
+		fail("InitMatrix: ours %s InitMatrixInit3DS, the image's %s", ours ? "is" : "is not",
+			theirs ? "is" : "is not");
+		return 0;
+	}
+	return 1;
 }
 
 /* One call of the image's routine asmf and of ours cf on a random matrix and angles, compared. */
@@ -1205,9 +1128,9 @@ cpinit(TYPE_MAT *m, S32 x, S32 y, S32 z)
 
 /*
  * For each CPU: InitMatrix from its start, which takes InitMatrixStd's
- * form, then that form through it, Matrix3DS and MatrixStd setting it
- * back to its start, and InitMatrixInit3DS, dead in the game, the
- * form InitMatrix3DS takes.
+ * form, then that form through it, Matrix3DS setting it to
+ * InitMatrixInit3DS, which takes the form InitMatrix3DS takes, and
+ * MatrixStd setting it back to its start.
  */
 static void
 imat(void)
@@ -1231,13 +1154,13 @@ imat(void)
 		imatone("InitMatrix", asmpinit, cpinit, j % 3);
 		asm_Matrix3DS();
 		Matrix3DS();
-		atstart("InitMatrix");
+		at3ds();
 		imatone("InitMatrix", asmpinit, cpinit, j % 3);
-		chose("InitMatrix", stdnames, stdf, 3, &cpus[j]);
-		imatone("InitMatrixInit3DS", asminit3ds, InitMatrixInit3DS, j % 3);
 		chose("InitMatrix3DS", dsnames, dsf, 3, &cpus[j]);
 		chose("InitMatrix", dsnames, dsf, 3, &cpus[j]);
-		asmmatrixstd();
+		imatone("InitMatrixInit3DS", asminit3ds, InitMatrixInit3DS, j % 3);
+		chose("InitMatrix", dsnames, dsf, 3, &cpus[j]);
+		asm_MatrixStd();
 		MatrixStd();
 		atstart("InitMatrix");
 	}
@@ -1490,28 +1413,6 @@ getang2d(void)
 	}
 }
 
-/*
- * GetAngleVector3D called as its pragma says, but for EDI, which it
- * changes where the pragma keeps it.
- */
-static S32
-asmang3(S32 x, S32 y, S32 z)
-{
-	static uintptr_t fn;
-	Regs r, in;
-
-	if (fn == 0)
-		fn = sym("GetAngleVector3D");
-	regsinit(&r);
-	r.eax = (uint32_t)x;
-	r.ebx = (uint32_t)y;
-	r.ecx = (uint32_t)z;
-	in = r;
-	regcall(fn, &r);
-	regsame("GetAngleVector3D", &r, &in, REBP);
-	return (S32)r.eax;
-}
-
 static void
 getang3d(void)
 {
@@ -1524,7 +1425,7 @@ getang3d(void)
 		y = rndval();
 		z = rndval();
 		varsrnd();
-		a = asmang3(x, y, z);
+		a = asm_GetAngleVector3D(x, y, z);
 		c = GetAngleVector3D(x, y, z);
 		if (!same(&a, &c, sizeof c) || !varssame("GetAngleVector3D")) {
 			fail("GetAngleVector3D(%d, %d, %d) = %d, want %d", x, y, z, c, a);
@@ -1882,49 +1783,6 @@ rndproj(void)
 	varset32("CameraZ", rndin(-(1<<17), 1<<17));
 }
 
-/* whether idiv faults dividing n by d */
-static int
-idivfaults(int64_t n, S32 d)
-{
-	int64_t q;
-
-	if (d == 0)
-		return 1;
-	q = n / d;
-	return q < INT32_MIN || q > INT32_MAX;
-}
-
-/* Whether the assembly's idiv faults projecting (x, y, z) of the camera's frame, from our state. */
-static int
-projfaults(S32 x, S32 y, S32 z)
-{
-	S32 dx, dy, dz;
-
-	if (z > CameraZrClip)
-		return 0;
-	dx = (S32)(0 - ((U32)x - (U32)CameraXr));
-	dy = (S32)((U32)y - (U32)CameraYr);
-	dz = (S32)((U32)z - (U32)CameraZr);
-	return idivfaults((int64_t)dx * LFactorX, dz) || idivfaults((int64_t)dy * LFactorY, dz);
-}
-
-/* Whether ours took (x, y, z) as behind, as it does where the assembly faults: a case of FIXED. */
-static int
-behind(char *what, S32 x, S32 y, S32 z)
-{
-	S32 want[2], got[2];
-
-	want[0] = INT32_MIN;
-	want[1] = INT32_MIN;
-	got[0] = Xp;
-	got[1] = Yp;
-	if (!same(want, got, sizeof got)) {
-		fail("%s(%d, %d, %d): (%d, %d) where the assembly faults, want behind", what, x, y, z, Xp, Yp);
-		return 0;
-	}
-	return 1;
-}
-
 /* a point: in the game's range, or any */
 static S32
 rndpoint(int game)
@@ -1938,7 +1796,7 @@ rndpoint(int game)
  * A state that puts the point (x, y, z) of the camera's frame at an edge
  * of idiv's: the depth 1 or 2 either way from CameraZr, CameraZrClip the
  * point's own or past it, and x's or y's quotient INT32_MIN, INT32_MAX,
- * or 2^31, where the assembly faults, or any, the other's small.
+ * or 2^31, which leaves the longs, or any, the other's small.
  */
 static void
 projat(S32 x, S32 y, S32 z)
@@ -1982,10 +1840,7 @@ projat(S32 x, S32 y, S32 z)
 
 typedef S32 Proj(S32, S32, S32);
 
-/*
- * LongProjectPoint3DI or F, form, on (x, y, z), I's idiv kept from the
- * assembly where it faults: whether ours agrees.
- */
+/* LongProjectPoint3DI or F, form, on (x, y, z): whether ours agrees. */
 static int
 lproj1(int form, S32 x, S32 y, S32 z)
 {
@@ -1994,10 +1849,6 @@ lproj1(int form, S32 x, S32 y, S32 z)
 	static char *names[] = { "LongProjectPoint3DI", "LongProjectPoint3DF" };
 	S32 a, c;
 
-	if (form == 0 && projfaults(x, y, z)) {
-		cf[form](x, y, z);
-		return behind(names[form], x, y, z);
-	}
 	a = asmf[form](x, y, z);
 	c = cf[form](x, y, z);
 	if (!same(&a, &c, sizeof c) || !varssame(names[form]) || !fpusame(names[form])) {
@@ -2009,8 +1860,7 @@ lproj1(int form, S32 x, S32 y, S32 z)
 
 /*
  * LongProjectPoint3DI and F on random points and states, the game's or
- * any, I's idiv kept from the assembly where it faults. Then
- * LongProjectPoint3D through Chooser and LongProjectPoint from its start
+ * any. Then LongProjectPoint3D through Chooser and LongProjectPoint from its start
  * for each CPU, and both forms at the edges of idiv's quotients.
  */
 static void
@@ -2153,16 +2003,6 @@ turned(TYPE_MAT *m, S32 x, S32 y, S32 z, int form, S32 *t)
 	Z0 = s[2];
 }
 
-/* Whether the assembly's idiv faults turning (x, y, z) by m in form and projecting it, as turned turns it. */
-static int
-rotprojfaults(TYPE_MAT *m, S32 x, S32 y, S32 z, int form)
-{
-	S32 t[3];
-
-	turned(m, x, y, z, form, t);
-	return projfaults(t[0], t[1], t[2]);
-}
-
 typedef void World(S32, S32, S32);
 
 /* A routine that turns a point and projects it, and its forms, for rotproj and rotproj1. */
@@ -2179,21 +2019,11 @@ struct Rotproj
 
 /*
  * The form of r, by MatriceWorld where w says, on (x, y, z) and a[1],
- * c[1] ours, in perspective where r has forms of MatriceWorld, the
- * integers' and MMX's idiv kept from the assembly where it faults:
- * whether ours agrees.
+ * c[1] ours: whether ours agrees.
  */
 static int
 rotproj1(const Rotproj *r, int form, int w, TYPE_MAT *a, TYPE_MAT *c, S32 x, S32 y, S32 z)
 {
-	if (r->wnames != NULL && form != 1 && rotprojfaults(&c[1], x, y, z, form)) {
-		x87reset();
-		if (w)
-			r->cw[form](x, y, z);
-		else
-			r->cf[form](&c[1], x, y, z);
-		return behind(r->names[form], x, y, z);
-	}
 	x87reset();
 	if (w) {
 		callworld(sym(r->wnames[form]), x, y, z);
@@ -2212,10 +2042,8 @@ rotproj1(const Rotproj *r, int form, int w, TYPE_MAT *a, TYPE_MAT *c, S32 x, S32
 /*
  * The forms of a routine that turns a point and projects it, of a
  * matrix (asmf, cf) or of MatriceWorld (asmw, cw), on random game's
- * matrices and points and states, and any, in perspective the integers'
- * and MMX's idiv kept from the assembly where it faults, and the
- * pointers name and world, of a matrix and of MatriceWorld, through
- * Chooser for each CPU. Then in perspective the integers' and MMX's
+ * matrices and points and states, and any, and the pointers name and
+ * world, of a matrix and of MatriceWorld, through Chooser for each CPU. Then in perspective the integers' and MMX's
  * forms with the point turned at the edges of idiv's quotients.
  */
 static void
@@ -2416,56 +2244,6 @@ enum
 	Guard = 16,	/* the bytes about a list a routine leaves alone */
 };
 
-/* Whether both of idiv's divisions of the point run through, as projfaults asks. */
-static int
-divides(S32 x, S32 y, S32 z)
-{
-	return !idivfaults((int64_t)x * LFactorX, z) && !idivfaults((int64_t)y * LFactorY, z);
-}
-
-/*
- * Whether the assembly's idiv faults projecting a list of n points at
- * src, of words (ProjectList3DI) or of longs (LongProjectList3DI, which
- * after a point nearer than NearClip reads that one again), from our
- * state.
- */
-static int
-listfaults(const uint8_t *src, int n, int longs, S32 ox, S32 oy, S32 oz)
-{
-	TYPE_VT16 p16;
-	TYPE_VT32 p32;
-	S32 x, y, z;
-	int k;
-
-	for (k = 0; k < n; k++) {
-		if (longs) {
-			memcpy(&p32, src + 12*k, sizeof p32);
-			x = p32.X;
-			y = p32.Y;
-			z = p32.Z;
-		} else {
-			memcpy(&p16, src + 8*k, sizeof p16);
-			x = p16.X;
-			y = p16.Y;
-			z = p16.Z;
-		}
-		z = (S32)((U32)oz - (U32)z);
-		if (z < NearClip) {
-			if (longs)
-				return 0;
-			continue;
-		}
-		x = (S32)((U32)x - (U32)ox);
-		if (longs)
-			y = (S32)((U32)oy - (U32)y);
-		else
-			y = (S32)(0 - ((U32)y - (U32)oy));
-		if (!divides(x, y, z))
-			return 1;
-	}
-	return 0;
-}
-
 /*
  * A list of n points at src, of words or of longs: their depths about
  * oz, some nearer than NearClip and some at it, their x and y any or the
@@ -2505,7 +2283,7 @@ rndlist(uint8_t *src, int n, int longs, int game, S32 oz)
  * A list of one point at src, of words or of longs, and its origin
  * (*ox, *oy, *oz), with a state that puts its projection at an edge of
  * idiv's: the depth 1 or 2, NearClip at or below it, x's or y's
- * quotient INT32_MIN, INT32_MAX, or 2^31, where the assembly faults, or
+ * quotient INT32_MIN, INT32_MAX, or 2^31, which leaves the longs, or
  * any, the other's small, and at times the centre that brings both
  * within the words.
  */
@@ -2574,19 +2352,18 @@ listat(uint8_t *src, int longs, S32 *ox, S32 *oy, S32 *oz)
 /*
  * The forms of a projection of a list, the image's names[k], asmf[k]
  * and ours cf[k], on random lists, states and origins, the game's and
- * any, of 0 to Npt points, at times one point at an edge of idiv's
+ * any, of -2 to Npt points, at times one point at an edge of idiv's
  * quotients, the x87 forms under each control word, the
- * lists and their guards compared, the routines that divide kept from
- * the assembly where its idiv faults, and the pointer name through
- * Chooser for each CPU, and the pointer from the start, as SetProjection
- * leaves it, through its Init, for each CPU. longs says the points are
- * TYPE_VT32's, divides which forms divide by idiv, nores which return
- * the caller's EAX for an empty list, and mmx which empty the MMX state
- * first, which run at times from it.
+ * lists and their guards compared, the result but of a list of 0 points
+ * or less, for which the assembly returns the caller's EAX, and the
+ * pointer name through Chooser for each CPU, and the pointer from the
+ * start, as SetProjection leaves it, through its Init, for each CPU.
+ * longs says the points are TYPE_VT32's, and mmx which forms empty the
+ * MMX state first, which run at times from it.
  */
 static void
 lists(char *name, List *asmp, char **names, List **asmf, CList **cf, int nforms, int longs,
-	unsigned divides, unsigned nores, unsigned mmx, char *top, List *asmptop)
+	unsigned mmx, char *top, List *asmptop)
 {
 	uint8_t asrc[Npt*12 + 2*Guard], csrc[Npt*12 + 2*Guard];
 	uint8_t adst[Npt*4 + 2*Guard], cdst[Npt*4 + 2*Guard];
@@ -2604,7 +2381,7 @@ lists(char *name, List *asmp, char **names, List **asmf, CList **cf, int nforms,
 		varsrnd();
 		if (game)
 			rndproj();
-		n = k/nforms % 8 == 1 ? 0 : rndin(1, Npt);
+		n = k/nforms % 8 == 1 ? -rndin(0, 2) : rndin(1, Npt);
 		ox = rndpoint(game);
 		oy = rndpoint(game);
 		oz = rndpoint(game);
@@ -2620,17 +2397,9 @@ lists(char *name, List *asmp, char **names, List **asmf, CList **cf, int nforms,
 		fpucw = cws[k/nforms/8 % nelem(cws)];
 		fpummx = (mmx>>form & 1) && k/nforms/48 % 2 == 1;
 		x87reset();
-		if (n == 0 && (divides>>form & 1)) {
-			c = cf[form]((TYPE_PT*)(cdst + Guard), (TYPE_VT16*)(csrc + Guard), n, ox, oy, oz);
-			continue;
-		}
-		if ((divides>>form & 1) && listfaults(csrc + Guard, n, longs, ox, oy, oz)) {
-			c = cf[form]((TYPE_PT*)(cdst + Guard), (TYPE_VT16*)(csrc + Guard), n, ox, oy, oz);
-			continue;
-		}
 		a = asmf[form](adst + Guard, asrc + Guard, n, ox, oy, oz);
 		c = cf[form]((TYPE_PT*)(cdst + Guard), (TYPE_VT16*)(csrc + Guard), n, ox, oy, oz);
-		if (n == 0 && (nores>>form & 1))
+		if (n <= 0)
 			a = c;
 		if (!same(&a, &c, sizeof c) || !same(asrc, csrc, sizeof csrc) || !same(adst, cdst, sizeof cdst)
 		|| !varssame(names[form]) || !fpusame(names[form])) {
@@ -2685,7 +2454,7 @@ prli3d(void)
 	static CList *cf[] = { ProjectList3DI, ProjectList3DF, ProjectList3DMF };
 	static char *names[] = { "ProjectList3DI", "ProjectList3DF", "ProjectList3DMF" };
 
-	lists("ProjectList3D", asmp_ProjectList3D, names, asmf, cf, 3, 0, 1, 6, 4, "ProjectList", asmp_ProjectList);
+	lists("ProjectList3D", asmp_ProjectList3D, names, asmf, cf, 3, 0, 4, "ProjectList", asmp_ProjectList);
 }
 
 static void
@@ -2695,11 +2464,16 @@ lprli3d(void)
 	static CList *cf[] = { LongProjectList3DI, LongProjectList3DF, LongProjectList3DMF };
 	static char *names[] = { "LongProjectList3DI", "LongProjectList3DF", "LongProjectList3DMF" };
 
-	lists("LongProjectList3D", asmp_LongProjectList3D, names, asmf, cf, 3, 1, 1, 6, 4,
+	lists("LongProjectList3D", asmp_LongProjectList3D, names, asmf, cf, 3, 1, 4,
 		"LongProjectList", asmp_LongProjectList);
 }
 
-/* ProjectListIso and LongProjectListIso on random lists, states and origins, the game's and any */
+/*
+ * ProjectListIso and LongProjectListIso on random lists of -2 to Npt
+ * points, states and origins, the game's and any, the result but of a
+ * list of 0 points or less, for which the assembly returns the caller's
+ * EAX.
+ */
 static void
 prliiso(void)
 {
@@ -2718,7 +2492,7 @@ prliiso(void)
 		varsrnd();
 		if (game)
 			rndproj();
-		n = rndin(1, Npt);
+		n = k/2 % 8 == 1 ? -rndin(0, 2) : rndin(1, Npt);
 		ox = rndpoint(game);
 		oy = rndpoint(game);
 		oz = rndpoint(game);
@@ -2729,6 +2503,8 @@ prliiso(void)
 		memcpy(cdst, adst, sizeof cdst);
 		a = asmf[form](adst + Guard, asrc + Guard, n, ox, oy, oz);
 		c = cf[form]((TYPE_PT*)(cdst + Guard), (TYPE_VT16*)(csrc + Guard), n, ox, oy, oz);
+		if (n <= 0)
+			a = c;
 		if (!same(&a, &c, sizeof c) || !same(asrc, csrc, sizeof csrc) || !same(adst, cdst, sizeof cdst)
 		|| !varssame(names[form])) {
 			fail("%s of %d points about (%d, %d, %d) = %d, want %d", names[form], n, ox, oy, oz, c, a);
@@ -2860,7 +2636,7 @@ rndlight(int game)
 }
 
 /*
- * LightListI, F and M on random lists of 0 to 40 normals, matrices and
+ * LightListI, F and M on random lists of -2 to 40 normals, matrices and
  * lights, the game's and any, the lists and the guards about them
  * compared, and LightList through Chooser for each CPU.
  */
@@ -2890,7 +2666,7 @@ litlist(void)
 			else
 				rndmat(&a[n], form);
 		memcpy(c, a, sizeof c);
-		n = k/3 % 8 == 1 ? 0 : rndin(1, Npt);
+		n = k/3 % 8 == 1 ? -rndin(0, 2) : rndin(1, Npt);
 		rndbytes(asrc, sizeof asrc);
 		if (game)
 			rndlist(asrc + Guard, n, 0, 1, 0);
@@ -2999,12 +2775,10 @@ typedef void CList4(TYPE_MAT*, TYPE_VT16*, TYPE_VT16*, S32);
 
 /*
  * RotateListI and RotTransListI, F and M on random matrices, any and the
- * game's, and lists of 1 to 40 points, the destination apart from the
+ * game's, and lists of -2 to 40 points, the destination apart from the
  * source, before it, or the source itself, the lists and the guards
- * about them compared, and the code the integers' forms patch. The
- * integers' forms for a count of 0 or less ours alone, M for a count of
- * 0 both, which its assembly returns from. And RotTransList through
- * Chooser for each CPU.
+ * about them compared, and the code the integers' forms patch. And
+ * RotTransList through Chooser for each CPU.
  */
 static void
 rotrali(void)
@@ -3048,11 +2822,6 @@ rotrali(void)
 		}
 		fpucw = cws[k/192 % nelem(cws)];
 		x87reset();
-		if (n < 0 || (n == 0 && form != 3)) {
-			if (form < 2)
-				cf[form](&c[1], (TYPE_VT16*)(cbuf + dof), (TYPE_VT16*)(cbuf + so), n);
-			continue;
-		}
 		asmf[form](&a[1], abuf + dof, abuf + so, n);
 		cf[form](&c[1], (TYPE_VT16*)(cbuf + dof), (TYPE_VT16*)(cbuf + so), n);
 		if (!same(abuf, cbuf, sizeof cbuf) || !same(a, c, sizeof a) || !varssame(names[form])

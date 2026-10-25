@@ -678,9 +678,16 @@ void	UseOneClover( void )
 			NewCube = ValideCube ;
 			ChangeCube() ;
 		}
+#ifdef	FIXES
+	}
+
+	// FIXED: the hero gets up where he is where RestartValidePos fails.
+	if( ValidePos OR !RestartValidePos() )
+#else
 		RestartValidePos() ;
 	}
 	else
+#endif
 	{
 		ClearFoudre() ;
 
@@ -1143,12 +1150,40 @@ void	ClearHQRs( void )
 	CleanHQR( HQRPtrSpriteRaw ) ;
 }
 
+#ifdef	FIXES
+/*
+ * Whether obj's frame state, as a save holds it, is that of its
+ * animation, as ObjectInitAnim and ObjectSetInterDep set it: the frames
+ * and groups of the animation's header, its frames at 0, its groups at 2
+ * and its LoopFrame at 4, each frame's offset 8+frame*(groups*8+8), and
+ * the groups within the first and CurrentFrame's 30 past it.
+ */
+static	S32	FrameHolds( T_OBJ_3D *obj )
+{
+	U8	*a ;
+	U32	f, g, s ;
+
+	a = (U8*)GivePtrAnim( obj->Anim.Num ) ;
+	f = PeekU16(a) ;
+	g = PeekU16(a+2) ;
+	s = g*8+8 ;
+
+	return( obj->NbFrames==f AND obj->NextNbGroups==g AND (U32)obj->LoopFrame==PeekU16(a+4)
+	AND (U32)obj->NextFrame<f AND obj->NextOfsFrame==8+(U32)obj->NextFrame*s
+	AND (U32)obj->LoopFrame<f AND obj->LoopOfsFrame==8+(U32)obj->LoopFrame*s
+	AND (U32)obj->LastFrame<f AND obj->LastOfsFrame==8+(U32)obj->LastFrame*s
+	AND obj->NbGroups>=1 AND obj->NbGroups<=31 AND obj->LastNbGroups>=1 AND obj->LastNbGroups<=31 ) ;
+}
+#endif
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 /*══════════════════════════════════════════════════════════════════════════*/
 void	InitLoadedGame( void)
 {
 	S32	x, y, z ;
+#ifdef	FIXES
+	S32	numanim ;
+#endif
 	U8	n, nu ;
 	T_OBJ_3D	*ptr3d ;
 	T_OBJET	*ptrobj = ListObjet ;
@@ -1220,6 +1255,24 @@ void	InitLoadedGame( void)
 					ptr3d->LastOfsIsPtr = FALSE ;
 				}
 
+				/*
+				 * FIXED: LBA2.DOS and LBA2.EXE take the frame state a
+				 * save holds as it comes, and ObjectSetInterDep reads the
+				 * animation at its offsets and copies its groups less 1
+				 * into CurrentFrame, past both where a damaged one holds
+				 * them wrong, or 0 groups. Where the state differs from
+				 * the animation's, the animation starts over from its
+				 * first frame, as ObjectInitAnim starts one.
+				 */
+#ifdef	FIXES
+				if( !FrameHolds( ptr3d ) )
+				{
+					numanim = ptr3d->Anim.Num ;
+					ptr3d->Anim.Num = -1 ;
+					ptr3d->LastOfsFrame = 0 ;
+					ObjectInitAnim( ptr3d, (void*)numanim ) ;
+				}
+#endif
 
 				x = ptr3d->X ;
 				y = ptr3d->Y ;
@@ -6271,7 +6324,18 @@ startaffscene:
 		// preclip
 		if( !PtrProjectPoint( x, y, z ) )	continue ;
 
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE compare the S16 Sprite with
+		 * 0x8004, past its range, so that ExtraLabyrinthe's brick,
+		 * Sprite (S16)(32768+4), goes to the sort as an extra of no
+		 * size where a labyrinth tile was meant. Sprite's 16 bits are
+		 * compared.
+		 */
+#ifdef	FIXES
+		if( (U16)ptrextra->Sprite==0x8004 )	// Dalle labyrinthe
+#else
 		if( ptrextra->Sprite==0x8004 )	// Dalle labyrinthe
+#endif
 		{
 			TreeInsert( (S16)(n|TYPE_LABY),
 				    x, y, z,
@@ -7172,7 +7236,18 @@ startaffscene:
 		// preclip
 		if( !PtrProjectPoint( x, y, z ) )	continue ;
 
+		/*
+		 * FIXED: LBA2.DOS and LBA2.EXE compare the S16 Sprite with
+		 * 0x8004, past its range, so that ExtraLabyrinthe's brick,
+		 * Sprite (S16)(32768+4), goes to the sort as an extra of no
+		 * size where a labyrinth tile was meant. Sprite's 16 bits are
+		 * compared.
+		 */
+#ifdef	FIXES
+		if( (U16)ptrextra->Sprite==0x8004 )	// Dalle labyrinthe
+#else
 		if( ptrextra->Sprite==0x8004 )	// Dalle labyrinthe
+#endif
 		{
 			TreeInsert( (S16)(n|TYPE_LABY),
 				    x, y, z,

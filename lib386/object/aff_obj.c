@@ -197,9 +197,9 @@ polys(U8 *p, U32 n, U32 type, U32 kind, U32 size, int npts)
 	S16 z;
 
 	/*
-	 * FIXED: the assembly counts a block's polygons down to 0 after
-	 * each, and from a block of none runs through memory. The C tests
-	 * the count first.
+	 * FIXED: LBA2.DOS and LBA2.EXE count a block's polygons down to 0
+	 * after each, and from a block of none run through memory. The
+	 * assembly and the C test the count first.
 	 */
 	for (k = 0; k < n; k++, p += size) {
 		if (TestVisible(p) != 0)
@@ -334,9 +334,10 @@ settexture(U32 v)
  * The depth of point k of the polygon at poly, z plus PosZWr, and in
  * ListFillPoly its W: 2^30 over it, as idiv divides.
  *
- * FIXED: idiv faults at a depth of 0, which the projection in
- * perspective keeps from the polygons it draws, NearClip above 0. The
- * C takes W as 0 there.
+ * FIXED: LBA2.DOS and LBA2.EXE divide by idiv, which faults at a depth
+ * of 0, which the projection in perspective keeps from the polygons it
+ * draws, NearClip above 0. The assembly, through LongIDiv, and the C
+ * take W as 0 there.
  */
 static S32
 pointw(const U8 *poly, int k)
@@ -511,8 +512,9 @@ Triangle_Texture_Flat(U32 index, U8 *poly)
 }
 
 /*
- * @@Quad_Texture_Flat: the handle taken with the word after it, which
- * lands in bits 18 to 31 of its offset
+ * @@Quad_Texture_Flat. FIXED: LBA2.DOS and LBA2.EXE take the handle with
+ * the word after it, into bits 18 to 31 of the texture's offset. The
+ * assembly and the C take the handle alone.
  */
 static void
 Quad_Texture_Flat(U32 index, U8 *poly)
@@ -520,7 +522,7 @@ Quad_Texture_Flat(U32 index, U8 *poly)
 	getzo(poly, 4);
 	getxy(poly, 4);
 	getuv(poly + 12, 4);
-	settexture(PeekU32(PtrTextures + (U32)(PeekU32(poly + 28) << 2)));
+	settexture(PeekU32(PtrTextures + 4*(PeekU32(poly + 28) & 0xffff)));
 	Fill_Poly((S32)(index >> 2), (S32)facelight(poly), 4, ListFillPoly);
 }
 
@@ -758,13 +760,13 @@ zbufz(U32 i)
 
 /*
  * @@Line: the line from P1 to P2 in its color, but where an end is
- * clipped. The assembly passes P1's Z for the Z buffer in ESI and
- * P2's in EDI, which Line_A takes for its z1 and z0.
+ * clipped.
  *
- * FIXED: the assembly computes the Z in the Z buffer in perspective
- * alone, and otherwise leaves in ESI the sort list's next entry and in
- * EDI what the entity before left there, which Line_A takes for Z in
- * the Z buffer. The C gives 0 there.
+ * FIXED: LBA2.DOS and LBA2.EXE pass P1's Z for the Z buffer in ESI and
+ * P2's in EDI, which Line_A takes for its z1 and z0, and compute the Z
+ * in perspective alone, and otherwise leave in ESI the sort list's next
+ * entry and in EDI what the entity before left there. The assembly and
+ * the C pass P1's Z for z0 and P2's for z1, and 0 out of perspective.
  */
 static void
 Line(U32 index, U8 *poly)
@@ -783,7 +785,7 @@ Line(U32 index, U8 *poly)
 	b = proj(pt(poly, 3));
 	if (a == Over || b == Over)
 		return;
-	Line_A((S16)a, (S16)(a >> 16), zb, (S16)b, (S16)(b >> 16), za, (S32)(PeekU32(poly) >> 16));
+	Line_A((S16)a, (S16)(a >> 16), za, (S16)b, (S16)(b >> 16), zb, (S32)(PeekU32(poly) >> 16));
 }
 
 /*
@@ -794,8 +796,9 @@ Line(U32 index, U8 *poly)
  * its Z in the Z buffer the point's in perspective, its index
  * otherwise. A point at depth 0 in perspective draws nothing.
  *
- * FIXED: idiv faults where the radius times LFactorX over the depth
- * leaves the longs. The C keeps the quotient's low 32 bits.
+ * FIXED: LBA2.DOS and LBA2.EXE divide by idiv, which faults where the
+ * radius times LFactorX over the depth leaves the longs. The assembly,
+ * through LongIDiv, and the C keep the quotient's low 32 bits.
  */
 static void
 DispSph(U8 *poly, S32 type)
@@ -925,9 +928,9 @@ EntityCreation(void)
 	}
 	nb = h->NbLines;
 	/*
-	 * FIXED: the assembly counts the lines, then the spheres, down to 0
-	 * after each, and from a count below 0 runs through memory. The C
-	 * tests the count first.
+	 * FIXED: LBA2.DOS and LBA2.EXE count the lines, then the spheres,
+	 * down to 0 after each, and from a count below 0 run through memory.
+	 * The assembly and the C skip a count of 0 or less.
 	 */
 	for (k = 0; k < nb; k++, p += Linebytes) {
 		z = Obj_ListRotatedPoints[pt(p, 2)].Z;
@@ -953,9 +956,9 @@ EntityCreation(void)
 		info = ListSort[MAX_NB_POLYS + (*e & 0xffff)];
 		e++;
 		/*
-		 * FIXED: the assembly jumps through Poly_Jump at any index,
-		 * past its 99 entries through the code after it. The C draws
-		 * nothing there.
+		 * FIXED: LBA2.DOS and LBA2.EXE jump through Poly_Jump at any
+		 * index, past its 99 entries through the code after it. The
+		 * assembly and the C draw nothing there.
 		 */
 		if (info>>24 < sizeof Poly_Jump / sizeof Poly_Jump[0])
 			Poly_Jump[info>>24](info>>24, lBody + (info & 0xffffff));
@@ -1083,7 +1086,6 @@ ObjectDisplay(T_OBJ_3D *obj)
 {
 	T_BODY_HEADER *h;
 	U8 *body;
-	S32 n;
 
 	if (obj->Texture != NULL && obj->Texture != (void*)-1)
 		ObjPtrMap = obj->Texture;
@@ -1111,16 +1113,12 @@ ObjectDisplay(T_OBJ_3D *obj)
 	InitMatrixTrans(Current_Matrix, TransX, TransY, TransZ);
 	transform();
 	/*
-	 * FIXED: the assembly counts the groups down to 0 after each, and
-	 * from a count of 0 or less runs through memory. The C stops there
-	 * after the first.
+	 * FIXED: LBA2.DOS and LBA2.EXE count the groups down to 0 after
+	 * each, and from a count of 0 or less run through memory. The
+	 * assembly and the C go on while more than one is left.
 	 */
-	for (;;) {
-		n = (S32)((U32)NbGroupes - 1);
-		if (n <= 0)
-			break;
-		nextgroup(n);
-	}
+	while (NbGroupes > 1)
+		nextgroup(NbGroupes - 1);
 	project();
 	if (!onscreen())
 		return 0;

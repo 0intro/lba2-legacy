@@ -44,14 +44,27 @@ BoxFlow			proc
 			cmp	ebx, ClipYMin
 			jl	Box_End
 ;----------------------
+			; FIXED: LBA2.DOS and LBA2.EXE address the dot through
+			; EDX, which BoxFlow's pragma has it keep. Address it
+			; through EAX, its x.
+IFDEF	FIXES
+			add	eax, TabOffLine[ebx*4]
+			add	eax, Log		; EAX Offset Src
+ELSE
 			mov	edx, TabOffLine[ebx*4]
 			add	edx, Log
 			add	edx, eax		; EDI Offset Src
+ENDIF
 ;----------------------
 
 			mov	ch, cl
+IFDEF	FIXES
+			mov	[eax], cx
+			mov	[eax+640], cx
+ELSE
 			mov	[edx], cx
 			mov	[edx+640], cx
+ENDIF
 Box_End:
 			ret
 BoxFlow			endp
@@ -96,6 +109,13 @@ ShadeBoxBlk		PROC	USES esi edi ebp ebx,\
 			mov	ebx,edx
 			add	edi,eax			; EDI Offset Src
 			inc	ebx
+			; FIXED: LBA2.DOS and LBA2.EXE count the lines, and the
+			; columns below, from their number down to 0, and run 2^32
+			; of them where a box crossed in itself or by the clip
+			; window has none. Return at once there.
+IFDEF	FIXES
+			jle	Box_End
+ENDIF
 
 
 			mov	edx,ecx			; Init Delta X
@@ -103,6 +123,9 @@ ShadeBoxBlk		PROC	USES esi edi ebp ebx,\
 			sub	edx,eax
 			mov	ecx,15*256
 			inc	edx
+IFDEF	FIXES
+			jle	Box_End
+ENDIF
 			sub	ch,byte ptr [deccoul]
 			sub	esi,edx			; ebp Delta Screen
 			add	ecx,[PtrCLUTGouraud]
@@ -149,10 +172,21 @@ CopyBlockShade		proc	uses edi ebp,\
 
 ;----------------------
 
+			; FIXED: LBA2.DOS and LBA2.EXE read TabOffLine at y0 and
+			; yd whatever they are, past its 1024 lines where they
+			; pass them. Return at once there.
+IFDEF	FIXES
+			cmp	ecx, 1024
+			jae	@@error
+ENDIF
 			add	esi, TabOffLine[ecx*4]
 			add	esi, edx		; SI Offset Src
 
 			mov	edi, yd
+IFDEF	FIXES
+			cmp	edi, 1024
+			jae	@@error
+ENDIF
 			mov	edi, TabOffLine[edi*4]
 			add	edi, dest
 			add	edi, xd			; DI Offset Dst
@@ -169,8 +203,13 @@ CopyBlockShade		proc	uses edi ebp,\
 			cmp	eax, 480
 			ja	@@error
 
+			; FIXED: LBA2.DOS and LBA2.EXE add a line to the count
+			; here, and copy one more than the block. Count the
+			; block's lines.
 			mov	edx, TabOffLine[1*4]	; ScanLine
+IFNDEF	FIXES
 			inc	eax
+ENDIF
 			sub	edx, ebx		; DX Delta Screen
 
 			push	ebx

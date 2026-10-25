@@ -8,11 +8,13 @@
 static S32	OffsetBegin;
 static S32	NbPix;
 
-/* whether the edge v + n - 1 of n pixels from v, n from 1, wraps past 2^31 */
+/* whether the edge v + n - 1 of n pixels from v wraps past 2^31 */
 static int
 wrapped(S32 v, U32 n)
 {
-	return n != 0 && v > INT32_MAX - (S32)(n - 1);
+	if (n == 0)
+		return v == INT32_MIN;
+	return v > INT32_MAX - (S32)(n - 1);
 }
 
 /* n bytes from *s to *d, forward a byte at a time as rep movsb, both past them after */
@@ -26,9 +28,8 @@ movsb(U8 **d, U8 **s, U32 n)
 /*
  * The clipped path of CopyMask, from its label ClippingMask, the mask's
  * lines at m, its box x, y, x1, y1, the screen it copies from src: each
- * line's pixels within the clip, its counts taken in bytes, the pixels
- * left to copy compared as signed bytes, which the assembly does wrong
- * past 127. It returns what the assembly leaves in EAX.
+ * line's pixels within the clip, its counts taken in bytes. It returns
+ * what the assembly leaves in EAX.
  */
 static U32
 clipped(U8 *m, S32 x, S32 y, S32 x1, S32 y1, U8 *src)
@@ -72,7 +73,16 @@ clipped(U8 *m, S32 x, S32 y, S32 x1, S32 y1, U8 *src)
 				goto draw;
 			if (skip < c) {
 				n = (U8)(c - skip);
-				if ((S8)left <= (S8)n)
+				/*
+				 * FIXED: LBA2.DOS and LBA2.EXE compare the
+				 * pixels left to copy with a jump as signed
+				 * bytes, which goes wrong where either passes
+				 * 127: the line ends short, or copies past the
+				 * clip. The assembly and the C compare them
+				 * unsigned, here and after the next jumps.
+				 * Taken from the Classic 3.2.4.
+				 */
+				if (left <= n)
 					goto endline;
 				left -= n;
 				d += n;
@@ -107,7 +117,7 @@ clipped(U8 *m, S32 x, S32 y, S32 x1, S32 y1, U8 *src)
 		n = *m++;
 		if (--blocks == 0)
 			goto endline;
-		if ((S8)left <= (S8)n)
+		if (left <= n)
 			goto endline;
 		left -= n;
 		d += n;
@@ -155,16 +165,18 @@ CopyMask(S32 nummask, S32 x, S32 y, void *bankmask, void *src)
 	x1 = (S32)((U32)x + p[0] - 1);
 	y1 = (S32)((U32)y + p[1] - 1);
 	/*
-	 * FIXED: the assembly draws a mask whole where its left and top
-	 * edges lie at or past the clip's, and its right and bottom at or
-	 * short of the clip's. One whose right or bottom edge wraps past
-	 * 2^31 meets that far from the screen, and the assembly draws it
-	 * there until it faults. One 0 lines high at INT32_MIN has its top
-	 * 2^31 lines above the clip, and the assembly skips that many lines
-	 * through the bank until it faults. The C draws nothing of either,
-	 * and returns its bottom edge as for a mask outside the clip.
+	 * FIXED: LBA2.DOS and LBA2.EXE copy a mask whole where its left and
+	 * top edges lie at or past the clip's, and its right and bottom at
+	 * or short of the clip's. One whose right or bottom edge wraps past
+	 * 2^31 meets that far from the screen, and they copy it there until
+	 * it faults. One 0 lines high at INT32_MIN has its top 2^31 lines
+	 * above the clip, and they skip that many lines through the bank
+	 * until they fault. The assembly and the C copy nothing of a mask
+	 * whose right or bottom edge wraps, 0 wide or high at INT32_MIN
+	 * among them, and return its bottom edge as for a mask outside the
+	 * clip.
 	 */
-	if (wrapped(x, p[0]) || wrapped(y, p[1]) || (p[1] == 0 && y == INT32_MIN))
+	if (wrapped(x, p[0]) || wrapped(y, p[1]))
 		return y1;
 	p += 4;
 	if (x < ClipXMin || y < ClipYMin || x1 > ClipXMax || y1 > ClipYMax)

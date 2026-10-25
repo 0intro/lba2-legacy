@@ -21,7 +21,8 @@
  *	lz	ExpandLZ on random streams of every shortest copy, below 0
  *		and with bits past its byte among them, into another buffer
  *		or in place, from the end of the buffer it fills, as the game
- *		expands an entry of its HQR files, its patched byte compared
+ *		expands an entry of its HQR files, its patched byte compared,
+ *		streams whose last copy runs past the size, and sizes of 0
  *	lzdata	ExpandLZ on every packed entry of the game's HQR files
  */
 
@@ -257,11 +258,12 @@ fastcpy(void)
 /*
  * A random stream of ExpandLZ's at p that expands to size bytes, its
  * copies of min bytes to min+15, 1 at least, min the shortest copy's
- * signed byte, and their sources within what it made. It returns its
+ * signed byte, and their sources within what it made, where past is set
+ * a copy at times running past size, as in damaged data. It returns its
  * length.
  */
 static size_t
-rndlz(uint8_t *p, U32 size, int min)
+rndlz(uint8_t *p, U32 size, int min, int past)
 {
 	uint8_t *q, *flags;
 	S32 made, len, back, least, most;
@@ -275,6 +277,8 @@ rndlz(uint8_t *p, U32 size, int min)
 		*flags = 0;
 		for (bit = 0; bit < 8 && made < (S32)size; bit++) {
 			most = __min((S32)size - made, min + 15);
+			if (past && rnd() % 8 == 0)
+				most = min + 15;
 			if (made == 0 || most < least || rnd() % 3 == 0) {
 				*flags |= 1 << bit;
 				*q++ = (uint8_t)rnd();
@@ -317,7 +321,7 @@ lzone(Buf *b, const uint8_t *s, U32 size, size_t packed, U32 min, int inplace)
 	memcpy(cs, s, packed);
 	asm_ExpandLZ(b->a + Guard, as, size, min);
 	ExpandLZ(b->c + Guard, cs, size, min);
-	if (!bufsame(b, n, "ExpandLZ") || !same((void*)(sym("ExpandLZ") + 0x36), &patch_PatchBlockSize, 1)) {
+	if (!bufsame(b, n, "ExpandLZ") || !same((void*)(sym("ExpandLZ") + 0x3a), &patch_PatchBlockSize, 1)) {
 		fprintf(stderr, "\t%u bytes from %lu, MinBloc %#x, %s\n", size, (unsigned long)packed, min,
 			inplace ? "in place" : "apart");
 		return 0;
@@ -333,7 +337,7 @@ lzkeep(void)
 {
 	uint8_t *p;
 
-	p = (uint8_t*)sym("ExpandLZ") + 0x36;
+	p = (uint8_t*)sym("ExpandLZ") + 0x3a;
 	if (!replaying && memcmp(p - 2, "\x83\xc1", 2) != 0)
 		fail("ExpandLZ+0x36: not PatchBlockSize's instruction");
 	lzsite[0] = *p;
@@ -343,7 +347,7 @@ lzkeep(void)
 static void
 lzback(void)
 {
-	*((uint8_t*)sym("ExpandLZ") + 0x36) = lzsite[0];
+	*((uint8_t*)sym("ExpandLZ") + 0x3a) = lzsite[0];
 	patch_PatchBlockSize = lzsite[1];
 }
 
@@ -361,6 +365,8 @@ lz(void)
 		size = (U32)rndin(1, 300);
 		if (n % 8 == 0)
 			size = (U32)rndin(1, 100000);
+		if (n % 64 == 9)
+			size = 0;
 		min = 2 + n % 2;
 		switch (n % 8) {
 		case 3:
@@ -373,7 +379,7 @@ lz(void)
 			min |= rnd() & ~0xffu;
 			break;
 		}
-		packed = rndlz(s, size, (S8)min);
+		packed = rndlz(s, size, (S8)min, n % 4 == 1);
 		if (!lzone(&b, s, size, packed, min, n % 2))
 			break;
 	}

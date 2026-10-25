@@ -26,8 +26,9 @@ RotTransListF(TYPE_MAT *Mat, TYPE_VT16 *Dst, TYPE_VT16 *Src, S32 NbPoints)
 	S32 k;
 
 	/*
-	 * FIXED: the assembly tests its count after each point, and from 0
-	 * or less runs through memory. The C tests it before each.
+	 * FIXED: LBA2.DOS and LBA2.EXE test the count after each point, so
+	 * that from 0 or less they run through memory. The assembly and the
+	 * C return at once for it.
 	 */
 	for (k = 0; k < NbPoints; k++) {
 		if (k > 0)

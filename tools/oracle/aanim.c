@@ -606,10 +606,8 @@ movesame(char *what)
  * A move of the image's a and ours c, by ObjectSetInterAnim where anim
  * is set, else ObjectSetInterDep: whether they agree after it, the
  * status they return, MatrixLib2, X0, Y0, Z0 and the 387 too. At times
- * NextFrame is random, where wildframes is set, and ours moves past a
- * next frame of time 0 that the clock lies behind, where the assembly
- * faults and the C takes the frame for reached, the image's from the
- * same frame at the clock, which the assembly takes for reached.
+ * NextFrame is random, where wildframes is set, and both move past a
+ * next frame of time 0 that the clock lies behind.
  */
 static int
 move(T_OBJ_3D *a, T_OBJ_3D *c, int anim)
@@ -627,8 +625,8 @@ move(T_OBJ_3D *a, T_OBJ_3D *c, int anim)
 		t = TimerRefHR + (U32)rndin(1, 1000);
 		c->LastTimer = t;
 		c->NextTimer = t;
-		a->LastTimer = TimerRefHR;
-		a->NextTimer = TimerRefHR;
+		a->LastTimer = t;
+		a->NextTimer = t;
 		what = anim ? "ObjectSetInterAnim behind a frame of time 0" : "ObjectSetInterDep behind a frame of time 0";
 	}
 	mmxsync();

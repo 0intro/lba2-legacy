@@ -29,6 +29,14 @@ ExpandLZ(void *Dst, void *Src, U32 DecompSize, U32 MinBloc)
 	d = Dst;
 	s = Src;
 	left = DecompSize;
+	/*
+	 * FIXED: LBA2.DOS and LBA2.EXE end at a count of exactly 0, so that
+	 * a copy past the end of damaged data, or a size of 0, runs on
+	 * through memory. The assembly and the C end at 0 or below, here
+	 * and after each copy. Taken from the Classic 3.2.4.
+	 */
+	if ((S32)left <= 0)
+		return;
 	bits = 8;
 	for (;;) {
 		info = *s++;
@@ -70,7 +78,7 @@ ExpandLZ(void *Dst, void *Src, U32 DecompSize, U32 MinBloc)
 					from += 2;
 				}
 			}
-			if (left == 0)
+			if ((S32)left <= 0)
 				return;
 		} while (--bits != 0);
 		bits = 8;
