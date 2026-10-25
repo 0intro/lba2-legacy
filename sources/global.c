@@ -217,6 +217,12 @@ S32	SeamlessCubeChange = TRUE ;
  * Classic 3.2.4.
  */
 S32	RaiseMagicAddPenguins = TRUE ;
+/*
+ * FEATURE: the option menu in the Classic's pages where lba2.cfg's
+ * AdvancedOptions is 1, the default, as the Classic always shows them,
+ * and 1997's option menu with 0. Taken from the Classic 3.2.4.
+ */
+S32	AdvancedOptions = TRUE ;
 #endif
 S32	Island = 0	;
 S32	Planet = 0	;

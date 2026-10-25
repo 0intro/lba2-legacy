@@ -150,6 +150,9 @@ long	portlseek(int, long, int);
 void	framesync(void);
 void	pump(void);
 
+/* The port's own keys of lba2.cfg, read where the game reads its configuration (sys/sys.c). */
+void	readplatform(void);
+
 /* The game's own keys of lba2.cfg, each its default where the file leaves it out (sys/sys.c). */
 int32_t	gamekey(char*);
 

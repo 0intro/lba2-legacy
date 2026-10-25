@@ -43,6 +43,8 @@ static Gamekey	gamekeys[] = {
 	{"AutoCameraCenter", 1},
 	{"SeamlessCubeChange", 1},
 	{"RaiseMagicAddPenguins", 1},
+	{"VideoFullScreen", 1},
+	{"AdvancedOptions", 1},
 };
 
 /* gamekey: the value lba2.cfg gives the key key of gamekeys, its default where the file leaves it out */
@@ -65,4 +67,22 @@ gamekeyname(int n)
 	if (n < 0 || n >= (int)nelem(gamekeys))
 		return NULL;
 	return gamekeys[n].key;
+}
+
+/*
+ * readplatform: the port's own keys of lba2.cfg, which the game's
+ * ReadConfigFile asks for before the window shows, as LBA1's port
+ * reads its own in InitAdelineSystem.
+ */
+void
+readplatform(void)
+{
+	/*
+	 * FEATURE: the screen on the whole display where FullScreen is 1,
+	 * the Classic's key and the default, and in the port's window with
+	 * 0. The window, made hidden, is shown here, as the Classic's
+	 * DetectInitVESAMode shows its own. Taken from the Classic 3.2.4.
+	 */
+	FullScreen = DefFileBufferReadValueDefault("FullScreen", 1);
+	SetFullScreen(FullScreen);
 }

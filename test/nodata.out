@@ -90,4 +90,6 @@ Input34_1: 46
 Input34_2: 0
 Input35_1: 33
 Input35_2: 0
+AutoCameraCenter: 1
+VideoFullScreen: 1
 FullScreen: 1

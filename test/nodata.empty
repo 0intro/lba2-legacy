@@ -65,6 +65,9 @@ Version: 3
 LanguageInstall:
 Demo:
 
+; The whole display (1) or a window (0)
+FullScreen: 1
+
 ; The camera centred on Twinsen in the exteriors, as the Classic centres
 ; it (1), or 1997's camera (0)
 AutoCameraCenter: 1
@@ -77,6 +80,12 @@ SeamlessCubeChange: 1
 ; Twinsen's, as the Classic plays them (1), or both set by the scripts
 ; (0)
 RaiseMagicAddPenguins: 1
+
+; The option menu in the Classic's pages (1), or 1997's option menu (0)
+AdvancedOptions: 1
+
+; The videos doubled to fill the screen (1), or at their own size (0)
+VideoFullScreen: 1
 Input0_1: 200
 Input0_2: 72
 Input1_1: 208
@@ -149,4 +158,3 @@ Input34_1: 46
 Input34_2: 0
 Input35_1: 33
 Input35_2: 0
-FullScreen: 1
