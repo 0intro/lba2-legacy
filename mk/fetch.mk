@@ -1,0 +1,105 @@
+# fetch.mk installs the tools a target's build needs into $(LBA2TMP)/tools,
+# each from its archive in $(LBA2TMP)/downloads, which make fetch
+# downloads there when it is missing and holds to its SHA-256. It alone
+# names the versions of what make fetches.
+
+# Each tool's version, the URL of its archive and the archive's SHA-256:
+# Watcom C/C++ 10.6, which built LBA2.DOS and LBA2.EXE, and 11.0, which
+# compiled five of LBA2.DOS's modules and whose headers give LBA2.EXE
+# DirectDraw's, MASM 6.11, which assembled LBA2.DOS's cpu.asm, and its
+# level d, which assembled the rest: 6.11 patched by ML611D.EXE, which
+# WinWorld's archive of the 6.14 update carries. WinWorld's mirror
+# serves an archive to a client once the site's download link has sent
+# it there: its URLs are those links.
+W106_VERSION=10.6
+W106_URL=https://winworldpc.com/download/0ec3ab5b-c5a1-3fc3-8811-c3a5c290c2a8/from/c39ac2af-c381-c2bf-1b25-11c3a4e284a2
+W106_SHA256=74309ccf508f015c46c9ff47a16915c155a3b131037350448ec088ce4ab44742
+
+W110_VERSION=11.0
+W110_URL=https://winworldpc.com/download/83c8eaad-588f-11e9-9db4-fa163e9022f0/from/c39ac2af-c381-c2bf-1b25-11c3a4e284a2
+W110_SHA256=aefec52f85b0bfc03c1aaa92d30a4932d2c89650f75edfc549fe4b6fae465f0a
+
+ML_VERSION=6.11
+ML_URL=https://winworldpc.com/download/c3bcc389-53c3-b2c2-a1c3-ac11c3a4c2ac/from/c39ac2af-c381-c2bf-1b25-11c3a4e284a2
+ML_SHA256=8aa662e8f4b4b7cf4c2d5f87ae31484dcce7f23cd89a6d82a93ab9d9f37b4be5
+ML_PATCH=d
+ML_PATCH_URL=https://winworldpc.com/download/0a37c2b7-46c2-a1c3-ad11-c3a4c2ac5a54/from/c39ac2af-c381-c2bf-1b25-11c3a4e284a2
+ML_PATCH_SHA256=5bed3963089b7765d9f438527786c4f40961301e680bfcae727508e91c1fe080
+
+# DL holds the downloads, each named by its version, and TOOLS the
+# tools: Watcom C/C++ 10.6's CD in W106, 11.0's CD in W110, MASM 6.11 in
+# ML611 and 6.11d beside it, where tools/toolchain installs them.
+DL=$(LBA2TMP)/downloads
+TOOLS=$(LBA2TMP)/tools
+W106_7Z=$(DL)/watcom-$(W106_VERSION).7z
+W110_7Z=$(DL)/watcom-$(W110_VERSION).7z
+ML_7Z=$(DL)/masm-$(ML_VERSION).7z
+ML_PATCH_7Z=$(DL)/masm-$(ML_VERSION)$(ML_PATCH).7z
+W106=$(TOOLS)/watcom/w106/cd
+W110=$(TOOLS)/watcom/w110/cd
+ML611=$(TOOLS)/masm/611/bin
+
+# Each tool's stamp, named by its version, which make fetch writes once
+# the tool is installed. The rules that run a tool name its stamp, so
+# that a build stops at a tool that is missing or at another version.
+# MASM's is named by its patch's level.
+W106_OK=$(TOOLS)/w106-$(W106_VERSION).ok
+W110_OK=$(TOOLS)/w110-$(W110_VERSION).ok
+ML_OK=$(TOOLS)/masm-$(ML_VERSION)$(ML_PATCH).ok
+
+# fetch installs what the target needs: for the 1997 programs Watcom
+# C/C++ 10.6 and 11.0 and MASM 6.11 and 6.11d.
+FETCH_watcom=\
+	$(W106_OK)\
+	$(W110_OK)\
+	$(ML_OK)\
+
+fetch: $(FETCH_$(OS)) $(FETCH_$(CC))
+
+ifeq ($(filter fetch,$(MAKECMDGOALS)),)
+# Outside make fetch a stamp that is missing stops the build.
+$(W106_OK) $(W110_OK) $(ML_OK):
+	@echo "no $@: run make fetch OS=$(OS) ARCH=$(ARCH) CC=$(CC)" >&2; exit 1
+else
+# CURL downloads a URL, and tries again when the network or the server
+# fails.
+CURL=curl -fsSL --retry 5 --retry-all-errors
+
+# FETCH downloads the URL $(1) into DL/tmp, holds it to the SHA-256 $(2),
+# then gives it its place, $@.
+define FETCH
+mkdir -p $(DL)/tmp && $(CURL) -o $(DL)/tmp/$(@F) '$(1)'
+echo '$(2)  $(DL)/tmp/$(@F)' | sha256sum --quiet -c
+mv $(DL)/tmp/$(@F) $@
+endef
+
+# CHECK holds the archive $< to the SHA-256 $(1), as one found in DL
+# may come from elsewhere.
+CHECK=echo '$(1)  $<' | sha256sum --quiet -c
+
+$(W106_7Z):
+	$(call FETCH,$(W106_URL),$(W106_SHA256))
+$(W110_7Z):
+	$(call FETCH,$(W110_URL),$(W110_SHA256))
+$(ML_7Z):
+	$(call FETCH,$(ML_URL),$(ML_SHA256))
+$(ML_PATCH_7Z):
+	$(call FETCH,$(ML_PATCH_URL),$(ML_PATCH_SHA256))
+
+# Watcom C/C++ 10.6 and 11.0 copied from their CDs' images, and MASM
+# 6.11's ML expanded from its first floppy by its own DECOMP.EXE, then
+# patched to 6.11d by ML611D.EXE, both in DOSBox, by tools/toolchain.
+$(W106_OK): $(W106_7Z)
+	$(call CHECK,$(W106_SHA256))
+	tools/toolchain w106 $<
+	rm -f $(TOOLS)/w106-*.ok && touch $@
+$(W110_OK): $(W110_7Z)
+	$(call CHECK,$(W110_SHA256))
+	tools/toolchain w110 $<
+	rm -f $(TOOLS)/w110-*.ok && touch $@
+$(ML_OK): $(ML_7Z) $(ML_PATCH_7Z)
+	$(call CHECK,$(ML_SHA256))
+	echo '$(ML_PATCH_SHA256)  $(ML_PATCH_7Z)' | sha256sum --quiet -c
+	tools/toolchain masm $(ML_7Z) $(ML_PATCH_7Z)
+	rm -f $(TOOLS)/masm-*.ok && touch $@
+endif

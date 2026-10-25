@@ -5888,6 +5888,908 @@ void	AffNbFps( void )
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 /*──────────────────────────────────────────────────────────────────────────*/
 
+#if LBA2BUILD == 970625
+void	AffScene( S32 flagflip )
+{
+	S32	n, c, cmpt ;
+	S32	dx, dy ;
+	T_OBJET		*ptrobj ;
+	T_EXTRA		*ptrextra ;
+	T_INCRUST_DISP	*ptrdisp ;
+	S_PART_FLOW	*ptrflow;
+	T_DART		*ptrd ;
+	U8		*changepal = NULL ;
+
+	S32	x,y,z ;
+	S32	num ;
+	S32	oldxporg ;
+	S32	oldyporg ;
+
+	S32	txmin, tymin, tzmin, txmax, tymax, tzmax ;
+	S32	typeobj ;
+
+	char	string[256] ;
+/*------------------------------------------------------------------------*/
+startaffscene:
+
+	FlagFlip = flagflip	;//	Beurk, cf AffOneObject()
+
+	oldxporg = XpOrgw ;
+	oldyporg = YpOrgw ;
+
+/*------------------------------------------------------------------------*/
+
+	UnsetClip() ;
+
+	switch( flagflip )
+	{
+		case AFF_OBJETS_FLIP:
+//			BoxClean() ;
+		case AFF_OBJETS_NO_FLIP:
+			BoxClean() ;// ATTENTION: rajouté le 30/05/97
+			if( !FlagAnimWhoSpeak )
+			{
+				RestoreCinemaMode() ;	// Scrolle les bandes noires
+				if( CubeMode==CUBE_EXTERIEUR )	DrawAnimatedPolys() ;
+			}
+			break ;
+
+		case AFF_ALL_FLIP:
+			// Pour ecraser MemoClipWindowYMin qui est
+			// testé plus loin
+			if( !FlagAnimWhoSpeak )	MemoClipWindow() ;
+
+			if( !CinemaMode AND ClipWindowYMin>0 )
+			{
+				MemoClipWindow() ;
+				UnsetClipWindow() ;
+			}
+
+			ClearImpactRain()  ;
+
+		case AFF_ALL_NO_FLIP:
+			LockTimer() ;
+			BoxReset() ;
+			Cls() ;
+
+			RefreshGrille() ;
+
+			ChangeIncrustPos( oldxporg,oldyporg, XpOrgw, YpOrgw ) ;
+//			HQ_ChangeBalanceSamples( oldxporg, oldyporg ) ;
+
+			CopyScreen( Log, Screen ) ;
+
+			if( flagflip==AFF_ALL_FLIP
+			AND !CinemaMode AND MemoClipWindowYMin>0 )
+			{
+				RestoreClipWindow() ;
+				UnsetClip() ;
+			}
+			break ;
+	}
+
+/*------------------------------------------------------------------------*/
+
+	// Peut-etre faut-il le mettre avant l'affichage de la scene s'il y
+	// a des textures animées dans le decors (Ouppppps! J'espère que non !)
+	if( AnimateTexture OR ProtectActif )	DoTextureAnimation() ;
+
+/*------------------------------------------------------------------------*/
+/* objets scenarique 3D ou sprite */
+
+	BaseReset() ;
+
+	if( CubeMode==CUBE_EXTERIEUR )
+	{
+		Switch_Fillers( FILL_POLY_FOG );
+		PtrCLUTGouraud = PtrCLUTFog ;
+	}
+
+	NbTriObj = 0 	;
+
+/*------------------------------------------------------------------------*/
+
+	ptrobj = ListObjet ;
+
+/*------------------------------------------------------------------------*/
+	for( n=0; n<NbObjets; n++, ptrobj++ )
+	{
+		ptrobj->WorkFlags &= ~WAS_DRAWN ;
+
+		if( (ptrobj->Flags & OBJ_BACKGROUND)
+		AND ((flagflip == AFF_OBJETS_FLIP)
+		OR   (flagflip == AFF_OBJETS_NO_FLIP)) )
+		{
+			// rustine: renseigne qd meme moteur presence sprite
+			// pour obj_back si dans l'écran
+			PtrProjectPoint( ptrobj->Obj.X, ptrobj->Obj.Y, ptrobj->Obj.Z ) ;
+			if( (Xp>VIEW_X0) AND (Xp<VIEW_X1) AND (Yp>VIEW_Y0) AND (Yp<VIEW_Y1) )
+			{
+				ptrobj->WorkFlags |= WAS_DRAWN ;
+			}
+			continue ;
+		}
+
+		if( (ptrobj->Obj.Body.Num == -1)
+		OR (ptrobj->Flags&INVISIBLE))	continue	;
+
+		x = ptrobj->Obj.X	;
+		y = ptrobj->Obj.Y	;
+		z = ptrobj->Obj.Z	;
+
+		if( ptrobj->Flags&CHECK_CODE_JEU
+		AND y>256 )
+		{
+			if( ModeLabyrinthe )
+			{
+				txmin = (x/SIZE_BRICK_XZ)*SIZE_BRICK_XZ + DEMI_BRICK_XZ - 768 ;
+				txmax = txmin + 1536 ;
+				tymin = (y/SIZE_BRICK_Y)*SIZE_BRICK_Y - 1 ;
+				tymax = tymin + 1 ;
+				tzmin = (z/SIZE_BRICK_XZ)*SIZE_BRICK_XZ + DEMI_BRICK_XZ - 768 ;
+				tzmax = tzmin + 1536 ;
+
+				TreeInsert( (S16)(n|TYPE_LABY),
+					    x, y, z,
+					    txmin, tymin, tzmin,
+					    txmax, tymax, tzmax ) ;
+//					    x-1024, y-768, z-1024,
+//					    x+1024, y, z+1024 ) ;
+			}
+		}
+
+		// Perso Clignotant (Pause ou Mort)
+		if( n==NUM_PERSO AND PersoFlashTimer )
+		{
+			if( (TimerRefHR&0xFF) < 85 )	// aff 2/3 eff 1/3
+			{
+				continue ;
+			}
+			else
+			{
+				if( !IsSamplePlaying(SAMPLE_FLASH_PERSO) )
+				{
+					HQ_MixSample( SAMPLE_FLASH_PERSO,
+						0x1000, 0,	// frequence, decalage
+						1, 64, VOLUME_FLASH_PERSO ) ;
+				}
+			}
+		}
+
+		// preclip derriere camera (toujours fait !)
+		if( !PtrProjectPoint( x, y, z ) )
+			continue ;
+
+		txmin = x + ptrobj->XMin ;
+		tymin = y + ptrobj->YMin ;
+		tzmin = z + ptrobj->ZMin ;
+		txmax = x + ptrobj->XMax ;
+		tymax = y + ptrobj->YMax ;
+		tzmax = z + ptrobj->ZMax ;
+
+		if( ptrobj->Flags & SPRITE_3D )
+		{
+			if( ptrobj->Flags & ANIM_3DS )
+				typeobj = TYPE_OBJ_ANIM_3DS 	;
+			else	typeobj = TYPE_OBJ_SPRITE 	;
+		}
+		else	typeobj = TYPE_OBJ_3D	  ;
+
+		if( ptrobj->Flags&NO_PRE_CLIP )
+		{
+			typeobj |= SORT_NO_PRECLIP	;
+		}
+
+		TreeInsert( (S16)(n|typeobj), x, y, z,
+			    txmin, tymin, tzmin, txmax, tymax, tzmax ) ;
+
+		if( Shadow )
+		{
+			if( !(ptrobj->Flags & NO_SHADOW) )
+			{
+				if( (ptrobj->CarryBy!=-1)
+				OR  ((ptrobj->CodeJeu>>4)==CJ_FOOT_WATER) )
+				{
+					ptrobj->WorkFlags |= DRAW_SHADOW ;
+					continue ;
+				}
+				else
+				{
+					PtrGetShadow( x, y, z )	;
+
+					if( n==NUM_PERSO ) ShadowYHero = ShadowY ;
+
+					if( x==ShadowX AND y==ShadowY AND z==ShadowZ )
+					{
+						ptrobj->WorkFlags |= DRAW_SHADOW ;
+						continue ;
+					}
+				}
+
+				typeobj = ((ptrobj->Obj.Beta&4095)>>2)|TYPE_SHADOW ;
+
+				if( ptrobj->Flags&NO_PRE_CLIP )
+				{
+					typeobj |= SORT_NO_PRECLIP	;
+				}
+
+				TreeInsert( (S16)typeobj,
+					    ShadowX, ShadowY, ShadowZ,
+					    txmin, ShadowY, tzmin, txmax, ShadowY, tzmax ) ;
+			}
+		}
+	}
+
+/*------------------------------------------------------------------------*/
+/* objet temporaires (throw, bonus...) */
+
+	ptrextra = ListExtra ;
+	for( n=0; n<MAX_EXTRAS; n++, ptrextra++ )
+	{
+		if( ptrextra->Sprite == -1 )	continue	;
+
+		if( ptrextra->Flags & EXTRA_TIME_IN )
+		{
+			S32	timein = 35*20 ;
+
+			// pas de gestion pendant un message
+			if( FlagAnimWhoSpeak )	continue ;
+
+			if( ListObjet[NUM_PERSO].Move==MOVE_BUGGY_MANUAL )
+			{
+				timein = 70*20 ;
+			}
+
+			if( (TimerRefHR - ptrextra->Timer) > timein )
+			{
+				ptrextra->Timer = TimerRefHR ;
+				ptrextra->Flags &= ~EXTRA_TIME_IN ;
+
+				HQ_3D_MixSample( SAMPLE_BONUS, 0x1000, 0, 1,
+					ptrextra->PosX, ptrextra->PosY, ptrextra->PosZ ) ;
+			}
+			continue ;
+		}
+
+		if( ptrextra->Flags & EXTRA_WAIT )
+		{
+			// pas de gestion pendant un message
+			if( FlagAnimWhoSpeak )	continue ;
+
+			if( TimerRefHR > ptrextra->Timer )
+			{
+				if( ptrextra->Flags&EXTRA_TRAINEE
+				AND MagicBall!=-1 )
+					ptrextra->Timer = ListExtra[MagicBall].Timer ;
+				else	ptrextra->Timer = TimerRefHR ;
+
+				ptrextra->Flags &= ~(EXTRA_WAIT) ;
+			}
+			continue ;
+		}
+
+		if( ptrextra->Flags & EXTRA_TIME_OUT )
+		{
+			if( !FlagAnimWhoSpeak )
+			{
+				/* fait clignoter aff */
+				if( ptrextra->Flags & EXTRA_FLASH )
+				{
+					if( TimerRefHR >= ptrextra->Timer + ptrextra->TimeOut - 50*20 * 3 )
+					{
+						if( ((TimerRefHR+ptrextra->Timer)/20) & 8 )
+							continue ;
+					}
+				}
+			}
+			else if( TimerRefHR >= ptrextra->Timer + ptrextra->TimeOut - 50*20 * 3 )
+				continue ;
+		}
+
+		if( ptrextra->Flags & EXTRA_ANIM_SPRITE )
+		{
+			// pas de gestion pendant un message
+			if( FlagAnimWhoSpeak )	continue ;
+
+			ptrextra->Sprite = (S16)BoundRegleTrois(
+						ptrextra->Body,		// start
+						ptrextra->Divers,	// end
+						ptrextra->TimeOut,	// TotalTime
+						TimerRefHR-ptrextra->Timer );
+
+			if( ptrextra->Sprite>=ptrextra->Divers )
+			{
+				ptrextra->Sprite = -1 ;	// fini
+				continue ;
+			}
+		}
+
+		if( ptrextra->Flags & EXTRA_CLIGNOTE )
+		{
+			// pas de gestion pendant un message
+			if( FlagAnimWhoSpeak )	continue ;
+			if( (TimerRefHR&0xFF)<100 )	continue ;
+		}
+
+		x = ptrextra->PosX	;
+		y = ptrextra->PosY	;
+		z = ptrextra->PosZ	;
+
+		// preclip
+		if( !PtrProjectPoint( x, y, z ) )	continue ;
+
+		if( ptrextra->Sprite==0x8004 )	// Dalle labyrinthe
+		{
+			TreeInsert( (S16)(n|TYPE_LABY),
+				    x, y, z,
+				    x-1024, y-768, z-1024,
+				    x+1024, y, z+1024 ) ;
+		}
+		else
+		{
+			GetExtraZV( ptrextra, &txmin, &tymin, &tzmin,
+					      &txmax, &tymax, &tzmax ) ;
+
+			txmin += ptrextra->PosX ;
+			tymin += ptrextra->PosY ;
+			tzmin += ptrextra->PosZ ;
+			txmax += ptrextra->PosX ;
+			tymax += ptrextra->PosY ;
+			tzmax += ptrextra->PosZ ;
+
+			TreeInsert( (S16)(n|TYPE_EXTRA),
+				    x, y, z,
+				    txmin, tymin, tzmin,
+				    txmax, tymax, tzmax ) ;
+
+		}
+
+		/* les effets n'ont pas d'ombres */
+		if( (Shadow>=2) AND (!(ptrextra->Sprite&32768) OR ((ptrextra->Sprite&32767)==3))
+		AND !(ptrextra->Flags&EXTRA_WAIT_NO_COL)
+		AND (ptrextra->Flags&EXTRA_FLY)
+		AND !(ptrextra->Flags&EXTRA_NO_SHADOW) )
+		{
+			PtrGetShadow( x, y, z ) ;
+
+			if( (x!=ShadowX OR y!=ShadowY OR z!=ShadowZ) )
+			{
+				TreeInsert( (S16)(0|TYPE_SHADOW), ShadowX, ShadowY, ShadowZ,
+					    txmin, ShadowY, tzmin, txmax, ShadowY+1, tzmax ) ;
+			}
+		}
+	}
+
+/*------------------------------------------------------------------------*/
+/* Flechettes */
+	ptrd = ListDart ;
+
+	for( n=0; n<MAX_DARTS; n++, ptrd++ )
+	{
+		if( (ptrd->NumCube!=NumCube)
+		OR (ptrd->Flags&DART_TAKEN) )	continue	;
+
+		x = ptrd->PosX	;
+		y = ptrd->PosY	;
+		z = ptrd->PosZ	;
+
+		// preclip
+		if( !PtrProjectPoint( x, y, z ) )	continue ;
+
+		txmin = x + ptrd->XMin	;
+		tymin = y + ptrd->YMin 	;
+		tzmin = z + ptrd->ZMin	;
+		txmax = x + ptrd->XMax	;
+		tymax = y + ptrd->YMax	;
+		tzmax = z + ptrd->ZMax	;
+
+		TreeInsert( (S16)(n|TYPE_DART),
+			    x, y, z,
+			    txmin, tymin, tzmin, txmax, tymax, tzmax ) ;
+
+		if( ModeLabyrinthe )
+		{
+			TreeInsert( (S16)(n|TYPE_LABY), x, y, z,
+				    x-1024, y-768, z-1024, x+1024, y, z+1024 ) ;
+		}
+	}
+
+/*------------------------------------------------------------------------*/
+	// Insertion des flows de pixels
+	ptrflow = ListPartFlow ;
+	for( n=0; n<MAX_FLOWS; n++, ptrflow++ )
+	{
+		if( !ptrflow->NbDot )	continue	;
+
+		x = ptrflow->OrgX ;
+		y = ptrflow->OrgY ;
+		z = ptrflow->OrgZ ;
+
+		// preclip
+		if( !PtrProjectPoint( x, y, z ) )	continue ;
+
+		TreeInsert( (S16)(n|TYPE_FLOW),
+			    x, y, z,
+			    x+ptrflow->XMin, y+ptrflow->YMin, z+ptrflow->ZMin,
+			    x+ptrflow->XMax, y+ptrflow->YMax/2, z+ptrflow->ZMax ) ;
+	}
+/*------------------------------------------------------------------------*/
+//				 boucle aff all objs
+//----------------------------------------------------------------------------
+
+	// Init Textures
+	PtrMap = ObjPtrMap = BufferTexture ;
+	RepMask = 0xFFFF ;
+
+	if( BaseSort() )
+	{
+		// NumObjFollow masqué on
+		// doit redessiner la camera
+		if( flagflip==AFF_ALL_FLIP
+		OR  flagflip==AFF_ALL_NO_FLIP )
+		{
+			// Car il y a un LockTimer() just après
+			UnlockTimer() ;
+		}
+
+		flagflip = AFF_ALL_FLIP ;
+		goto startaffscene ;
+	}
+
+/*------------------------------------------------------------------------*/
+	if( CubeMode==CUBE_EXTERIEUR  )
+	{
+		if( TEMPETE_ACTIVE AND RainEnable )	AffRain() ;
+
+		SetCLUT( PalLevel ) ;
+		Switch_Fillers( FILL_POLY_TEXTURES );
+	}
+
+/*------------------------------------------------------------------------*/
+// special incrust disp
+
+	ptrdisp = ListIncrustDisp ;
+	for( n=0; n<MAX_INCRUST_DISP; n++, ptrdisp++ )
+	{
+	if( ptrdisp->Num == -1 )	continue ;
+
+	switch( ptrdisp->Move&0xFF )
+	{
+	case 0:	// wait nb sec and die
+		// pas de gestion pendant un message
+		if( !FlagAnimWhoSpeak )
+		{
+			if( TimerRefHR > ptrdisp->TimerEnd )
+			{
+				if( (ptrdisp->Type&0xFF)==INCRUST_ECLAIR
+				AND ptrdisp->Info )
+				{
+					changepal = PtrPal ;
+				}
+				else if( (ptrdisp->Type&0xFF)==INCRUST_PLUIE )
+				{
+					FlagRain = FALSE ;
+
+					if( CubeMode==CUBE_INTERIEUR OR TEMPETE_FINIE )
+					{
+						if( IsSamplePlaying(SAMPLE_RAIN) )      HQ_StopOneSample( SAMPLE_RAIN ) ;
+					}
+				}
+
+				ptrdisp->Num = -1 ;
+				continue ;
+			}
+		}
+		break ;
+
+	case 1:	// follow obj coor for nb sec and die
+		num = ptrdisp->Info&0xFF ;	// skip couleur
+
+		PtrProjectPoint(	ListObjet[num].Obj.X,
+					ListObjet[num].Obj.Y + ListObjet[num].YMax,
+					ListObjet[num].Obj.Z ) ;
+
+		ptrdisp->X = (S16)Xp ;
+		ptrdisp->Y = (S16)Yp ;
+
+		// pas de gestion pendant un message
+		if( !FlagAnimWhoSpeak )
+		{
+			if( TimerRefHR > ptrdisp->TimerEnd )
+			{
+				ptrdisp->Num = -1 ;
+				continue ;
+			}
+		}
+		break ;
+
+	case 2:	// decremente compteur, follow obj coor for nb sec and die
+		num = (ptrdisp->Move&0xFF00)>>8 ;
+
+		PtrProjectPoint(	ListObjet[num].Obj.X,
+					ListObjet[num].Obj.Y + ListObjet[num].YMax,
+					ListObjet[num].Obj.Z ) ;
+
+		ptrdisp->X = (S16)Xp ;
+		ptrdisp->Y = (S16)Yp ;
+
+		// pas de gestion pendant un message
+		if( !FlagAnimWhoSpeak )
+		{
+			if( TimerRefHR>=ptrdisp->TimerEnd )
+			{
+				ptrdisp->Num-- ;
+				ptrdisp->TimerEnd = TimerRefHR + 1000 ;
+				continue ;
+			}
+		}
+		break ;
+	}
+
+	UnsetClip() ;
+
+	switch( ptrdisp->Type&0xFF )
+	{
+	case INCRUST_NUM:
+
+		strcpy( string, Itoa( ptrdisp->Num ) ) ;
+		dx = SizeFont( string ) ;
+		dy = 48 ;
+
+		ScreenXMin = ptrdisp->X - dx/2 ;
+		ScreenYMin = ptrdisp->Y - dy/2 ;
+
+		if( ptrdisp->Type&INCRUST_YCLIP )
+		{
+			ScreenYMin += ClipWindowYMin ;
+		}
+
+		ScreenXMax = ScreenXMin + dx ;
+		ScreenYMax = ScreenYMin + dy ;
+
+		SetClip( ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax ) ;
+		ColorFont( ptrdisp->Info ) ;
+		Font( ScreenXMin, ScreenYMin, string ) ;
+
+		if( ClipXMin <= ClipXMax
+		AND ClipYMin <= ClipYMax )
+		{
+			BoxMovingAdd( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
+		}
+		break ;
+
+	case INCRUST_TEXT:	// SAY_MESSAGE
+
+		if( FlagDisplayText )
+		{
+			GetMultiText( ptrdisp->Num, string ) ;
+			dx = SizeFont( string ) + 1 ;	// because /2
+			dy = 48 ;
+
+			ScreenXMin = ptrdisp->X - dx/2 ;
+
+			// tient compte du cinema mode
+			ScreenYMin = ptrdisp->Y - dy/2 ;
+			if( ScreenYMin<ClipWindowYMin )	ScreenYMin = ClipWindowYMin ;
+
+			ScreenXMax = ScreenXMin + dx ;
+			ScreenYMax = ScreenYMin + dy ;
+
+			SetClip( ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax ) ;
+
+			if( ClipXMin <= ClipXMax
+			AND ClipYMin <= ClipYMax )
+			{
+				S32	x, y ;
+
+				x = ScreenXMin ;
+				y = ScreenYMin ;
+
+				ColorFont( 0 ) ;
+				Font( x+2, y+4, string ) ;
+				ColorFont( ((ptrdisp->Info&0xFF00)>>8)*16 + 14 ) ;
+				Font( x, y, string ) ;
+				BoxMovingAdd( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
+			}
+		}
+		else
+		{	// Speak Only
+			DrawBulle( num ) ;// num positionné plus haut dans
+					  // gestion deplacement incrust
+		}
+		break ;
+
+	case INCRUST_SYS_TEXT:	// Changement de Comportement
+
+		strcpy( string, DefSysText[ptrdisp->Num] ) ;
+		dx = SizeFont( string ) + 1 ;	// because /2
+		dy = 48 ;
+
+		ScreenXMin = ptrdisp->X ;
+		ScreenYMin = ptrdisp->Y ;
+		ScreenXMax = ScreenXMin + dx ;
+		ScreenYMax = ScreenYMin + dy ;
+
+		SetClip( ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax ) ;
+
+		if( ClipXMin <= ClipXMax
+		AND ClipYMin <= ClipYMax )
+		{
+			S32	x, y ;
+
+			x = ScreenXMin ;
+			y = ScreenYMin ;
+
+			ColorFont( BLACK ) ;
+			Font( x+2, y+4, string ) ;
+			ColorFont( ptrdisp->Info ) ;
+			Font( x, y, string ) ;
+			BoxMovingAdd( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
+		}
+		break ;
+
+	case INCRUST_SPRITE:
+		if( ptrdisp->Num>=100 )
+		{
+			SpriteX = ptrdisp->X + PtrZvExtra[ ptrdisp->Num*8 + 0 ] ;
+			SpriteY = ptrdisp->Y + PtrZvExtra[ ptrdisp->Num*8 + 1 ] ;
+		}
+		else
+		{
+			SpriteX = ptrdisp->X + PtrZvExtraRaw[ ptrdisp->Num*8 + 0 ] ;
+			SpriteY = ptrdisp->Y + PtrZvExtraRaw[ ptrdisp->Num*8 + 1 ] ;
+		}
+
+		if( ptrdisp->Type&INCRUST_YCLIP )
+		{
+			SpriteY += ClipWindowYMin ;
+		}
+
+		ScaleFactorSprite = DEF_SCALE_FACTOR ;
+		PtrAffGraph( SpriteX, SpriteY, ptrdisp->Num ) ;
+		SetClip( ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax ) ;
+
+		if( ClipXMin <= ClipXMax
+		AND ClipYMin <= ClipYMax )
+		{
+			BoxMovingAdd( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
+		}
+		break ;
+
+	case INCRUST_CMPT:
+		// pas de gestion pendant un message
+		if( !FlagAnimWhoSpeak )
+		{
+			cmpt = ptrdisp->TimerEnd-TimerRefHR ;
+			c = BoundRegleTrois( ptrdisp->Info, ptrdisp->Num, 1000*2, cmpt-1000 ) ;
+			ptrdisp->Y = (S16)c ;
+		}
+		else	c = ptrdisp->Y ;
+
+		strcpy( string, Itoa( c ) ) ;
+		dx = SizeFont( string ) ;
+		dy = 48 ;
+
+		ScreenXMin = ptrdisp->X ;
+
+		// ATTENTION: Grosse Magouille: les compteurs sont tjs affichés
+		// en y=20, ceci permet d'utiliser le Y pour memoriser la
+		// valeur courante du compteur (cf FlagAnimWhoSpeak)
+		ScreenYMin = 20 - dy/2 ;
+
+		if( ptrdisp->Type&INCRUST_YCLIP )
+		{
+			ScreenYMin += ClipWindowYMin ;
+		}
+
+		ScreenXMax = ScreenXMin + dx ;
+		ScreenYMax = ScreenYMin + dy ;
+
+		SetClip( ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax ) ;
+		ColorFont( 155 ) ;
+		Font( ScreenXMin, ScreenYMin, string ) ;
+
+		if( ClipXMin <= ClipXMax
+		AND ClipYMin <= ClipYMax )
+		{
+			BoxMovingAdd( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
+		}
+		break ;
+
+	case INCRUST_INVENTORY:
+	case INCRUST_OBJ:
+		{
+		U8	*ptr3do ;
+
+		ScreenXMin = ptrdisp->X ;
+		ScreenYMin = ptrdisp->Y ;
+
+		if( ptrdisp->Type&INCRUST_YCLIP )
+		{
+			ScreenYMin += ClipWindowYMin ;
+		}
+
+		ScreenXMax = ScreenXMin + 59 ;
+		ScreenYMax = ScreenYMin + 59 ;
+
+		SetClip( ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax ) ;
+		BackupAngles( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
+		Box( ClipXMin, ClipYMin, ClipXMax, ClipYMax, 0 ) ;
+
+		ptr3do = (U8 *)GivePtrObjFix( ptrdisp->Num ) ;
+
+		// Anim les textures si elles ne le sont pas dans la boucle
+		if( !AnimateTexture )	DoTextureAnimation() ;
+
+		SaveCamera() ;
+
+		SetProjection( 30+ClipXMin, 30+ClipYMin, 128,200,200 ) ;
+		SetLightVector( OBJ_ALPHA_LIGHT, OBJ_BETA_LIGHT, 0 ) 	;
+		SetFollowCamera( 0,0,0, 60*MUL_ANGLE,0,0, 16000 ) ;
+		BetaUsedObj = TimerRefHR*80/20 ;	// environ 1 tr/s (4096/50 = 81)
+		BodyDisplay( 0,0,0, 0,BetaUsedObj,0, ptr3do ) ;
+
+		DrawCadre( ClipXMin, ClipYMin, ClipXMax, ClipYMax, ALL_ANGLES ) ;
+		RestoreAngles( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
+		BoxMovingAdd( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
+
+		PtrInit3DView() ;
+		if( CubeMode==CUBE_INTERIEUR )	CameraCenter( 0 ) 		;
+
+		RestoreCamera() ;
+		SetLightVector( AlphaLight, BetaLight, 0 ) 	;
+		}
+		break ;
+
+	case INCRUST_ECLAIR:
+		// pas de gestion pendant un message
+		if( !FlagAnimWhoSpeak )
+		{
+			if( (TimerRefHR&0xFF)>100 )
+			{
+				if( ptrdisp->Info )
+				{
+					changepal = PtrPal ;
+				}
+				else
+				{
+					changepal = PtrPalEclair ;
+				}
+
+				ptrdisp->Info ^= 1 ;
+			}
+		}
+		else
+		{
+			// on est dans un message, c'est plus joli de remettre
+			// la palette normale
+			changepal = PtrPal ;
+		}
+		break ;
+	}
+	}
+
+/*------------------------------------------------------------------------*/
+//DrawZonesDec()	;
+
+//	if ( FlagNoFlip )	return	;//	Cf DoFoundObj()
+
+/* flip boxes */
+
+	UnsetClip() ;
+
+	// incrust logo demo
+#ifndef	DEMO
+	if( DemoSlide )
+#endif
+	{
+		S32	num = 11 ;
+		S32	x = 639-103 ;
+
+#ifndef	DEMO
+		switch( DistribVersion )
+		{
+			case ACTIVISION_VERSION:
+			case ACTIVISION_SUD_VERSION:
+				num = 16 ;// Logo Americain
+				x   = 639-110 ;
+				break ;
+		}
+#endif
+		if( CubeMode==CUBE_EXTERIEUR AND TEMPETE_ACTIVE )	num++ ;
+
+		MemoClipWindow() ;
+		UnsetClipWindow() ;
+
+		AffGraph( 0, x, 11, HQR_Get(HQRPtrSprite,num) ) ;
+		BoxStaticAdd( ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax ) ;
+
+#ifdef	DEMO
+		num = 16 ;
+		if( CubeMode==CUBE_EXTERIEUR AND TEMPETE_ACTIVE )	num++ ;
+
+		AffGraph( 0, 639-110, 75, HQR_Get(HQRPtrSprite,num) ) ;
+#else
+		// a cause du CinemaMode
+		BoxStaticAdd( ScreenXMin, ScreenYMin, ScreenXMax, ScreenYMax ) ;
+#endif
+
+
+		RestoreClipWindow() ;
+	}
+
+/*-------------------------------------------------------------------------*/
+
+	UnsetClip() ;
+
+	switch( flagflip )
+	{
+		case AFF_OBJETS_FLIP:
+			if( !FlagAnimWhoSpeak )	FixeCinemaMode(TRUE) ;	// Scrolle les bandes noires
+			AffNbFps() ;
+			BoxBlit() ;
+			break ;
+
+		case AFF_ALL_FLIP:
+			FixeCinemaMode(FALSE) ;	// Scrolle les bandes noires
+			AffNbFps() ;
+			BoxBlit() ;
+			UnlockTimer() ;
+			break ;
+
+		case AFF_ALL_NO_FLIP:
+			AffNbFps() ;
+			UnlockTimer() ;
+			break ;
+	}
+
+	if( FlagChgCube )
+	{
+		if( NumCube!=NUM_CUBE_PHANTOM )
+		{
+			AutoSaveGame() ;
+		}
+
+		FlagChgCube = 0 ;
+	}
+
+	if( changepal )	PaletteSync( changepal ) ;
+
+	if( FlagPal )
+	{
+		PaletteSync( PtrPal ) ;
+		FlagPal = FALSE ;
+	}
+
+	if( FlagFade )
+	{
+		FadeToPalAndSamples( PtrPal ) ;
+		FlagFade = FALSE ;
+	}
+	else	if( FlagLoadGame )	PaletteSync( PtrPal ) ;
+
+	if( !FlagAnimWhoSpeak )
+	{
+		switch( FlagRestoreCD )
+		{
+			case 3:// fadein but wait one bcl
+			case 4:// resume but wait one bcl
+				FlagRestoreCD -= 2 ;
+				break ;
+
+			case 1:// fadein
+				FadeInVolumeMusic() ;
+				FlagRestoreCD = 0 ;
+				break ;
+
+			case 2:// resume
+				ResumeMusic(TRUE) ;
+				FlagRestoreCD = 0 ;
+				break ;
+		}
+	}
+}
+#else
 void	AffScene( S32 flagflip )
 {
 	S32	n, c, cmpt ;
@@ -6790,6 +7692,7 @@ startaffscene:
 		}
 	}
 }
+#endif
 /*══════════════════════════════════════════════════════════════════════════*
 		▀▀▀█▀ █▀▀▀█ ██▄ █ █▀▀▀▀       █▀▀▀▄ █▀▀▀▀ █▀▀▀▀
 		 ▄█   ██  █ ██▀██ ██▀▀        ██  █ ██▀▀  ██

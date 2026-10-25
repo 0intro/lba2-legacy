@@ -1,2 +1,8 @@
+# The builds, the error file a Watcom compiler writes where make runs
+# for a module that fails, and Python's caches. The game's files and
+# every other resource the tools read or make live in $LBA2TMP,
+# ../lba2-tmp by default, outside the tree.
+/build/
+/dist/
+*.err
 __pycache__/
-/obj/

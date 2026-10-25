@@ -82,6 +82,53 @@ char	ListJingle[NB_JINGLE][9] = {
 
 /*──────────────────────────────────────────────────────────────────────────*/
 
+#if LBA2BUILD == 970625
+void	InitJingle( void )
+{
+	char    *path ;
+
+	OpenStream() ;// init Stream System
+
+	// fix path jingles
+	path = DefFileBufferReadString( "PathJingle" ) ;
+
+	if( path AND strcmp(path,"") )
+	{
+		strcpy( PathJingle, path ) ;
+		if( PathJingle[strlen(PathJingle)-1]!='\\'
+		AND PathJingle[strlen(PathJingle)-1]!=':' )
+			strcat( PathJingle, "\\" ) ;
+	}
+	else
+	{
+#if defined(ONE_GAME_DIRECTORY)&&defined(CDROM)
+		switch( DistribVersion )
+		{
+			case ACTIVISION_VERSION:
+			case ACTIVISION_SUD_VERSION:
+				sprintf( PathJingle, "%c:\\TWINSEN\\MUSIC\\", CDDrive ) ;
+				break ;
+
+			default:
+				sprintf( PathJingle, "%c:\\LBA2\\MUSIC\\", CDDrive ) ;
+		}
+#else
+#ifdef	CDROM
+		if( CDDrive )
+		{
+			sprintf( PathJingle, "%c:\\LBA2\\MUSIC\\", CDDrive ) ;
+		}
+		else
+#endif
+		{	// default path Acf
+			strcpy( PathJingle, PATH_JINGLE ) ;
+		}
+#endif
+	}
+
+	SetVolumeJingle( JingleVolume ) ;
+}
+#else
 void	InitJingle( void )
 {
 	char    *path ;
@@ -127,6 +174,7 @@ void	InitJingle( void )
 
 	SetVolumeJingle( JingleVolume ) ;
 }
+#endif
 
 /*──────────────────────────────────────────────────────────────────────────*/
 
@@ -276,6 +324,24 @@ S32	NextMusicTimer ;
 
 /*──────────────────────────────────────────────────────────────────────────*/
 #if defined(CDROM)&&!defined(LBA_EDITOR)
+#if LBA2BUILD == 970625
+void	InitTabTracks( void )
+{
+	switch( DistribVersion )
+	{
+		case ACTIVISION_VERSION:
+		case ACTIVISION_SUD_VERSION:
+		case VIRGIN_ASIA_VERSION:
+			PtrTrackCD = TrackCDUS ;
+			FirstCDTrack = FIRST_CD_TRACK_US ;
+			break ;
+
+		default:
+			PtrTrackCD = TrackCD ;
+			FirstCDTrack = FIRST_CD_TRACK ;
+	}
+}
+#else
 void	InitTabTracks( void )
 {
 	switch( DistribVersion )
@@ -292,11 +358,66 @@ void	InitTabTracks( void )
 	}
 }
 #endif
+#endif
 
 /*──────────────────────────────────────────────────────────────────────────*/
 // Cette fonction doit orienter la musique soit sur une Track Audio, soit
 // sur du Streaming ADPCM
 
+#if LBA2BUILD == 970625
+void	PlayMusic( S32 num, S32 playit )
+{
+	NextMusic = -1 ;
+
+	PIRACY_PROTECT() ;
+
+	if( num!=-1 )
+	{
+		S32 cur ;
+
+		LockTimer() ;
+
+		if( playit OR StopLastMusic )	cur = 0 ;
+		else				cur = GetMusic() ;
+
+		StopLastMusic = playit ;
+
+		if( cur==0 )
+		{
+			if( !playit
+			OR  GetMusic()!=(PtrTrackCD[num]&MUSIC) )
+			{
+				StopMusic() ;
+
+				if( PtrTrackCD[num]&JINGLE )
+				{
+					PlayJingle( PtrTrackCD[num]&MUSIC ) ;
+				}
+#ifdef	CDROM
+				else
+				{
+					if( CDVolume>0 )
+					{
+						PlayCD( (PtrTrackCD[num]&MUSIC)-FirstCDTrack ) ;
+					}
+				}
+#endif
+			}
+		}
+		else
+		{
+//			if( PtrTrackCD[cur-1]&JINGLE )// on n'empile pas sur une track
+			if( cur!=(PtrTrackCD[num]&MUSIC) )// on n'empile pas sur la meme
+			{
+				NextMusic = num ;// empile musique à jouer +tard
+				NextMusicTimer = TimerRefHR+TEST_MUSIC_TEMPO ;
+			}
+		}
+
+		UnlockTimer() ;
+	}
+}
+#else
 void	PlayMusic( S32 num, S32 playit )
 {
 	NextMusic = -1 ;
@@ -351,6 +472,7 @@ void	PlayMusic( S32 num, S32 playit )
 		UnlockTimer() ;
 	}
 }
+#endif
 
 /*──────────────────────────────────────────────────────────────────────────*/
 

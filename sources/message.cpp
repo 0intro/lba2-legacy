@@ -356,6 +356,70 @@ void    TimeBar( U32 max, U32 val )
 #endif
 /*-------------------------------------------------------------------------*/
 
+#if LBA2BUILD == 970625
+void    InitLanguage()
+{
+        char    string[256] ;
+        S32     n ;
+
+#ifdef  LBA_EDITOR
+        strcpy( PathVoxCD, PATH_VOX_CD ) ;
+#else
+        switch( DistribVersion )
+        {
+                case ACTIVISION_VERSION:
+                case ACTIVISION_SUD_VERSION:
+                        strcpy( PathVoxCD, PATH_VOX_CD_US ) ;
+                        break ;
+
+                default:
+                        strcpy( PathVoxCD, PATH_VOX_CD ) ;
+        }
+#endif
+
+        // Attention: Textes toujours Valides ???
+        strcpy( string, DefFileBufferReadStringDefault( "Language", TabLanguage[1] ) ) ;
+
+        for( n=0; n<NB_LANGUAGES; n++ )
+        {
+                if( !stricmp( string, TabLanguage[n] ) )
+                {
+                        Language = n    ;
+                        break           ;
+                }
+        }
+
+#ifdef  CDROM
+        // Attention: Voix toujours Valides !!!
+        strcpy( string, DefFileBufferReadStringDefault( "LanguageCD", TabLanguage[1] ) ) ;
+
+        FlagSpeak = FALSE       ;
+
+        for( n=0; n<NB_LANGUAGES; n++ )
+        {
+                if( !stricmp( string, TabLanguage[n] ) )
+                {
+                        LanguageCD = n  ;
+                        FlagSpeak = TRUE;
+                        break           ;
+                }
+        }
+
+        if ( !SamplesEnable ) FlagSpeak = FALSE ;// No Sound PC
+
+        strcpy( string, DefFileBufferReadStringDefault( "FlagKeepVoice", "ON" ) ) ;
+
+        if ( !strcmpi( string, "ON" ))  FlagKeepVoice = 1       ;// default
+        else                            FlagKeepVoice = 0       ;
+
+        if( !FlagSpeak )
+        {
+                // pas de voix, on force l'affichage des textes
+                FlagDisplayText = TRUE ;
+        }
+#endif
+}
+#else
 void    InitLanguage()
 {
         char    string[256] ;
@@ -418,6 +482,7 @@ void    InitLanguage()
         }
 #endif
 }
+#endif
 
 /*-------------------------------------------------------------------------*/
 
@@ -566,6 +631,43 @@ void    AddFileNameOnHD( char *filename, U32 size, U32 timer )
         CalcTotalSizeFileOnHD()         ;//     Place prise
 }
 /*-------------------------------------------------------------------------*/
+#if LBA2BUILD == 970625
+void    DeleteOlderFileHD()
+{
+        T_FILEONHD *pt, *pt1    ;
+        S32     i, n            ;
+        U32     min		;
+
+        min = 0xFFFFFFFFL       ;//     le plus récent, non?
+        n = 0                   ;
+
+        pt = TabFileOnHD        ;
+
+        for ( i = 0 ; i < NbFileOnHD ; i++, pt++ )
+        {
+                if ( pt->SaveTimer <= min )
+                {
+                        min = pt->SaveTimer     ;
+                        n = i                   ;
+                }
+        }
+
+        pt1 = &TabFileOnHD[n]   ;
+        pt--    ;//     back to last Entry
+
+        if ( FileSize( pt1->NameHD ))   //  cf Del upper
+        {
+                Delete( pt1->NameHD )   ;
+        }
+
+        TotalSizeFileHD -= pt1->SizeFileHD      ;// Maj TotalSizeFileHD
+
+        strcpy( pt1->NameHD, pt->NameHD )       ;// copy Last -> Current
+        pt1->SaveTimer = pt->SaveTimer          ;
+
+        NbFileOnHD--                            ;// One less
+}
+#else
 void    DeleteOlderFileHD()
 {
         T_FILEONHD *pt, *pt1    ;
@@ -603,8 +705,124 @@ void    DeleteOlderFileHD()
 	        pt1->SizeFileHD = pt->SizeFileHD 	;
        	}
 }
+#endif
 /*-------------------------------------------------------------------------*/
 //      Copy File CD On HD
+#if LBA2BUILD == 970625
+S32     CopyFileCD_HD( char *filecd, char *filehd )
+{
+        U32     fdr     ;
+        U32     fdw     ;
+        S32     size    ;
+        S32     i       ;
+        S32     sizefile;
+
+
+        sizefile = FileSize( filecd )   ;
+        if (!sizefile)
+#if defined(DEBUG_TOOLS)||defined(TEST_TOOLS)
+                return(0)       ;
+#else
+                TheEnd( PROGRAM_OK, MessageNoCD ) ;
+#endif
+
+        fdr = OpenRead(  filecd )       ;
+        if ( !fdr )     return(0)       ;
+
+        size = GetHDFreeSize()  ;//     HD Free Space
+
+        size -= (1024L*1024L)   ;//     1 megas marge
+
+        if ( sizefile >= size ) return(0) ;
+
+        fdw = OpenWrite( filehd );
+        if ( !fdw )
+        {
+                Close(fdr)      ;
+                return(0)       ;
+        }
+
+#ifndef LBA_EDITOR
+        BoxReset() ;
+        Cls() ;// fait le BoxStaticAdd()
+        CopyScreen( Log, Screen ) ;
+
+        FadeToBlack( PtrPal ) ;
+
+        Load_HQR( SCREEN_HQR_NAME, Log, PCR_CDROM ) ;
+        BoxUpdate() ;
+
+        FadeToPal( PtrPalNormal) ;
+        PalOne( LBAWHITE, 255, 255, 255 ) ;
+
+        InitPlasmaMenu() ;
+//      BackupScreen( TRUE ) ;
+#endif
+
+//------------------------------------------------ 64Ko fast copy   :-)
+        size = sizefile         ;
+
+        for ( i = 0 ; i < sizefile/CDBLOCK ; i++ )
+        {
+                if (Read( fdr, BufSpeak, CDBLOCK ) != CDBLOCK)
+                {
+                        Close(fdr)      ;
+                        Close(fdw)      ;
+                        Delete( filehd );
+                        return(0)       ;
+                }
+
+                if ( Write( fdw, BufSpeak, CDBLOCK ) != CDBLOCK )
+                {
+                        Close(fdr)      ;
+                        Close(fdw)      ;
+                        Delete( filehd );
+                        return(0)       ;
+                }
+                size -= (CDBLOCK)       ;
+                TimeBar( sizefile, sizefile-size );
+        }
+//------------------------------------------------ Copy left Bytes
+
+        if ( size>0 )
+        {
+                if (Read( fdr, BufSpeak, size ) != size)
+                {
+                        Close(fdr)      ;
+                        Close(fdw)      ;
+                        Delete( filehd );
+                        return(0)       ;
+                }
+
+                if ( Write( fdw, BufSpeak, size ) != size )
+                {
+                        Close(fdr)      ;
+                        Close(fdw)      ;
+                        Delete( filehd );
+                        return(0)       ;
+                }
+        }
+
+        TimeBar( sizefile, sizefile );
+        BoxBlit() ;
+        BoxReset() ;
+
+/*      CopyScreen( ScreenAux, Screen ) ;
+        CopyScreen( ScreenAux, Log )    ;
+        BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
+*/
+        Close(fdr)      ;
+        Close(fdw)      ;
+
+#ifndef LBA_EDITOR
+        FadeToBlack( PtrPalNormal )     ;
+        Cls()                           ;
+        BoxUpdate()                     ;// fait le Cls()
+#endif
+
+        return(1)       ;
+}
+#else
 S32     CopyFileCD_HD( char *filecd, char *filehd )
 {
         U32     fdr     ;
@@ -718,7 +936,55 @@ error:          Close(fdr)      ;
 
         return(1)       ;
 }
+#endif
 /*-------------------------------------------------------------------------*/
+#if LBA2BUILD == 970625
+S32     TryCopyFileCD_HD( char *filecd, char *filehd )
+{
+        S32     ret = 0 ;
+        U32     freesize, size, verif   ;
+
+        PauseMusic( FALSE ) ;
+
+        freesize = GetHDFreeSize()-(1024L*1024L) ;//    1 Mega de marge
+
+        size = FileSize( filecd )       ;
+
+        if ( !size )    goto endtry     ;// Ne doit Jamais Arriver!
+
+        if ( freesize > size )          // Y a la place :-)
+        {
+                ret = CopyFileCD_HD( filecd, filehd )   ;
+                goto endtry ;
+        }
+
+//------------------------------ Ok, y a pas la place for the moment :-(
+
+        if ( !NbFileOnHD )      goto endtry     ;// Nothing to delete :-<
+
+        if ( TotalSizeFileHD+freesize < size )
+                                goto endtry     ;// We can't do nothing :-[
+
+
+        verif = freesize                        ;
+
+        while( freesize < size )        // Keep hope... :-)
+        {
+                DeleteOlderFileHD()                     ;
+                freesize = GetHDFreeSize()-(1024L*1024L);
+                if ( freesize == verif ) goto endtry    ;//     Can't delete!
+        }
+
+//----------------------------- Ok, maintenant on a forcément la place...
+
+        ret = CopyFileCD_HD( filecd, filehd )   ;//  ;-)
+
+endtry:
+        ResumeMusic( TRUE ) ;
+
+        return ret ;
+}
+#else
 S32     TryCopyFileCD_HD( char *filecd, char *filehd )
 {
         S32     ret = 0 ;
@@ -764,6 +1030,7 @@ endtry:
 
         return ret ;
 }
+#endif
 /*-------------------------------------------------------------------------*/
 void    CloseFdNar()
 {
@@ -813,6 +1080,69 @@ error:
 }
 /*-------------------------------------------------------------------------*/
 /*-------------------------------------------------------------------------*/
+#if LBA2BUILD == 970625
+void    InitSpeak( S32 file )
+{
+        S32     size            ;
+        char    filecd[256]     ;
+        char    filehd[256]     ;
+
+//      if ( CDDrive < 0 )      return          ;// a virer, d'ailleur c'est fait... ;-)
+
+        if ( file < START_FILE_ISLAND-1 ) return;// SYS CRE not spoken
+
+
+#ifndef LBA_EDITOR
+        // Grosse Rustine crade LBA2 (fin de projet oblige...) pour la
+        // scene finale dans le desert (on avait un transfert de voix
+        // alors qu'il n'y a pas de dialogue !)
+
+        if( PLAY_THE_END
+        AND Island==2 )// desert
+        {
+                return ;
+        }
+#endif
+
+        strcpy( filehd, PATH_VOX_HD )           ;
+        strcat( filehd, ListLanguage[LanguageCD] );
+        strcat( filehd, ListFileText[file])     ;
+        AddExt( filehd, EXT_VOX)                ;
+
+        size = FileSize( filehd )               ;
+
+        if ( size )             //      Already on HD
+        {
+                AddFileNameOnHD( filehd, size, time(NULL) );// Maj Timer
+
+#ifdef  ONE_GAME_DIRECTORY      //      Uniquement en version HD
+                Touch( filehd )                 ;
+#endif
+
+                InitFileNar( filehd, FROM_HD )  ;
+                return                          ;
+        }
+
+        filecd[0] = CDDrive     ;
+        filecd[1] = ':'         ;
+        filecd[2] = 0           ;
+
+        strcat( filecd, PathVoxCD )             ;
+        strcat( filecd, ListLanguage[LanguageCD] );
+        strcat( filecd, ListFileText[file])     ;
+        AddExt( filecd, EXT_VOX)                ;
+
+        if ( !TryCopyFileCD_HD( filecd, filehd ) )
+        {
+                InitFileNar( filecd, FROM_CD )  ;// CD
+        }
+        else
+        {
+                AddFileNameOnHD( filehd, size, time(NULL) );// FileCD_Size TryCopy...
+                InitFileNar( filehd, FROM_HD )  ;// HD
+        }
+}
+#else
 void    InitSpeak( S32 file )
 {
         S32     size            ;
@@ -877,6 +1207,7 @@ void    InitSpeak( S32 file )
                 InitFileNar( filehd, FROM_HD )  ;// HD
         }
 }
+#endif
 /*-------------------------------------------------------------------------*/
 void    PlaySpeakVoc(S32 fd)
 {
