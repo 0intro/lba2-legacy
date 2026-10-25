@@ -53,7 +53,13 @@ extern S32  DoGameMenu(U16 *ptrmenu);
 extern S32  OptionsMenu(S32 flagflip);
 /*--------------------------------------------------------------------------*/
 #ifndef	__WATCOMC__
-// FEATURE: the option menu's Advanced options. Taken from the Classic 3.2.4.
+// FEATURE: the option menu's language page and Advanced options. Taken from the Classic 3.2.4.
+extern void ChangeLanguage( S32 n );
+/*--------------------------------------------------------------------------*/
+extern void ChangeLanguageCD( S32 n );
+/*--------------------------------------------------------------------------*/
+extern S32  LanguageMenu( void );
+/*--------------------------------------------------------------------------*/
 extern S32  DoAdvancedOptions( void );
 /*--------------------------------------------------------------------------*/
 #endif

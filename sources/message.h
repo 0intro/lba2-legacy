@@ -19,6 +19,13 @@ extern	S32	LanguageCD 	; // Français, a changer of course!
 
 extern	S32	FlagRestoreCD	;
 
+#ifndef	__WATCOMC__
+// FEATURE: the languages' names, the dialogue's flags and lba2.cfg's languages, for the language page. Taken from the Classic 3.2.4.
+extern	char	*TabLanguage[]	;
+extern	S32	FlagDial	;
+extern	void	SaveLanguageConfig( void ) ;
+#endif
+
 /*
 #ifdef	LBA_EDITOR
 extern void InitAnimDial(char *newanimdial);

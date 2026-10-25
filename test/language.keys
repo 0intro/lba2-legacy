@@ -1,0 +1,87 @@
+# The Classic's language page, recorded with -k 'AdvancedOptions: 1':
+# the first new game's introduction skipped and Zoe's first words
+# passed, F4 opens the option menu, whose Choose language opens the page
+# in French, Language empty in the CD's lba2.cfg, its voices None.
+# Return then the arrows step the texts through German, Spanish,
+# Italian, Portuguese and English, the page drawn in each. The voices go
+# to English, French and German, each bank copied from the CD behind the
+# transfer screen and its test voice spoken, then to None and back to
+# German. Escape leaves the page, writing both languages, and the option
+# menu, then the behaviour menu and the saves' list show their names in
+# English.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key F4
+sleep 3
+shot options
+key Down
+sleep 1
+key Down
+sleep 1
+shot languagesel
+key Return
+sleep 2
+shot language
+key Down
+sleep 1
+key Return
+sleep 2
+shot german
+key Right
+sleep 2
+shot spanish
+key Right
+sleep 2
+shot italian
+key Right
+sleep 2
+shot portuguese
+key Right
+sleep 2
+shot english
+key Down
+sleep 1
+shot voicesnone
+key Return
+sleep 10
+shot voicesenglish
+key Right
+sleep 10
+shot voicesfrench
+key Right
+sleep 10
+shot voicesgerman
+key Right
+sleep 2
+shot voicesnone2
+key Left
+sleep 4
+shot voicesgerman2
+key Escape
+sleep 2
+shot options2
+key Escape
+sleep 5
+shot game
+down Control_L
+sleep 2
+shot behaviour
+up Control_L
+sleep 2
+key F2
+sleep 3
+shot savelist
+key Escape
+sleep 3
+shot end
