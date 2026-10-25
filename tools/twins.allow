@@ -178,6 +178,7 @@ mk/port.mk $(O)/libsvga.a: lba2	game: LBA2's libraries linked from archives, as 
 mk/port.mk $(O)/libsystem.a: lba2	game: LBA2's libraries linked from archives, as LBA2.DOS's link took a member where another module called it
 mk/port.mk $(O)/livemusic.so: lba1	game: LBA1's checks of its music, the cuts and the start in real time
 mk/port.mk $(O)/sources/version.o: lba2	game: LBA2's version.c, whose __DATE__ and __TIME__ the stamp gives
+mk/port.mk $(O)/sys/stb/stb_vorbis.o: lba2	game: LBA1's music on Nuked OPL3, built as published with stb_vorbis
 mk/port.mk $(O)/test/keybtest.o: lba2	game: LBA2's test of sys/keyb.c's gamepad
 mk/port.mk $(ORACLEMAIN:%=$(R)/%.o) $(MODELS:%=$(R)/%.o): lba2	game: LBA2's asmreplay, the oracle's tests without LBA2.DOS's image
 mk/port.mk $(PORTGAME:%=$(O)/%.o): lba2	game: LBA1's sys/ reads no game header, LBA2's PORTGAME the game's, sys/compat.h first
@@ -190,7 +191,7 @@ mk/port.mk $(SOFTFLOAT:%=$(R)/%.o): lba2	game: LBA2's asmreplay, the oracle's te
 mk/port.mk $(addprefix $(O)/,$(GAME) $(LIBS)): lba1	game: LBA1's 1994 C compiles by a rule of its own, sys/compat.h given first
 mk/port.mk $(addprefix $(O)/,$(OPL3) sys/stb/stb_vorbis.o): lba1	game: LBA1's music on Nuked OPL3, built as published with stb_vorbis
 mk/port.mk $(addprefix $(O)/,$(PORT)): lba1	game: LBA1's sys/ reads no game header, LBA2's PORTGAME the game's, sys/compat.h first
-mk/port.mk $(patsubst %,$(O)/test/%.o,$(filter-out keybtest scaletest,$(TESTS))): lba2	game: LBA2's test of sys/keyb.c's gamepad
+mk/port.mk $(patsubst %,$(O)/test/%.o,$(filter-out keybtest scaletest,$(TESTS))) $(O)/tools/pcm.o: lba2	game: LBA2's test of sys/keyb.c's gamepad
 mk/port.mk C99FLAGS= lba2	game: LBA2's make c99
 mk/port.mk C99NEWFLAGS= lba2	game: LBA2's make c99
 mk/port.mk CFGTEST= apart	game: the game's code each test links
@@ -260,6 +261,10 @@ sys/compat.h decl gamekey apart	game: each game's reader of its settings, LBA1's
 sys/dat.h * apart	game: each port's data, its game's modules' among them, which follow their files
 sys/dat.h * lba1	game: each port's data, its game's modules' among them, which follow their files
 sys/dat.h * lba2	game: each port's data, its game's modules' among them, which follow their files
+sys/decode.c decopen apart	game: LBA1 decodes its Classic's MP3 music padded, LBA2 every file gapless
+sys/decode.c decread apart	game: LBA1 decodes its Classic's MP3 music padded, LBA2 every file gapless
+sys/decode.c decseek apart	game: LBA1 decodes its Classic's MP3 music padded, LBA2 every file gapless
+sys/decode.c struct Decoder apart	game: LBA1 decodes its Classic's MP3 music padded, LBA2 every file gapless
 sys/dos.h * apart	game: the DOS structures each game's code reads
 sys/dos.h * lba2	game: the DOS structures each game's code reads
 sys/files.c #define O_BINARY lba2	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
@@ -290,9 +295,12 @@ sys/files.c cdimagefile lba1	game: the CD's frames handed to cd.c, LBA1's
 sys/files.c cdir lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 sys/files.c cdlabel lba2	game: DOS's drives and current directories, which the 1997 code moves through
 sys/files.c cdtrack lba1	game: the CD's frames handed to cd.c, LBA1's
+sys/files.c codedplaces lba2	game: LBA2's port gives the CD's tracks as WAV files, decoded where the sheet names MP3 or OGG files
+sys/files.c codedread lba2	game: the CD's tracks and the Classic's jingles as WAV files, which MSS streams
 sys/files.c copyplace lba2	game: LBA2's C library updates a bound file in place, which the port first copies into the preferences
 sys/files.c curdir lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 sys/files.c ddir lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
+sys/files.c decoded lba2	game: LBA2's port gives the CD's tracks as WAV files, decoded where the sheet names MP3 or OGG files
 sys/files.c diskhandle lba1	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
 sys/files.c dosdir lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 sys/files.c drive lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
@@ -323,6 +331,7 @@ sys/files.c pfopen lba2	game: the CD's tracks and the Classic's jingles as WAV f
 sys/files.c pfread lba2	game: the CD's tracks and the Classic's jingles as WAV files, which MSS streams
 sys/files.c placebytes lba2	game: the C library calls each game makes
 sys/files.c portclose lba2	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
+sys/files.c portcoded lba2	game: LBA2's port gives the CD's tracks as WAV files, decoded where the sheet names MP3 or OGG files
 sys/files.c portfclose lba2	game: the C library calls each game makes
 sys/files.c portfopen lba2	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
 sys/files.c porthandle lba2	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
@@ -333,6 +342,8 @@ sys/files.c portremove lba2	game: each game's file calls, lib386's OpenRead, Rea
 sys/files.c portutime lba2	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
 sys/files.c portwrite lba2	game: the C library calls each game makes
 sys/files.c prefbytes lba2	game: the C library calls each game makes
+sys/files.c put16 lba2	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
+sys/files.c put32 lba2	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
 sys/files.c readpath lba1	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 sys/files.c readplace lba2	game: LBA2's C library updates a bound file in place, which the port first copies into the preferences
 sys/files.c renamefile lba1	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
@@ -355,6 +366,7 @@ sys/files.c typedef Stream lba2	game: the C library calls each game makes
 sys/files.c watcomchdir lba2	game: DOS's drives and current directories, which the 1997 code moves through
 sys/files.c watcomgetcwd lba2	game: DOS's drives and current directories, which the 1997 code moves through
 sys/files.c watcommkdir lba2	game: DOS's drives and current directories, which the 1997 code moves through
+sys/files.c wavhead lba2	game: the CD's tracks and the Classic's jingles as WAV files, which MSS streams
 sys/files.c where lba2	game: DOS's drives and current directories, which the 1997 code moves through
 sys/fns.h * apart	game: each port's functions, its game's modules' among them, which follow their files
 sys/fns.h * lba1	game: each port's functions, its game's modules' among them, which follow their files
@@ -823,6 +835,8 @@ tools/encoding.py def original lba2	game: LBA2's series converts its release's c
 tools/encoding.py def prove lba2	game: LBA2's series converts its release's code page 437 and UTF-16, which prove holds, where LBA1's upstream made its own conversion
 tools/mutate.py CASTS = apart	game: each game's casts, LBA2's to its S and U types
 tools/pack.py def main apart	game: each game's build time in the example
+tools/pcm.c main apart	game: LBA1 decodes its Classic's MP3 music padded, LBA2 every file gapless
+tools/pcm.c usage apart	game: LBA1 decodes its Classic's MP3 music padded, LBA2 every file gapless
 tools/winerun if [[ -z ${XRUN_DISPLAY:-} ]]; then apart	game: each game's Windows program, its CD and its run directory
 tools/winerun keep= lba1	game: each game's Windows program, its CD and its run directory
 tools/winerun reg= apart	game: each game's Windows program, its CD and its run directory

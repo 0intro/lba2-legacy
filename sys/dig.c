@@ -32,13 +32,15 @@ static uint64_t	next;	/* ns, when the half that waits starts */
 static int16_t	frames[2*Nframe];	/* a half as the stream takes it */
 static uint64_t	played;	/* the halves played, a replay's measure of the samples */
 
-/* The half n played, as 16-bit stereo, to the stream. */
+/* The half n played, as 16-bit stereo, to the stream, summed by its decoders' places where a file of theirs is open. */
 static void
 playhalf(int n)
 {
+	char place[512];
 	uint8_t *p;
 	uint32_t i, nf;
 	int16_t l, r;
+	int k;
 
 	p = n == 0 ? dst.DMA_buffer_A : dst.DMA_buffer_B;
 	nf = half / ((format & DIG_F_STEREO_MASK ? 2 : 1) * (format & DIG_F_16BITS_MASK ? 2 : 1));
@@ -65,7 +67,8 @@ playhalf(int n)
 		frames[2*i+1] = r;
 	}
 	sdlwave((const uint32_t*)frames, (int)nf, (int)rate);
-	summedwave(++played, (const uint32_t*)frames, (int)nf);
+	k = codedplaces(place, sizeof place);
+	summedwave(++played, (const uint32_t*)frames, (int)nf, k > 0 ? (const uint8_t*)place : NULL, k);
 }
 
 /* A half's time in ns at the rate played. */

@@ -704,7 +704,7 @@ lint:
 	python3 -I tools/encoding.py check
 	python3 -I tools/lint.py\
 		-c $(wildcard sys/*.c sys/*.h test/*.c tools/oracle/*.c tools/oracle/*.h)\
-			$(XLATMODS:=.c) $(PRAGMAMODS:=.c) $(PORTSRC:=.c)\
+			tools/pcm.c $(XLATMODS:=.c) $(PRAGMAMODS:=.c) $(PORTSRC:=.c)\
 		-p $$(git ls-files -co --exclude-standard '*.py')\
 		-b $$(git ls-files -co --exclude-standard '*.c' '*.h')\
 		-- $$(git ls-files -co --exclude-standard ':!*/placed')

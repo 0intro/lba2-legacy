@@ -26,10 +26,12 @@
  * the pump the run ended at and e. The sums are a line per screen shown
  * that differs from the one before: its number, the clock in ns, the
  * sum. When the samples play, MSS's mix adds a line per half of it
- * played: w, its number, the sum of its frames. When the CD plays, it
- * adds a line per chunk of its audio handed on: c, its number, its sum.
- * The halves can be written too (waveto), raw, 16-bit stereo at their
- * rate.
+ * played: w, its number, the sum of its frames, or while a file a
+ * decoder gives is open, of those files' names and places, whose
+ * samples the builds decode a few bits apart. When the CD plays, it
+ * adds a line per chunk of its audio handed on: c, its number, its sum,
+ * or for a decoder's, the sum of its track's name and its frame. The
+ * halves can be written too (waveto), raw, 16-bit stereo at their rate.
  *
  * FEATURE: a record keeps the display its run took, "# display WxH"
  * after its first line, which the wide screen takes its shape from, and
@@ -340,17 +342,23 @@ waveto(char *file)
 		fatal("cannot create %s", file);
 }
 
-/* The samples' half n, mixed: its sum, and its frames written. */
+/*
+ * The samples' half n, mixed: its sum, or where a decoder's sound lies
+ * in it, whose samples differ by build, the sum of its len bytes of
+ * place, and its frames written.
+ */
 void
-summedwave(uint64_t n, const uint32_t *buf, int frames)
+summedwave(uint64_t n, const uint32_t *buf, int frames, const uint8_t *place, int len)
 {
-	if (sums != NULL)
+	if (sums != NULL && place != NULL)
+		fprintf(sums, "w %" PRIu64 " %08" PRIx32 "\n", n, crc(0, place, (size_t)len));
+	else if (sums != NULL)
 		fprintf(sums, "w %" PRIu64 " %08" PRIx32 "\n", n, crc(0, (const uint8_t*)buf, (size_t)frames*4));
 	if (wave != NULL)
 		fwrite(buf, 4, (size_t)frames, wave);
 }
 
-/* The CD's frame of audio n, handed on: its sum. */
+/* The CD's frame of audio n, handed on, or its place where a decoder gives it: its sum. */
 void
 summedcd(uint64_t n, const uint8_t *buf, int len)
 {
