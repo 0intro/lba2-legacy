@@ -272,14 +272,14 @@ $(O)/libSDL3.dll.a: $(SDL_OK)
 	@mkdir -p $(@D)
 	cp $(SDLDIR)/$(MINGW_$(ARCH))/lib/libSDL3.dll.a $@
 
-# The distribution holds the game and lba2.cfg, the tree's README.md and
-# licence and those of the code it carries, and on Windows SDL3.dll and
-# its licence. The game comes last, its file the folder's.
+# The distribution holds the game and lba2.cfg, the tree's README.md,
+# USAGE.md and licence and those of the code it carries, and on Windows
+# SDL3.dll and its licence. The game comes last, its file the folder's.
 SDLLICENCE_windows=$(SDLDIR)/$(MINGW_$(ARCH))/share/licenses/SDL3/LICENSE.txt
-$(D)/lba2$(EXE): $(O)/lba2$(EXE) $(O)/lba2.cfg $(DLL_$(OS)) $(SDLDEP_$(OS)) README.md LICENSE\
+$(D)/lba2$(EXE): $(O)/lba2$(EXE) $(O)/lba2.cfg $(DLL_$(OS)) $(SDLDEP_$(OS)) README.md USAGE.md LICENSE\
 	sys/softfloat/COPYING.txt sys/drlibs/LICENSE sys/stb/LICENSE
 	rm -rf $(D) && mkdir -p $(D)
-	cp $(O)/lba2.cfg $(DLL_$(OS)) README.md LICENSE $(D)/
+	cp $(O)/lba2.cfg $(DLL_$(OS)) README.md USAGE.md LICENSE $(D)/
 	cp sys/softfloat/COPYING.txt $(D)/LICENSE.softfloat
 	cp sys/drlibs/LICENSE $(D)/LICENSE.drlibs
 	cp sys/stb/LICENSE $(D)/LICENSE.stb

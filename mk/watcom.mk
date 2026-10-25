@@ -109,11 +109,11 @@ SMACKOBJ=$(SMACK:%=$(O)/lib386/smacker/sdk/%.obj)
 all: $(PROGRAM)
 
 # The distribution holds the program, which takes the place of the CD's
-# in an install, and the tree's README.md and licence. The program comes
-# last, its file the folder's.
-$(D)/$(notdir $(PROGRAM)): $(PROGRAM) README.md LICENSE
+# in an install, and the tree's README.md, USAGE.md and licence. The
+# program comes last, its file the folder's.
+$(D)/$(notdir $(PROGRAM)): $(PROGRAM) README.md USAGE.md LICENSE
 	rm -rf $(D) && mkdir -p $(D)
-	cp README.md LICENSE $(D)/
+	cp README.md USAGE.md LICENSE $(D)/
 	cp $(PROGRAM) $@
 
 # tools/pack.py writes the folder as an archive whose files take DATE,
