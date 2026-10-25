@@ -44,6 +44,8 @@ extern uint32_t	nlba2bmp;
 extern Vga	vga;	/* the video card (video.c) */
 extern int32_t	AsciiMode;	/* keyb.c's: the keys passed to the BIOS's buffer too, for GetAscii */
 extern int32_t	FullScreen;	/* initmode.c's: the screen on the whole display */
+extern int32_t	DisableAltF4;	/* syskeys.c's: F4 refused while Alt is down */
+extern int32_t	DisableWindowsKeys;	/* syskeys.c's: the Windows keys refused on the whole display */
 extern volatile uint32_t	TimerSystemHR;	/* timerdos.c's: the game's clock in ms, always running */
 extern volatile uint32_t	TimerRefHR;	/* timerdos.c's: the game's clock in ms, but while TimerLock is set */
 extern volatile int32_t	TimerLock;	/* timerdos.c's: TimerRefHR held */

@@ -65,6 +65,13 @@ Version: 3
 LanguageInstall:
 Demo:
 
+; Alt+F4 refused (1), or closing the window (0)
+DisableAltF4: 1
+
+; The Windows keys refused on the whole display, on Windows (1), or
+; passed on to the system (0)
+DisableWindowsKeys: 1
+
 ; The whole display (1) or a window (0)
 FullScreen: 1
 
