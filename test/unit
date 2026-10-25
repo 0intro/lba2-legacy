@@ -12,7 +12,8 @@
 # (keybtest), the wide screen's width (widetest), the clock's retraces,
 # pace and ticks (clocktest), lba2.cfg read and written through the
 # port's files (cfgtest), the preferences' files and their writer
-# (filestest), the oracle's tests without LBA2.DOS's image held to the
+# (filestest), a CD's image read on images of the test's own
+# (cdimagetest), the oracle's tests without LBA2.DOS's image held to the
 # vectors (asmreplay), and for a Linux build sys/sdl.c's gamepad on
 # SDL's virtual gamepad (padtest). A Windows build's tests (NAME.exe)
 # run natively under Git Bash or MSYS2, and on Linux under
@@ -33,6 +34,7 @@ tests=(
 	'clocktest'
 	'cfgtest DIR DIR'
 	'filestest DIR'
+	'cdimagetest DIR'
 	'asmreplay tools/oracle/vectors'
 )
 # the tests of a Linux build alone

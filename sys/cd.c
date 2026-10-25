@@ -9,9 +9,10 @@
 /*
  * The CD's audio, as MSS's redbook played it through MSCDEX
  * (AIL_API_redbook_*, which mssapi.c's AIL_redbook_ wrappers call). The
- * CD is drive D:, a directory (files.c), and its audio tracks are files
- * at its root, TRACK02.WAV and on, 16-bit stereo at 44100 Hz, as
- * tools/cdtracks.py makes them from a CD's image. Track 1 is the data,
+ * CD is drive D:, a directory or a CD's image (files.c), and its audio
+ * tracks are files at its root, TRACK02.WAV and on, 16-bit stereo at
+ * 44100 Hz, as tools/cdtracks.py makes them from a CD's image and as
+ * files.c gives an image's tracks. Track 1 is the data,
  * from 0:02:00 to 66:44:29 as on the EU CD, and each audio track
  * follows the one before after 2 s. Where the directory holds none, the
  * disc is the EU CD, its track 2 of 17354 frames played as silence.
