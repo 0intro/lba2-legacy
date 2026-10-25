@@ -38,7 +38,7 @@ import re
 import subprocess
 import sys
 
-BINARY = (".exe", ".res", ".ico", ".bmp", ".pal", ".mid", ".xmi")
+BINARY = (".exe", ".res", ".ico", ".bmp", ".gif", ".pal", ".mid", ".xmi")
 KEPT = ()
 CSRC = (".c", ".cpp", ".h")
 ASRC = (".asm", ".inc")
