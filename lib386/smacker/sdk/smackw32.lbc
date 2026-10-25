@@ -1,0 +1,8 @@
+++'_SmackClose@4'.'smackw32.dll'
+++'_SmackDoFrame@4'.'smackw32.dll'
+++'_SmackNextFrame@4'.'smackw32.dll'
+++'_SmackOpen@12'.'smackw32.dll'
+++'_SmackSoundUseMSS@4'.'smackw32.dll'
+++'_SmackToBuffer@28'.'smackw32.dll'
+++'_SmackVolumePan@16'.'smackw32.dll'
+++'_SmackWait@4'.'smackw32.dll'
