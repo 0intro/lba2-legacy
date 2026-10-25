@@ -30,6 +30,14 @@ U32	TimerDataEnd;
 U32	TimerStart;
 U32	TimerEnd;
 
+/*
+ * FEATURE: TimerSystemHR and TimerRefHR left to the port's clock, which
+ * moves them a millisecond at a time (sys/timer.c), where TimerMs is
+ * 1, DisplaySync's, as LBA2.EXE's ManageTime adds timeGetTime's
+ * milliseconds. Taken from LBA2.EXE.
+ */
+S32	TimerMs;
+
 /* SaveTimer is timerdos.asm SaveTimer: the counts kept at the first of nested calls */
 void
 SaveTimer(void)
@@ -65,15 +73,21 @@ SetTimerHR(U32 timer)
 	TimerRef = timer / 20;
 }
 
-/* NewProc08 is timerdos.asm NewProc08: a two hundredth of a second gone */
+/*
+ * NewProc08 is timerdos.asm NewProc08: a two hundredth of a second gone.
+ * FEATURE: TimerSystemHR and TimerRefHR left to the port's clock where
+ * TimerMs is 1.
+ */
 void
 NewProc08(U32 user)
 {
 	(void)user;
-	TimerSystemHR += 1000/Frequence;
+	if (TimerMs == 0)
+		TimerSystemHR += 1000/Frequence;
 	if (TimerLock == 0) {
 		Cmpt_50Hz = (Cmpt_50Hz + 1) & 3;
-		TimerRefHR += 1000/Frequence;
+		if (TimerMs == 0)
+			TimerRefHR += 1000/Frequence;
 		if (Cmpt_50Hz == 0)
 			TimerRef++;
 	}

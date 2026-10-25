@@ -37,6 +37,8 @@ Vga	vga;
 int32_t	AsciiMode;
 int32_t	Wide_X = Vgaw;
 int32_t	Screen_X = Vgaw;
+int32_t	FlagIntegerScaling;
+int32_t	DesiredDisplayNum;
 
 static int	got[Nev];	/* the codes handed on, 0x80 for up */
 static int	ngot;
@@ -53,6 +55,12 @@ padin(int n, int down)
 void
 meminit(void)
 {
+}
+
+int32_t
+readdisplaynum(void)
+{
+	return 0;
 }
 
 void
@@ -154,6 +162,11 @@ waveto(char *file)
 
 void
 clockinit(void)
+{
+}
+
+void
+displayvsync(void)
 {
 }
 

@@ -51,8 +51,11 @@ extern int32_t	Screen_X;	/* the screen's width, 640 or Wide_X (video.c) */
 extern int32_t	AsciiMode;	/* keyb.c's: the keys passed to the BIOS's buffer too, for GetAscii */
 extern int32_t	EnableGamepad;	/* lba2.cfg's GamePad: 1 for the Classic's input (global.c) */
 extern int32_t	FullScreen;	/* initmode.c's: the screen on the whole display */
+extern int32_t	FlagIntegerScaling;	/* video.c's: lba2.cfg's IntegerScaling, the screen scaled by whole multiples */
+extern int32_t	DesiredDisplayNum;	/* video.c's: lba2.cfg's DesiredDisplayNum, the display the window opens on, from 0 */
 extern int32_t	DisableAltF4;	/* syskeys.c's: F4 refused while Alt is down */
 extern int32_t	DisableWindowsKeys;	/* syskeys.c's: the Windows keys refused on the whole display */
 extern volatile uint32_t	TimerSystemHR;	/* timerdos.c's: the game's clock in ms, always running */
 extern volatile uint32_t	TimerRefHR;	/* timerdos.c's: the game's clock in ms, but while TimerLock is set */
 extern volatile int32_t	TimerLock;	/* timerdos.c's: TimerRefHR held */
+extern int32_t	TimerMs;	/* timerdos.c's: DisplaySync on, the two counts left to the port's clock (timer.c) */

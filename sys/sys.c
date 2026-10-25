@@ -25,6 +25,23 @@ ManageEvents(void)
 		ManageProc();
 }
 
+/*
+ * FEATURE: readdisplaynum: lba2.cfg's DesiredDisplayNum, the display the
+ * window opens on, the nth of SDL's counted from 0, 0 where the key is
+ * missing, as the Classic 3.2.4's ReadVideoSettings reads it
+ * (TLBA2C.exe 0x49dfb0), read in a block of the deffile's own before
+ * the game reads the file, as the window's display gives the wide
+ * screen its shape before the game starts. Taken from the Classic
+ * 3.2.4.
+ */
+int32_t
+readdisplaynum(void)
+{
+	if (!DefFileBufferInit("LBA2.CFG", NULL, 0))
+		return 0;
+	return DefFileBufferReadValueDefault("DesiredDisplayNum", 0);
+}
+
 typedef struct Gamekey Gamekey;
 
 /* a key of lba2.cfg the game's own code reads, and its default */
@@ -87,6 +104,29 @@ readplatform(void)
 	 */
 	DisableAltF4 = DefFileBufferReadValueDefault("DisableAltF4", 1);
 	DisableWindowsKeys = DefFileBufferReadValueDefault("DisableWindowsKeys", 1);
+	/*
+	 * FEATURE: the screen scaled bilinearly where SmoothScaling is 1,
+	 * the default, as the Classic scales it, and in pixel art with 0.
+	 * Taken from the Classic 3.2.4.
+	 */
+	SetSmoothScaling(DefFileBufferReadValueDefault("SmoothScaling", 1));
+	/*
+	 * FEATURE: IntegerScaling, the screen scaled by whole multiples of
+	 * itself at 1, and to the window's height or width at 0, the
+	 * default. The port's own.
+	 */
+	FlagIntegerScaling = DefFileBufferReadValueDefault("IntegerScaling", 0) != 0;
+	/*
+	 * FEATURE: where DisplaySync is 1, the default, the game's frames
+	 * paced by the display's refresh, n of its frames for each where n
+	 * of them last VGA's 59.94 Hz frame within 1%, VGA's frame
+	 * otherwise, the presents synchronized with the display, and the
+	 * clock moved a millisecond at a time, and with 0 VGA's frame,
+	 * presents as they come and the timer's steps of 5 ms. vsync taken
+	 * from the Classic 3.2.4, the clock from LBA2.EXE, the pace the
+	 * port's own.
+	 */
+	SetDisplaySync(DefFileBufferReadValueDefault("DisplaySync", 1));
 	/*
 	 * FEATURE: the wide screen where WideScreen is 1, the default, 480
 	 * lines high and as wide as the display's shape, and 640x480 with

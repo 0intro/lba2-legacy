@@ -20,7 +20,12 @@
  * and behind it by more than Late, as after a load, it gives the lag
  * up, which the sound's streams take as silence (sdllate). A loop of
  * the game that waits pumps (the screen's and the palette's calls,
- * GetAscii, ManageTime, the waits the port adds).
+ * GetAscii, ManageTime, the waits the port adds). The retrace comes at
+ * VGA's frame, or with DisplaySync at the display's frames n at a time
+ * where n of them last VGA's frame within one part in Parts
+ * (framepace), the display's presents waiting for its refreshes, and
+ * the game's counts in milliseconds where NewProc08 moves them 5 ms at
+ * a time (millis).
  */
 
 enum
@@ -31,6 +36,9 @@ enum
 	Late = 100000000,	/* ns behind the real clock, given up */
 	Frame = 16683217,	/* ns, VGA's frame at 640x480: 800 dots by 525 lines at 25.175 MHz, 59.94 Hz */
 	Spin = 1000,		/* ns, a read of the PIT's count */
+	Parts = 100,		/* frames within one part in Parts of each other match */
+	Million = 1000000,	/* a display slower by a millionth or less than the pace still keeps to it */
+	Maxsync = 4,		/* the most refreshes a present waits for, DXGI's */
 };
 
 static uint64_t	now;	/* ns, the port's clock */
@@ -38,7 +46,9 @@ static int64_t	skew;	/* the real clock when ours was 0 */
 static int	fast;	/* a replay, which waits for nothing */
 static uint32_t	divisor = 65536;	/* the PIT's, as MSS last set it */
 static uint64_t	irqat;	/* ns, the timer's last interrupt */
+static uint64_t	frame = Frame;	/* ns, the retrace's period: VGA's, or DisplaySync's pace */
 static uint64_t	retrace;	/* ns, the last retrace the screen was shown at */
+static uint64_t	msat;	/* the clock's millisecond the game's counts were last moved to */
 static uint32_t	nshown;	/* the retraces the screen was shown at */
 static uint64_t	npump;
 static volatile sig_atomic_t	quitting;
@@ -91,6 +101,32 @@ setpit(uint32_t d)
 }
 
 static void	interrupts(void);
+
+/*
+ * FEATURE: millis: with DisplaySync (TimerMs), the game's counts moved by
+ * the milliseconds the clock passed from msat to t, TimerRefHR while
+ * TimerLock is 0, as LBA2.EXE's ManageTime adds timeGetTime's, where
+ * NewProc08 moves them 5 ms at a time. interrupts moves them to each
+ * interrupt's time before it is taken, as MSS's sample handler stamps a
+ * sample with TimerSystemHR. Taken from LBA2.EXE.
+ */
+static void
+millis(uint64_t t)
+{
+	uint64_t ms;
+	uint32_t d;
+
+	if (TimerMs == 0)
+		return;
+	ms = t / 1000000;
+	if (ms <= msat)
+		return;
+	d = (uint32_t)(ms - msat);
+	msat = ms;
+	TimerSystemHR += d;
+	if (TimerLock == 0)
+		TimerRefHR += d;
+}
 
 /*
  * The PIT's count, from the divisor down to 1, read as a loop that waits
@@ -149,13 +185,17 @@ interrupts(void)
 		pit = irqat + period;
 		dig = dignext();
 		if (pit <= dig && pit <= now) {
+			millis(pit);
 			irqat = pit;
 			pitirq();
-		} else if (dig < pit && dig <= now)
+		} else if (dig < pit && dig <= now) {
+			millis(dig);
 			digturn();
-		else
+		} else {
 			break;
+		}
 	}
+	millis(now);
 }
 
 /* The system's events or the record's, the clocks, and the screen if a retrace came since it was last shown. */
@@ -176,7 +216,7 @@ pump(void)
 	replay(npump);
 	/* FEATURE: a gamepad's held button typing again in AsciiMode, with GamePad. Taken from the Classic 3.2.4. */
 	padrepeat();
-	t = now - now%Frame;
+	t = now - now%frame;
 	if (t > retrace) {
 		retrace = t;
 		nshown++;
@@ -212,7 +252,7 @@ shown(void)
 void
 vsync(void)
 {
-	advance(now - now%Frame + Frame);
+	advance(now - now%frame + frame);
 	pump();
 }
 
@@ -233,4 +273,85 @@ framesync(void)
 	if (nshown == last)
 		vsync();
 	last = nshown;
+}
+
+/* Whether a and b differ by one part in Parts of b at most. */
+static int
+within(uint64_t a, uint64_t b)
+{
+	return (a > b ? a - b : b - a) <= b/Parts;
+}
+
+/*
+ * framepace: the game's frame of VGA's frame v on a display of frames d
+ * ns long, 0 for unknown: n of the display's frames where n of them
+ * last v within one part in Parts, so that each of the game's frames
+ * shows for n of the display's, and v otherwise.
+ */
+uint64_t
+framepace(uint64_t v, uint64_t d)
+{
+	uint64_t n;
+
+	if (d == 0)
+		return v;
+	n = (v + d/2) / d;
+	if (within(n*d, v))
+		return n*d;
+	return v;
+}
+
+/*
+ * vsyncframes: the display's refreshes a present waits for at the pace
+ * p on a display of frames d ns long: n where n of them last the pace
+ * within one part in Parts, Maxsync at most, else 1 where the display
+ * is faster than the pace, and 0 where it is slower, by more than a
+ * millionth, or unknown, so that a present keeps to the pace. DXGI's
+ * Present takes a SyncInterval of 4 at most, and SDL's direct3d11 and
+ * direct3d12 renderers take a larger one and fail every present.
+ */
+int
+vsyncframes(uint64_t p, uint64_t d)
+{
+	uint64_t n;
+
+	if (d == 0 || d > p + p/Million)
+		return 0;
+	n = (p + p/Million) / d;
+	if (within(n*d, p))
+		return n > Maxsync ? Maxsync : (int)n;
+	return 1;
+}
+
+/*
+ * FEATURE: SetDisplaySync, lba2.cfg's DisplaySync, 1 where the key is
+ * missing (sys.c's readplatform): where flag is set, the game's
+ * frames paced by the display's refresh (framepace of sdlrefresh's
+ * frame), the presents synchronized with it (displayvsync) and the
+ * game's counts in milliseconds (millis, TimerMs), and VGA's frame with
+ * presents as they come otherwise, the flag given back. vsync as the
+ * Classic 3.2.4 presents, the clock as LBA2.EXE moves it, the pace the
+ * port's own.
+ */
+int32_t
+SetDisplaySync(int32_t flag)
+{
+	frame = flag ? framepace(Frame, sdlrefresh()) : Frame;
+	TimerMs = flag != 0;
+	msat = now / 1000000;
+	displayvsync();
+	return flag;
+}
+
+/*
+ * displayvsync: the presents synchronized with the window's display at
+ * the run's pace, as DisplaySync says, and as they come in a replay,
+ * which runs as fast as the machine goes.
+ */
+void
+displayvsync(void)
+{
+	if (fast)
+		return;
+	sdlvsync(TimerMs ? vsyncframes(frame, sdlwindowframe()) : 0);
 }
