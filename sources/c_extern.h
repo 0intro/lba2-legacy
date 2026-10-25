@@ -204,6 +204,7 @@ extern	S32    AllCameras ;
 extern	S32    ReverseStereo ;
 #ifndef	__WATCOMC__
 extern	S32    AutoCameraCenter ;
+extern	S32    SeamlessCubeChange ;
 #endif
 
 extern	S32    ScaleFactorSprite ;

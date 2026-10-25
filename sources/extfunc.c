@@ -1715,7 +1715,16 @@ void	DoAnimExt( U8 numobj  )
 	if( !NumBuggy OR numobj!=NUM_BUGGY OR !IsBuggyPresent() )
 	{
 		S32	flagchgcube = TRUE ;
+#ifdef	__WATCOMC__
 		S32	marge = DEMI_BRICK_XZ ;
+#else
+		/*
+		 * FEATURE: with SeamlessCubeChange an object reaches 16 units
+		 * from the cube's edge, 26 in the hit animations, where the
+		 * next cube takes Twinsen on. Taken from the Classic 3.2.4.
+		 */
+		S32	marge = SeamlessCubeChange ? 16 : DEMI_BRICK_XZ ;
+#endif
 
 		if( numobj==NUM_PERSO )
 		{
