@@ -84,7 +84,7 @@ void	Clear3dExt(void)
 // Positionne la caméra pour la 3d Extérieure
 void	Init3DExtView( void )
 {
-	SetProjection( 320, 240, CLIP_NEAR, ChampX, ChampZ ) ;
+	SetProjection( LARGEUR_ECRAN/2, 240, CLIP_NEAR, ChampX, ChampZ ) ;
 	SetFollowCamera(	VueOffsetX, VueOffsetY, VueOffsetZ,
 				AlphaCam, BetaCam, GammaCam,
 				VueDistance ) ;

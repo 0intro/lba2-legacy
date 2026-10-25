@@ -11,7 +11,6 @@
 
 enum
 {
-	Scanline = 640,	/* the line under a flow's dot, as BoxFlow finds it */
 	Maxdx = 640,	/* the widest block CopyBlockShade copies */
 	Maxdy = 480,	/* its highest */
 };
@@ -20,6 +19,9 @@ enum
  * BoxFlow is flow_a.asm BoxFlow: a dot of a flow, 2 by 2 pixels of
  * color coul on Log at x and y, inside the clip window but the right
  * and bottom edges, the second line 640 bytes after the first.
+ *
+ * FEATURE: the second line ModeDesiredX bytes after the first, the wide
+ * screen's line, where flow_a.asm takes it 640 after. The port's own.
  */
 void
 BoxFlow(S32 x, S32 y, S32 coul)
@@ -31,8 +33,8 @@ BoxFlow(S32 x, S32 y, S32 coul)
 	p = (U8*)Log + TabOffLine[y] + x;
 	p[0] = coul;
 	p[1] = coul;
-	p[Scanline] = coul;
-	p[Scanline+1] = coul;
+	p[ModeDesiredX] = coul;
+	p[ModeDesiredX+1] = coul;
 }
 
 /*

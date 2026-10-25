@@ -1943,7 +1943,7 @@ void    TestAndDrawRadio( void )
                 else
                 {
                         // affiché en haut à droite de l'ecran
-                        mindx += ModeDesiredX-1 ;
+                        mindx += LARGEUR_FENETRE-1 ;
                         mindy += ClipWindowYMin ;
                 }
 

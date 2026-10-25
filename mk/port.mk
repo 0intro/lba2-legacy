@@ -100,6 +100,7 @@ PORTGAME=\
 	sys/video\
 	sys/smk\
 	sys/sys\
+	sys/wide\
 
 PORTOWN=\
 	sys/compat\
@@ -134,6 +135,7 @@ TESTS=\
 	filestest\
 	syskeystest\
 	keybtest\
+	widetest\
 	clocktest\
 
 TESTS_linux=\
@@ -177,6 +179,12 @@ KEYBTEST=\
 	test/keybtest.o\
 	sys/keyb.o\
 	lib386/system/input.o\
+
+# widetest: sys/wide.c's screenwidth, the wide screen's width held to
+# the display's shape (test/widetest.c).
+WIDETEST=\
+	test/widetest.o\
+	sys/wide.o\
 
 # clocktest: sys/timer.c's clock driven as the game drives it, the
 # retraces each loop of its calls waits for (test/clocktest.c).
@@ -280,6 +288,9 @@ $(O)/syskeystest$(EXE): $(addprefix $(O)/,$(SYSKEYSTEST)) $(MANIFEST)
 	$(LINK)
 
 $(O)/keybtest$(EXE): $(addprefix $(O)/,$(KEYBTEST)) $(MANIFEST)
+	$(LINK)
+
+$(O)/widetest$(EXE): $(addprefix $(O)/,$(WIDETEST)) $(MANIFEST)
 	$(LINK)
 
 $(O)/clocktest$(EXE): $(addprefix $(O)/,$(CLOCKTEST)) $(MANIFEST)

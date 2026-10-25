@@ -65,6 +65,9 @@ extern S32  DoAdvancedOptions( void );
 // FEATURE: the Controls menu, its pages the keys' and the gamepad's. Taken from the Classic 3.2.4.
 extern S32  ControlsMenu( void );
 /*--------------------------------------------------------------------------*/
+// FEATURE: Widescreen display out of the Advanced options on a display of 4:3. The port's own.
+extern void InitAdvancedMenu( void );
+/*--------------------------------------------------------------------------*/
 #endif
 extern void VolumeOptions(void);
 /*--------------------------------------------------------------------------*/

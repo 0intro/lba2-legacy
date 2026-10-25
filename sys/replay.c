@@ -30,6 +30,11 @@
  * adds a line per chunk of its audio handed on: c, its number, its sum.
  * The halves can be written too (waveto), raw, 16-bit stereo at their
  * rate.
+ *
+ * FEATURE: a record keeps the display its run took, "# display WxH"
+ * after its first line, which the wide screen takes its shape from, and
+ * a replay takes it, a record made before that line replaying as on a
+ * display of 640x480. The port's own.
  */
 
 static FILE	*rec;
@@ -80,6 +85,18 @@ recordinput(char *file)
 	atexit(endrecord);
 }
 
+/*
+ * The display w by h the run takes, its window placed, written into the
+ * record before any input.
+ */
+void
+recorddisplay(int w, int h)
+{
+	if (rec == NULL)
+		return;
+	fprintf(rec, "# display %dx%d\n", w, h);
+}
+
 /* The next input played, or the end where the record stops short. */
 static void
 next(void)
@@ -87,9 +104,11 @@ next(void)
 	char line[128], kind;
 	uint64_t p;
 	unsigned v;
-	int n;
+	int n, w, h;
 
 	while (fgets(line, sizeof line, play) != NULL) {
+		if (sscanf(line, "# display %dx%d", &w, &h) == 2)
+			setdisplay(w, h);
 		if (line[0] == '#' || line[0] == '\n' || line[0] == '\r')
 			continue;
 		v = 0;
@@ -114,6 +133,7 @@ playinput(char *file)
 	if (play == NULL)
 		fatal("cannot open %s", file);
 	next();
+	setdisplay(640, 480);
 }
 
 int
@@ -253,14 +273,14 @@ writebmp(char *file)
 	memset(hdr, 0, sizeof hdr);
 	hdr[0] = 'B';
 	hdr[1] = 'M';
-	put32(hdr+2, sizeof hdr + sizeof pal + Vgaw*Vgah);
+	put32(hdr+2, sizeof hdr + sizeof pal + (uint32_t)Screen_X*Vgah);
 	put32(hdr+10, sizeof hdr + sizeof pal);
 	put32(hdr+14, 40);
-	put32(hdr+18, Vgaw);
+	put32(hdr+18, (uint32_t)Screen_X);
 	put32(hdr+22, Vgah);
 	put16(hdr+26, 1);
 	put16(hdr+28, 8);
-	put32(hdr+34, Vgaw*Vgah);
+	put32(hdr+34, (uint32_t)Screen_X*Vgah);
 	put32(hdr+46, 256);
 	for (i = 0; i < 256; i++) {
 		d = vga.dac[i];
@@ -275,7 +295,7 @@ writebmp(char *file)
 	fwrite(hdr, 1, sizeof hdr, f);
 	fwrite(pal, 1, sizeof pal, f);
 	for (y = Vgah - 1; y >= 0; y--)
-		fwrite(vga.vram + y*Vgaw, 1, Vgaw, f);
+		fwrite(vga.vram + y*Screen_X, 1, (size_t)Screen_X, f);
 	if (fclose(f) != 0)
 		fatal("cannot write %s", file);
 }
@@ -288,7 +308,7 @@ summed(uint32_t n, uint64_t t)
 	uint32_t s;
 
 	if (sums != NULL) {
-		s = crc(0, vga.vram, sizeof vga.vram);
+		s = crc(0, vga.vram, (size_t)Screen_X*Vgah);
 		s = crc(s, &vga.dac[0][0], sizeof vga.dac);
 		if (s != lastsum) {
 			fprintf(sums, "%" PRIu32 " %" PRIu64 " %08" PRIx32 "\n", n, t, s);

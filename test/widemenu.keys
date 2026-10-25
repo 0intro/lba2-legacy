@@ -1,0 +1,54 @@
+# Widescreen display from the main menu, recorded with -D 1920x1080, -f
+# holding the files saveload left and -k 'LanguageCD: English', the
+# voices on, lba2.cfg with WideScreen: 0, the screen 640x480: the main
+# menu, Resume game its first entry, whose Options Up reaches twice,
+# past Quit, then the page's Advanced options, its nine entries 46
+# lines high and 4 apart. Up twice reaches Widescreen display, past
+# Display text, and Return puts the screen at 848x480, the menu's
+# picture in the window, black beside it, then at 640x480 and at
+# 848x480 again. Escape leaves both pages for the main menu, and Resume
+# game loads the game saveload left at 848x480, lba2.cfg's WideScreen 1
+# after.
+
+sleep 20
+shot main
+key Up
+sleep 1
+key Up
+sleep 1
+key Return
+sleep 3
+shot options
+key Up
+sleep 1
+key Return
+sleep 2
+shot advanced
+key Up
+sleep 1
+key Up
+sleep 1
+shot widesel
+key Return
+sleep 3
+shot wideon
+key Return
+sleep 3
+shot wideoff
+key Return
+sleep 3
+shot wideon2
+key Escape
+sleep 2
+shot options2
+key Escape
+sleep 3
+shot main2
+key Return
+sleep 10
+shot resumed
+down Up
+sleep 2
+up Up
+sleep 2
+shot end

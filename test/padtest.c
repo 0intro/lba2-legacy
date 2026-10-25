@@ -35,6 +35,8 @@ enum
 
 Vga	vga;
 int32_t	AsciiMode;
+int32_t	Wide_X = Vgaw;
+int32_t	Screen_X = Vgaw;
 
 static int	got[Nev];	/* the codes handed on, 0x80 for up */
 static int	ngot;
@@ -51,6 +53,13 @@ padin(int n, int down)
 void
 meminit(void)
 {
+}
+
+void
+wideinit(int dw, int dh)
+{
+	(void)dw;
+	(void)dh;
 }
 
 void
@@ -102,6 +111,13 @@ void
 recordinput(char *f)
 {
 	(void)f;
+}
+
+void
+recorddisplay(int w, int h)
+{
+	(void)w;
+	(void)h;
 }
 
 void

@@ -1,0 +1,41 @@
+# The wide screen, recorded with -D 1920x1080 and -k 'WideScreen: 1': the
+# main menu's picture in the window of 640x480 in the screen's middle,
+# black beside it, a new game, the introduction's first seconds in the
+# window, skipped, Zoe's first words, their box in the window and the
+# house across the screen, then Twinsen's first steps, the behaviour menu
+# over the scene while Ctrl is held, and the inventory.
+
+sleep 20
+shot menu
+key Down
+sleep 1
+key Return
+sleep 19
+shot intro
+key Escape
+sleep 5
+shot words
+key space
+sleep 2
+key space
+sleep 8
+shot house
+down Up
+sleep 2
+up Up
+sleep 1
+down Left
+sleep 1
+up Left
+sleep 1
+down Control_L
+sleep 2
+shot behaviour
+up Control_L
+sleep 2
+key Shift_L
+sleep 3
+shot inventory
+key Escape
+sleep 3
+shot end

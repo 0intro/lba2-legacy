@@ -27,6 +27,13 @@ extern	S32	InvSelect 	    ;	// GAMEMENU.C
 
 U8	*PtrSave ;
 
+#ifdef	__WATCOMC__
+#define	SAVE_PICTURE	(BufSpeak+150000L)
+#else
+// FEATURE: a save's picture packed past the lines ScaleBox scales it on, ModeDesiredX apart on the wide screen. The port's own.
+#define	SAVE_PICTURE	(BufSpeak+50000L+120*ModeDesiredX)
+#endif
+
 #if defined(DEBUG_TOOLS)||defined(TEST_TOOLS)||defined(EDITLBA2)
 T_REAL_VALUE_HR	TempoRealAngle ;
 S32		LastStepFalling ;
@@ -315,8 +322,13 @@ void	SaveGame( S32 flagmess )
 
 	// Image 160x120
 	ScaleBox( 0, 0, 639, 479, Log, 0, 0, 159, 119, BufSpeak+50000L ) ;	// old Screen
+#ifdef	FIXES
+	SaveBlock( BufSpeak+50000L, SAVE_PICTURE, 0, 0, 159, 119 ) ;
+	RemapPicture( SAVE_PICTURE, 160*120 ) ;
+#else
 	SaveBlock( BufSpeak+50000L, BufSpeak+150000L, 0, 0, 159, 119 ) ;
 	RemapPicture( BufSpeak+150000L, 160*120 ) ;
+#endif
 
 	if( flagmess )
 	{
@@ -369,7 +381,11 @@ void	SaveGame( S32 flagmess )
 	}
 
 #ifndef	EDITLBA2
+#ifdef	FIXES
+	LbaWrite( SAVE_PICTURE, 160*120 ) ;
+#else
 	LbaWrite( BufSpeak+150000L, 160*120 ) ;
+#endif
 #else
 	LbaWrite( PtrScreenSave, 160*120 ) ;
 #endif
@@ -1666,7 +1682,24 @@ void	SaveContexte( S32 savetimerrefhr )
 	{
 		if( ptrdisp->Num!=-1 )
 		{
+#ifdef	__WATCOMC__
 			LbaWrite( ptrdisp, sizeof(T_INCRUST_DISP) ) ;
+#else
+			/*
+			 * FEATURE: the place of an incrust that follows the
+			 * scene, a number or a text over an actor, counted as
+			 * on 640x480, the wide screen's window moved out of it,
+			 * so that a save loads at any width. The port's own.
+			 */
+			T_INCRUST_DISP	disp ;
+
+			disp = *ptrdisp ;
+			if( (disp.Type&0xFF)==INCRUST_NUM OR (disp.Type&0xFF)==INCRUST_TEXT )
+			{
+				disp.X = (S16)(disp.X-FENETRE_X) ;
+			}
+			LbaWrite( &disp, sizeof(T_INCRUST_DISP) ) ;
+#endif
 			wbyte++ ;
 		}
 	}
@@ -2155,6 +2188,17 @@ S32	LoadContexte( S32 *savetimerrefhr )
 #endif
 
 	LbaRead( ListIncrustDisp, sizeof(T_INCRUST_DISP)*wbyte ) ;
+
+#ifndef	__WATCOMC__
+	// FEATURE: the place of an incrust that follows the scene put back at the wide screen's width. The port's own.
+	for( n=0; n<wbyte; n++ )
+	{
+		if( (ListIncrustDisp[n].Type&0xFF)==INCRUST_NUM OR (ListIncrustDisp[n].Type&0xFF)==INCRUST_TEXT )
+		{
+			ListIncrustDisp[n].X = (S16)(ListIncrustDisp[n].X+FENETRE_X) ;
+		}
+	}
+#endif
 
 #ifndef	EDITLBA2
 	for( n=0; n<wbyte; n++, ptrf++ )

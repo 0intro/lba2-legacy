@@ -157,11 +157,15 @@ WorldCodeBrick(S32 xm, S32 ym, S32 zm)
 /*
  * Map2Screen is grille_a.asm Map2Screen: the cell x, y, z of the cube
  * on the screen, in XScreen and YScreen.
+ *
+ * FEATURE: the cell placed about the wide screen's interior centre,
+ * CENTRE_ECRAN_X, where grille_a.asm places it about 320. The port's
+ * own.
  */
 void
 Map2Screen(S32 x, S32 y, S32 z)
 {
-	XScreen = (S32)(((U32)x - (U32)z)*24 + 320 - 8 - 23 - 1);
+	XScreen = (S32)(((U32)x - (U32)z)*24 + CENTRE_ECRAN_X - 8 - 23 - 1);
 	YScreen = (S32)(((U32)x + (U32)z)*12 - (U32)y*15 + 240 - 14);
 }
 

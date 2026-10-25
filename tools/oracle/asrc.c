@@ -25,7 +25,8 @@
  *	copyframe	CopyFrameDoubleXY through Chooser for each CPU of
  *			cpus, then the form it picked, on random frames, the
  *			screen's other bytes kept, the 387 and MMX compared
- *			after each call, which tells the forms apart
+ *			after each call, which tells the forms apart, ours
+ *			with ModeDesiredX at the assembly's 640
  *	fire		Do_Fire on random work buffers and textures, the
  *			fire anywhere in its texture, from random seeds
  *	firegame	Do_Fire for 300 steps on each fire of the game's
@@ -41,9 +42,10 @@
  *	flow		BoxFlow, ShadeBoxBlk and CopyBlockShade on random
  *			points, boxes and blocks, in, across and out of
  *			random clip windows, on screens of 640 to 1024 bytes
- *			a line, their bytes of shade any, boxes crossed in
- *			themselves or by the window and lines past TabOffLine
- *			among them
+ *			a line, ours with ModeDesiredX at the assembly's 640
+ *			for BoxFlow's second line, their bytes of shade any,
+ *			boxes crossed in themselves or by the window and
+ *			lines past TabOffLine among them
  *	flowgame	ShadeBoxBlk on SCREEN.HQR's pictures through each
  *			XPL file's gouraud colors, on the boxes and levels of
  *			the game's menus, and CopyBlockShade on the columns
@@ -727,6 +729,7 @@ copyframe(void)
 	uint32_t ainit, alog, asig, aflags, sig, flags;
 	Func_CopyFrameDoubleXY *cinit;
 	void *clog;
+	U32 cmodex;
 	size_t j;
 	int k;
 
@@ -736,6 +739,8 @@ copyframe(void)
 	aflags = *var("ProcessorFeatureFlags");
 	cinit = CopyFrameDoubleXY;
 	clog = Log;
+	cmodex = ModeDesiredX;
+	ModeDesiredX = Screenx;
 	memcpy(&sig, &ProcessorSignature, sizeof sig);
 	memcpy(&flags, &ProcessorFeatureFlags, sizeof flags);
 	fpucw = 0x037f;
@@ -773,6 +778,7 @@ out:
 	*var("ProcessorFeatureFlags") = aflags;
 	CopyFrameDoubleXY = cinit;
 	Log = clog;
+	ModeDesiredX = cmodex;
 	cpuwords(sig, flags);
 }
 
@@ -1256,9 +1262,12 @@ flow(void)
 {
 	int n, k, pitch, x0, y0, x1, y1;
 	S32 x, y, coul, deccoul;
+	U32 cmodex;
 	char what[64];
 
 	keepflow();
+	cmodex = ModeDesiredX;
+	ModeDesiredX = Screenx;
 	rndbytes(aclut, sizeof aclut);
 	setclut(aclut + Guard, 65536);
 	pitch = Screenx;
@@ -1324,6 +1333,7 @@ flow(void)
 	}
 	samewhole("flow");
 out:
+	ModeDesiredX = cmodex;
 	restore();
 }
 

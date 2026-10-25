@@ -23,7 +23,9 @@ void	endwrites(void);
 void	meminit(void);
 
 /* video.c */
+void	wideinit(int, int);
 int32_t	SetFullScreen(int32_t);
+int32_t	SetWideScreen(int32_t);
 
 /* sys.c */
 int32_t	gamekey(char*);
@@ -38,6 +40,10 @@ void	portexit(int);
 uint64_t	sdlnanos(void);
 void	sdlsleep(uint64_t);
 void	sdlshow(void);
+void	sdldesktop(int*, int*);
+void	setdisplay(int, int);
+void	sdlscreen(void);
+void	sdlsize(void);
 void	sdlfullscreen(int);
 void	sdlgamepad(void);
 void	sdlpadclear(void);
@@ -47,6 +53,9 @@ void	sdlcd(const void*, int);
 void	sdlcdstop(void);
 void	sdlcdgain(float);
 void	sdllate(void);
+
+/* wide.c */
+int32_t	screenwidth(int, int);
 
 /* timer.c */
 void	LockVMMTimer(void);
@@ -74,6 +83,7 @@ void	digturn(void);
 
 /* replay.c */
 void	recordinput(char*);
+void	recorddisplay(int, int);
 void	playinput(char*);
 int	playing(void);
 void	keyin(int);

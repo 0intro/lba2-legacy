@@ -1,0 +1,65 @@
+# Widescreen display from F4 in play, recorded with -D 1920x1080 and
+# lba2.cfg with WideScreen: 0, the screen 640x480: the first new game's
+# introduction skipped and Zoe's first words passed, F4 opens the option
+# menu, whose Advanced options, the last, Up reaches. Up reaches
+# Widescreen display, the last entry while the voices are off, and
+# Return puts the screen at 848x480, the scene drawn again under the
+# page. Escape leaves both pages, Twinsen walks across the wide screen,
+# and F4 then Return twice, the pages keeping their entries, put the
+# screen back at 640x480, lba2.cfg's WideScreen 0 after.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key F4
+sleep 3
+shot options
+key Up
+sleep 1
+key Return
+sleep 2
+shot advanced
+key Up
+sleep 1
+shot widesel
+key Return
+sleep 3
+shot wideon
+key Escape
+sleep 2
+shot options2
+key Escape
+sleep 3
+shot game
+down Up
+sleep 2
+up Up
+sleep 1
+down Left
+sleep 1
+up Left
+sleep 2
+shot walked
+key F4
+sleep 3
+shot options3
+key Return
+sleep 2
+shot advanced2
+key Return
+sleep 3
+shot wideoff
+key Escape
+sleep 2
+key Escape
+sleep 3
+shot end

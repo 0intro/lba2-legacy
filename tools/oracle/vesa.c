@@ -18,6 +18,14 @@
 U32	VESAMode;
 int	vesacalled;
 
+/*
+ * sys/video.c's widths of the screen, 1997's 640 here, which the
+ * translations read through sys/compat.h's CENTRE_ECRAN_X (grille_a.c's
+ * Map2Screen).
+ */
+int32_t	Wide_X = 640;
+int32_t	Screen_X = 640;
+
 void
 BlitBoxVESAI(void *dst, void *src)
 {

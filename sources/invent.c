@@ -2114,6 +2114,7 @@ void	ChangeArdoise( S32 left )	// 0:right, 1:left
 	// Chargement pcx
 	if( !Load_HQR( SCREEN_HQR_NAME, Screen, ListArdoise[CurrentArdoise]*2 ) )// *2 pour compter les palettes
 		TheEndCheckFile( SCREEN_HQR_NAME ) ;
+	windowpicture( Screen ) ;
 
 	CopyBlock( PLAN_X0, PLAN_Y0, PLAN_X1, PLAN_Y1, BufSpeak,
 		   PLAN_X0, PLAN_Y0, Log ) ;//	Restore Ardoise
@@ -2142,6 +2143,7 @@ void	DrawArdoise( void)
 {
 	if( !Load_HQR( SCREEN_HQR_NAME, Log, PCR_ARDOISE ) )
 		TheEndCheckFile( SCREEN_HQR_NAME ) ;
+	windowpicture( Log ) ;
 
 	CopyScreen( Log, BufSpeak )	;//	Ardoise Vierge
 /*
@@ -2154,6 +2156,7 @@ void	DrawArdoise( void)
 		// Chargement pcx
 		if( !Load_HQR( SCREEN_HQR_NAME, Screen, ListArdoise[CurrentArdoise]*2 ) )// *2 pour compter les palettes
 			TheEndCheckFile( SCREEN_HQR_NAME ) ;
+		windowpicture( Screen ) ;
 
 		CopyBlockIncrust( PLAN_X0, PLAN_Y0, PLAN_X1, PLAN_Y1, Screen,
 				  PLAN_X0, PLAN_Y0, Log ) ;
@@ -2255,7 +2258,7 @@ void	GereArdoise(void)
 /*──────────────────────────────────────────────────────────────────────────*/
 
 // On se place sur la RECOVER_AREA de ScreenAux car on a besoin de 48 octets (4*12)
-#define	PtrBackupAngles	(ScreenAux+640*480)
+#define	PtrBackupAngles	(ScreenAux+LARGEUR_MAX*480)
 
 //──────────────────────────────────────────────────────────────────────────
 
@@ -2270,13 +2273,13 @@ void	BackupAngles( S32 x0, S32 y0, S32 x1, S32 y1 )
 	PokeU32(dest, PeekU32(src));		// 1ere ligne
 	dest[4] = src[4] 	;
 
-	dest[5] = src[640]		;	// 2nd ligne
-	PokeS16(dest+6, PeekS16(src+640+1));
+	dest[5] = src[LARGEUR_ECRAN]	;	// 2nd ligne
+	PokeS16(dest+6, PeekS16(src+LARGEUR_ECRAN+1));
 
-	PokeS16(dest+8, PeekS16(src+640*2));	// 3eme ligne
+	PokeS16(dest+8, PeekS16(src+LARGEUR_ECRAN*2)); // 3eme ligne
 
-	dest[10] = src[640*3] ;			// 4eme ligne
-	dest[11] = src[640*4] ;			// 5eme ligne
+	dest[10] = src[LARGEUR_ECRAN*3] ;	// 4eme ligne
+	dest[11] = src[LARGEUR_ECRAN*4] ;	// 5eme ligne
 
 	dest += 12 ;
 
@@ -2284,15 +2287,15 @@ void	BackupAngles( S32 x0, S32 y0, S32 x1, S32 y1 )
 	src = (U8*)Log + TabOffLine[y1-4] + x0 ;
 
 	dest[0] = src[0]   ;			// 1ere ligne
-	dest[1] = src[640] ;			// 2eme ligne
+	dest[1] = src[LARGEUR_ECRAN] ;		// 2eme ligne
 
-	PokeS16(dest+2, PeekS16(src+640*2));	// 3eme ligne
+	PokeS16(dest+2, PeekS16(src+LARGEUR_ECRAN*2)); // 3eme ligne
 
-	PokeS16(dest+4, PeekS16(src+640*3));	// 4eme ligne
-	dest[6] = src[640*3+2]		;
+	PokeS16(dest+4, PeekS16(src+LARGEUR_ECRAN*3)); // 4eme ligne
+	dest[6] = src[LARGEUR_ECRAN*3+2] ;
 
-	dest[7] = src[640*4] ;			// 5eme ligne
-	PokeU32(dest+8, PeekU32(src+640*4+1));
+	dest[7] = src[LARGEUR_ECRAN*4] ;	// 5eme ligne
+	PokeU32(dest+8, PeekU32(src+LARGEUR_ECRAN*4+1));
 
 	dest += 12 ;
 
@@ -2302,13 +2305,13 @@ void	BackupAngles( S32 x0, S32 y0, S32 x1, S32 y1 )
 	PokeU32(dest, PeekU32(src-4));		// 1ere ligne
 	dest[4] = src[0] 	;
 
-	dest[5] = src[640-2]		;	// 2nd ligne
-	PokeS16(dest+6, PeekS16(src+640-1));
+	dest[5] = src[LARGEUR_ECRAN-2]	;	// 2nd ligne
+	PokeS16(dest+6, PeekS16(src+LARGEUR_ECRAN-1));
 
-	PokeS16(dest+8, PeekS16(src+640*2-1));	// 3eme ligne
+	PokeS16(dest+8, PeekS16(src+LARGEUR_ECRAN*2-1)); // 3eme ligne
 
-	dest[10] = src[640*3] ;			// 4eme ligne
-	dest[11] = src[640*4] ;			// 5eme ligne
+	dest[10] = src[LARGEUR_ECRAN*3] ;	// 4eme ligne
+	dest[11] = src[LARGEUR_ECRAN*4] ;	// 5eme ligne
 
 	dest += 12 ;
 
@@ -2316,15 +2319,15 @@ void	BackupAngles( S32 x0, S32 y0, S32 x1, S32 y1 )
 	src = (U8*)Log + TabOffLine[y1-4] + x1 ;
 
 	dest[0] = src[0]   ;			// 1ere ligne
-	dest[1] = src[640] ;			// 2eme ligne
+	dest[1] = src[LARGEUR_ECRAN] ;		// 2eme ligne
 
-	PokeS16(dest+2, PeekS16(src+640*2-1));	// 3eme ligne
+	PokeS16(dest+2, PeekS16(src+LARGEUR_ECRAN*2-1)); // 3eme ligne
 
-	PokeS16(dest+4, PeekS16(src+640*3-1));	// 4eme ligne
-	dest[6] = src[640*3-2]		;
+	PokeS16(dest+4, PeekS16(src+LARGEUR_ECRAN*3-1)); // 4eme ligne
+	dest[6] = src[LARGEUR_ECRAN*3-2] ;
 
-	dest[7] = src[640*4-4] ;		// 5eme ligne
-	PokeU32(dest+8, PeekU32(src+640*4-3));
+	dest[7] = src[LARGEUR_ECRAN*4-4] ;	// 5eme ligne
+	PokeU32(dest+8, PeekU32(src+LARGEUR_ECRAN*4-3));
 }
 
 //──────────────────────────────────────────────────────────────────────────
@@ -2340,13 +2343,13 @@ void	RestoreAngles( S32 x0, S32 y0, S32 x1, S32 y1 )
 	PokeU32(dest, PeekU32(src));		// 1ere ligne
 	dest[4] = src[4] 	;
 
-	dest[640] = src[5]		;	// 2nd ligne
-	PokeS16(dest+640+1, PeekS16(src+6));
+	dest[LARGEUR_ECRAN] = src[5]	;	// 2nd ligne
+	PokeS16(dest+LARGEUR_ECRAN+1, PeekS16(src+6));
 
-	PokeS16(dest+640*2, PeekS16(src+8));	// 3eme ligne
+	PokeS16(dest+LARGEUR_ECRAN*2, PeekS16(src+8)); // 3eme ligne
 
-	dest[640*3] = src[10] ;			// 4eme ligne
-	dest[640*4] = src[11] ;			// 5eme ligne
+	dest[LARGEUR_ECRAN*3] = src[10] ;	// 4eme ligne
+	dest[LARGEUR_ECRAN*4] = src[11] ;	// 5eme ligne
 
 	src += 12 ;
 
@@ -2354,15 +2357,15 @@ void	RestoreAngles( S32 x0, S32 y0, S32 x1, S32 y1 )
 	dest = (U8*)Log + TabOffLine[y1-4] + x0 ;
 
 	dest[0] = src[0]   ;			// 1ere ligne
-	dest[640] = src[1] ;			// 2eme ligne
+	dest[LARGEUR_ECRAN] = src[1] ;		// 2eme ligne
 
-	PokeS16(dest+640*2, PeekS16(src+2));	// 3eme ligne
+	PokeS16(dest+LARGEUR_ECRAN*2, PeekS16(src+2)); // 3eme ligne
 
-	PokeS16(dest+640*3, PeekS16(src+4));	// 4eme ligne
-	dest[640*3+2] = src[6]		;
+	PokeS16(dest+LARGEUR_ECRAN*3, PeekS16(src+4)); // 4eme ligne
+	dest[LARGEUR_ECRAN*3+2] = src[6] ;
 
-	dest[640*4] = src[7] ;			// 5eme ligne
-	PokeU32(dest+640*4+1, PeekU32(src+8));
+	dest[LARGEUR_ECRAN*4] = src[7] ;	// 5eme ligne
+	PokeU32(dest+LARGEUR_ECRAN*4+1, PeekU32(src+8));
 
 	src += 12 ;
 
@@ -2372,13 +2375,13 @@ void	RestoreAngles( S32 x0, S32 y0, S32 x1, S32 y1 )
 	PokeU32(dest-4, PeekU32(src));		// 1ere ligne
 	dest[0] = src[4] 	;
 
-	dest[640-2] = src[5]		;	// 2nd ligne
-	PokeS16(dest+640-1, PeekS16(src+6));
+	dest[LARGEUR_ECRAN-2] = src[5]	;	// 2nd ligne
+	PokeS16(dest+LARGEUR_ECRAN-1, PeekS16(src+6));
 
-	PokeS16(dest+640*2-1, PeekS16(src+8));	// 3eme ligne
+	PokeS16(dest+LARGEUR_ECRAN*2-1, PeekS16(src+8)); // 3eme ligne
 
-	dest[640*3] = src[10] ;			// 4eme ligne
-	dest[640*4] = src[11] ;			// 5eme ligne
+	dest[LARGEUR_ECRAN*3] = src[10] ;	// 4eme ligne
+	dest[LARGEUR_ECRAN*4] = src[11] ;	// 5eme ligne
 
 	src += 12 ;
 
@@ -2386,15 +2389,15 @@ void	RestoreAngles( S32 x0, S32 y0, S32 x1, S32 y1 )
 	dest = (U8*)Log + TabOffLine[y1-4] + x1 ;
 
 	dest[0] = src[0]   ;			// 1ere ligne
-	dest[640] = src[1] ;			// 2eme ligne
+	dest[LARGEUR_ECRAN] = src[1] ;		// 2eme ligne
 
-	PokeS16(dest+640*2-1, PeekS16(src+2));	// 3eme ligne
+	PokeS16(dest+LARGEUR_ECRAN*2-1, PeekS16(src+2)); // 3eme ligne
 
-	PokeS16(dest+640*3-1, PeekS16(src+4));	// 4eme ligne
-	dest[640*3-2] = src[6]		;
+	PokeS16(dest+LARGEUR_ECRAN*3-1, PeekS16(src+4)); // 4eme ligne
+	dest[LARGEUR_ECRAN*3-2] = src[6] ;
 
-	dest[640*4-4] = src[7] ;		// 5eme ligne
-	PokeU32(dest+640*4-3, PeekU32(src+8));
+	dest[LARGEUR_ECRAN*4-4] = src[7] ;	// 5eme ligne
+	PokeU32(dest+LARGEUR_ECRAN*4-3, PeekU32(src+8));
 }
 
 //──────────────────────────────────────────────────────────────────────────

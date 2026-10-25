@@ -88,6 +88,13 @@ readplatform(void)
 	DisableAltF4 = DefFileBufferReadValueDefault("DisableAltF4", 1);
 	DisableWindowsKeys = DefFileBufferReadValueDefault("DisableWindowsKeys", 1);
 	/*
+	 * FEATURE: the wide screen where WideScreen is 1, the default, 480
+	 * lines high and as wide as the display's shape, and 640x480 with
+	 * 0. The port's own.
+	 */
+	WideScreen = DefFileBufferReadValueDefault("WideScreen", 1) != 0;
+	SetWideScreen(WideScreen);
+	/*
 	 * FEATURE: the screen on the whole display where FullScreen is 1,
 	 * the Classic's key and the default, and in the port's window with
 	 * 0. The window, made hidden, is shown here, as the Classic's
