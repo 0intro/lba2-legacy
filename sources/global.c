@@ -210,6 +210,13 @@ S32	AutoCameraCenter = TRUE ;
  * from it with 0. Taken from the Classic 3.2.4.
  */
 S32	SeamlessCubeChange = TRUE ;
+/*
+ * FEATURE: the scripts' magic level only rises, and the penguins
+ * they give add to Twinsen's, where lba2.cfg's RaiseMagicAddPenguins
+ * is 1, the default, and the scripts set both with 0. Taken from the
+ * Classic 3.2.4.
+ */
+S32	RaiseMagicAddPenguins = TRUE ;
 #endif
 S32	Island = 0	;
 S32	Planet = 0	;

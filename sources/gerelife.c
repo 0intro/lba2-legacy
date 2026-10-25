@@ -893,7 +893,17 @@ void	DoLife( U8 numobj )
 //---------------------------------------------------------------------------
 			case LM_SET_MAGIC_LEVEL:
 // si sce permet objets magique ordre quelconque transforme SET en INC
+#ifdef	__WATCOMC__
 				MagicLevel = *PtrPrg++ ;
+#else
+				/*
+				 * FEATURE: with RaiseMagicAddPenguins the level only
+				 * rises, as the comment above proposes. Taken from the
+				 * Classic 3.2.4.
+				 */
+				if( !RaiseMagicAddPenguins OR *PtrPrg>MagicLevel )	MagicLevel = *PtrPrg ;
+				PtrPrg++ ;
+#endif
 				// remplie magie a fond
 				MagicPoint = (U8)(MagicLevel * 20) ;
 				break ;
@@ -1478,7 +1488,23 @@ void	DoLife( U8 numobj )
 //---------------------------------------------------------------------------
 			case LM_SET_VAR_GAME:
 				num = *PtrPrg++ ;
+#ifdef	__WATCOMC__
 				ListVarGame[num] = PeekS16(PtrPrg) ;
+#else
+				if( RaiseMagicAddPenguins AND num==FLAG_MECA_PINGOUIN )
+				{
+					/*
+					 * FEATURE: with RaiseMagicAddPenguins the
+					 * penguins given add to Twinsen's, held to
+					 * MAX_S16 as LM_ADD_VAR_GAME holds them. Taken
+					 * from the Classic 3.2.4.
+					 */
+					if( ListVarGame[num]+PeekS16(PtrPrg)<MAX_S16 )
+						ListVarGame[num] += PeekS16(PtrPrg) ;
+					else	ListVarGame[num] = MAX_S16 ;
+				}
+				else	ListVarGame[num] = PeekS16(PtrPrg) ;
+#endif
 
 				if( num==FLAG_MONEY )
 				{
