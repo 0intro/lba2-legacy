@@ -150,6 +150,42 @@ long	portlseek(int, long, int);
 void	framesync(void);
 void	pump(void);
 
+/*
+ * FEATURE: the wide screen, lba2.cfg's WideScreen: the screen 480
+ * lines high and Screen_X wide, 640 or Wide_X, the display's shape, the
+ * scene across it and the interface in a window of 640x480 in its
+ * middle, at FENETRE_X (sys/video.c). The old files take the
+ * screen's width from LARGEUR_ECRAN where they meant the screen's, the
+ * window's from LARGEUR_FENETRE, and the interior's centre from
+ * CENTRE_ECRAN_X, the middle moved left by less than 24 pixels, so that
+ * its bricks keep to columns 24 pixels apart from the screen's left
+ * edge. A buffer of the screen takes LARGEUR_MAX, the widest the run
+ * takes, and a table MAX_SCREEN_X, the widest of all. They draw the
+ * scene in the screen's area (pushscreen, poparea) and the rest in the
+ * window's, the default, and put a picture of 640x480 loaded whole in
+ * the window (windowpicture). The 1997 builds take 1997's values
+ * (sources/defines.h). The port's own.
+ */
+#define MAX_SCREEN_X	1704
+#define LARGEUR_MAX	Wide_X
+#define LARGEUR_ECRAN	Screen_X
+#define LARGEUR_FENETRE	640
+#define CENTRE_ECRAN_X	((Screen_X/2-32)/24*24+32)
+#define FENETRE_X	((Screen_X-640)/2)
+#define RESOLUTION_X	LARGEUR_MAX
+
+extern int32_t	Wide_X;	/* the widest screen the run takes, sys/video.c's */
+extern int32_t	Screen_X;
+extern int32_t	WideScreen;
+void	ToggleWideScreen(void);
+void	pushscreen(void);
+void	pushwindow(void);
+void	poparea(void);
+void	windowpicture(void*);
+void	shadescreen(int32_t);
+void*	screenbase(void*);
+void	boxscreen(int32_t*, int32_t*);
+
 /* The port's own keys of lba2.cfg, read where the game reads its configuration (sys/sys.c). */
 void	readplatform(void);
 

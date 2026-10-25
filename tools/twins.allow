@@ -287,6 +287,8 @@ sys/files.c _dos_getdrive lba2	game: DOS's drives and current directories, which
 sys/files.c _dos_setdrive lba2	game: DOS's drives and current directories, which the 1997 code moves through
 sys/files.c _harderr lba2	game: DOS's drives and current directories, which the 1997 code moves through
 sys/files.c absolute lba2	game: DOS's drives and current directories, which the 1997 code moves through
+sys/files.c bindconfig apart	game: LBA2's MSS reads an MP3 or Ogg Vorbis file bound alone as a WAV file (coded)
+sys/files.c bindfile apart	game: LBA2's MSS reads an MP3 or Ogg Vorbis file bound alone as a WAV file (coded)
 sys/files.c cdimagefile lba1	game: the CD's frames handed to cd.c, LBA1's
 sys/files.c cdir lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 sys/files.c cdlabel lba2	game: DOS's drives and current directories, which the 1997 code moves through
@@ -298,6 +300,7 @@ sys/files.c diskhandle lba1	game: each game's file calls, lib386's OpenRead, Rea
 sys/files.c dosdir lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 sys/files.c drive lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 sys/files.c enum Hfree lba1	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
+sys/files.c enum N83 lba2	game: each game's saves, LBA1's at the root, its CD's letter for the voices, LBA2's in SAVE
 sys/files.c enum Nfile lba1	game: each game's file calls, lib386's OpenRead, Read and Write on WORD handles in LBA1, the C library's on the port's handles in LBA2
 sys/files.c enum Nfound lba1	game: each game's saves, LBA1's at the root, its CD's letter for the voices, LBA2's in SAVE
 sys/files.c enum Npath lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
@@ -459,7 +462,9 @@ sys/sdl.c enum Ext apart	game: each game's constants beside the window's, LBA1's
 sys/sdl.c key apart	game: the W of LbaWinSettings' 4 and the virtual keys of LBA1's Classic input
 sys/sdl.c keyvk lba1	game: LBA1's Classic input, which reads virtual keys
 sys/sdl.c lastmode lba1	game: mode 13h, where LBA1 plays its movies
-sys/sdl.c main apart	game: each program's start, LBA1's in InitAdelineSystem, LBA2's clock in main before the 1997 game's parameters, and LBA1's music written raw by -m, beside the sound by -w in both
+sys/sdl.c lastw lba2	game: LBA1's screen in two modes, mode 13h's 320x200 in a 4:3 rectangle, its texture's border column and row for the filter at either mode's edge, LBA2's one mode, its texture made again at each width
+sys/sdl.c main apart	game: each program's start, LBA1's in InitAdelineSystem, LBA2's display, wide screen and clock in main before the 1997 game's parameters, and LBA1's music written raw by -m, beside the sound by -w in both
+sys/sdl.c maketexture lba2	game: LBA1's screen in two modes, mode 13h's 320x200 in a 4:3 rectangle, its texture's border column and row for the filter at either mode's edge, LBA2's one mode, its texture made again at each width
 sys/sdl.c midigain lba1	game: the music's chip, the OPL3 or the EMU8000
 sys/sdl.c midilead lba1	game: the music's chip, the OPL3 or the EMU8000
 sys/sdl.c midiquiet lba1	game: the music's chip, the OPL3 or the EMU8000
@@ -481,13 +486,15 @@ sys/sdl.c sdlmidigain lba1	game: the music's chip, the OPL3 or the EMU8000
 sys/sdl.c sdlpoll apart	game: LBA2's mouse, which the 1997 code reads in its editor, and LBA1's keys' virtual codes for the Classic's input
 sys/sdl.c sdlpstrack lba1	game: the PlayStation's tracks
 sys/sdl.c sdlpstrackstop lba1	game: the PlayStation's tracks
-sys/sdl.c sdlshow apart	game: LBA1's screen in two modes, mode 13h's 320x200 in a 4:3 rectangle, its texture's border column and row for the filter at either mode's edge, LBA2's one mode
+sys/sdl.c sdlscreen apart	game: LBA1's screen in two modes, mode 13h's 320x200 in a 4:3 rectangle, its texture's border column and row for the filter at either mode's edge, LBA2's one mode, its texture made again at each width
+sys/sdl.c sdlshow apart	game: LBA1's screen in two modes, mode 13h's 320x200 in a 4:3 rectangle, its texture's border column and row for the filter at either mode's edge, LBA2's one mode, its texture made again at each width
+sys/sdl.c sdlsize apart	game: LBA1's screen in two modes, mode 13h's 320x200 in a 4:3 rectangle, its texture's border column and row for the filter at either mode's edge, LBA2's one mode, its texture made again at each width
 sys/sdl.c sdlvoice lba1	game: the Classic's music's streams
 sys/sdl.c sdlvoicegain lba1	game: the Classic's music's streams
 sys/sdl.c sdlvoicestop lba1	game: the Classic's music's streams
 sys/sdl.c sdlwave apart	game: LBA1's streams of the PlayStation's tracks, the music chip and the Classic's music, and its samples' volume as the wave stream's gain, LBA2's MSS mixing its own
 sys/sdl.c sdlwavegain lba1	game: LBA1's mixer chip's gains
-sys/sdl.c usage apart	game: each program's start, LBA1's in InitAdelineSystem, LBA2's clock in main before the 1997 game's parameters, and LBA1's music written raw by -m, beside the sound by -w in both
+sys/sdl.c usage apart	game: each program's start, LBA1's in InitAdelineSystem, LBA2's display, wide screen and clock in main before the 1997 game's parameters, and LBA1's music written raw by -m, beside the sound by -w in both
 sys/sdl.c voicegain lba1	game: the Classic's music's streams
 sys/sdl.c voicelead lba1	game: the Classic's music's streams
 sys/sdl.c voicespec lba1	game: the Classic's music's streams
@@ -540,21 +547,28 @@ sys/timer.c tick lba1	game: timer_a.asm's counts at the PIT's 50 Hz
 sys/timer.c ticks lba1	game: timer_a.asm's counts at the PIT's 50 Hz
 sys/timer.c timegettime lba1	game: the Classic's music's clock, LBA1's
 sys/timer.c vsync apart	game: LBA1's frame by the screen's mode, mode 13h's 70.09 Hz beside VGA's 59.94 Hz, LBA2's one
+sys/video.c #include <polygon/poly.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <stddef.h> lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <svga/blitbov.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <svga/blitbox.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <svga/cleabov.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c #include <svga/clip.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <svga/clrbox.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <svga/copybov.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <svga/copybox.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c #include <svga/dirtybox.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <svga/initmode.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <svga/logphys.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <svga/vesa.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c #include <system/adeline.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c #include <system/deffile.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c #include <system/exit.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c #include <system/timerdos.h> lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c BankSize lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c BlitBoxVESAF lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c BlitBoxVESAI lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c BlitBoxVESAM lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c BufSpeak lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c ClearBoxVESAF lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c ClearBoxVESAI lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c ClearBoxVESAM lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
@@ -588,6 +602,7 @@ sys/video.c PtrVbeInfoBlock lba2	game: lib_svga's own routines and mode 13h, aga
 sys/video.c ResetLastVESAMode lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c RestoreClip lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c ScanVESAModes lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c ScreenAux lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c Screen_Y lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c SetClip lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c SetPaletteDirect lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
@@ -595,23 +610,32 @@ sys/video.c SetPaletteOneVESA lba2	game: lib_svga's own routines and mode 13h, a
 sys/video.c SetPaletteVESA lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c SetPaletteVESA1 lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c SetPaletteVESA2 lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c SetWideScreen lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c SimpleInitSvga lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c SwitchBankVESA lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c SwitchBankVESA1 lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c SwitchBankVESA2 lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c SwitchBankVESA2Sel lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c TabOffLine lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c ToggleWideScreen lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c UnSetClip lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c VESAMode lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c VblVESA lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c Vsync lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c WideScreen lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c WriteFullScreen lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c area lba1	game: the 1994 code sets its clip after each change of area, the 1997 code's clip carried across
 sys/video.c areah lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c areas apart	game: the window's offset in TabOffLine against moved bases
 sys/video.c areaw lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c areax apart	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c boxscreen lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c bufspeak lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c compact lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c copied lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c copiedshown lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c current lba1	game: the window's offset in TabOffLine against moved bases
+sys/video.c decl ShadeBoxBlk lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c decl setarea lba1	game: the window's offset in TabOffLine against moved bases
 sys/video.c desiredmemory lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c enum Ascreen lba1	game: the window's offset in TabOffLine against moved bases
@@ -620,18 +644,30 @@ sys/video.c enum Width lba1	game: lib_svga's own routines and mode 13h, against 
 sys/video.c memoclip lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c modememory lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c modes lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c movespan lba2	game: the 1994 code sets its clip after each change of area, the 1997 code's clip carried across
 sys/video.c ncopied lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c pace lba1	game: LBA1's menus wait without ManageTime
 sys/video.c palettemode lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c pusharea apart	game: the window's offset in TabOffLine against moved bases
+sys/video.c pushscreen apart	game: the window's offset in TabOffLine against moved bases
+sys/video.c pushwindow apart	game: the window's offset in TabOffLine against moved bases
+sys/video.c screenbase lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c setarea apart	game: the window's offset in TabOffLine against moved bases, LBA1's clip set again at each change
 sys/video.c setdac lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c setmode lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c setwidth lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c shadescreen lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c struct Mode lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c struct Rect lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c typedef Mode lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c typedef Rect lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c vbeinfo lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c videoinit lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c wideinit lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/video.c windowpicture apart	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c writewide lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
+sys/wide.c enum Minw apart	game: the cap, the 1997 code's tables' MAX_SCREEN_X in LBA2, and the rounding, 4 for LBA1's fillers, 8 for LIB386's boxes
+sys/wide.c screenwidth apart	game: the cap, the 1997 code's tables' MAX_SCREEN_X in LBA2, and the rounding, 4 for LBA1's fillers, 8 for LIB386's boxes
 test/cfgtest.c * apart	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with each port's keys
 test/cfgtest.c * lba1	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with each port's keys
 test/cfgtest.c * lba2	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with each port's keys
@@ -662,6 +698,7 @@ test/filestest.c #ifndef _WIN32#4 lba1	game: each game's cases, through its call
 test/filestest.c #include <fcntl.h> lba2	game: each game's file calls, lib386's OpenRead, OpenWrite, Delete and renamefile in LBA1, the C library's on the port's handles in LBA2
 test/filestest.c ? apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c binds apart	game: each game's settings file
+test/filestest.c bound lba2	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c cd apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c cdhome apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c cfgcopy lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
@@ -697,6 +734,7 @@ test/filestest.c logs lba2	game: each game's cases, through its calls and its pa
 test/filestest.c longest lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c longnames lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c longpath apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
+test/filestest.c longsaves lba2	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c madedirs lba2	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c main apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c memory lba2	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
@@ -713,6 +751,7 @@ test/filestest.c renaming lba1	game: each game's cases, through its calls and it
 test/filestest.c rewrites apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c savegame lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c savegames lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
+test/filestest.c saves lba2	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c searches lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c settlewithout lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c setvalue lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
@@ -731,15 +770,19 @@ test/nodata.cfg (file) apart	game: each game's settings for a start without its 
 test/padtest.c AsciiMode apart	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c FlagGamePad lba1	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c LbaWinSettings lba1	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
+test/padtest.c Screen_X apart	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c Screen_Y lba1	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
+test/padtest.c Wide_X apart	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c bindconfig lba2	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c clockinit lba2	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c keyin apart	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c mousebutton lba2	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c mousemoved lba2	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c musicto lba1	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
+test/padtest.c recorddisplay lba2	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c usvkey lba1	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/padtest.c vkin lba1	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
+test/padtest.c wideinit lba2	game: the data and the calls each game's sys/sdl.c reads, LBA1's start in sys/sys.c and its keys without XT codes, LBA2's start in sdl.c's main and its mouse
 test/sweep * apart	game: each game's scenes, their saves and shots, and LBA1's sweep of SaveAnywhere
 test/sweep * lba1	game: each game's scenes, their saves and shots, and LBA1's sweep of SaveAnywhere
 test/sweep * lba2	game: each game's scenes, their saves and shots, and LBA1's sweep of SaveAnywhere
@@ -748,6 +791,7 @@ test/syskeystest.c hookcases apart	game: each game's settings
 test/syskeystest.c main apart	game: each game's settings
 test/syskeystest.c seqs apart	game: each game's settings
 test/unit tests= apart	game: each game's tests
+test/widetest.c cases apart	game: the rounding, 4 for LBA1, 8 for LBA2
 tools/cdtracks.py def addresses lba1	game: LBA1's PlayStation disc, whose root names its tunes and whose jingles lie in its audio tracks, which LBA2's discs lack
 tools/cdtracks.py def main apart	game: LBA1's PlayStation disc, whose root names its tunes and whose jingles lie in its audio tracks, which LBA2's discs lack
 tools/cdtracks.py def tunes lba1	game: LBA1's PlayStation disc, whose root names its tunes and whose jingles lie in its audio tracks, which LBA2's discs lack

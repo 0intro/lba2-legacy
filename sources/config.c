@@ -1794,7 +1794,7 @@ void    DoMenuConfig( T_DEF_KEY *tab, char (*names)[16] )
                                 AND (PadKeys[SelectConfig].Key1!=0 OR PadKeys[SelectConfig].Key2!=0) )
                                 {
                                         PlayErrorSample() ;
-                                        DrawStatusConfig( 0x2000 ) ;
+                                        DrawStatusConfig( 0x2002 ) ;
                                 }
                                 else
                                 {
@@ -2078,6 +2078,7 @@ S32     AskForCD( void )
 
 #ifndef _WIN32
         Load_HQR( SCREEN_HQR_NAME, Log, PCR_CDROM ) ;
+        windowpicture( Log ) ;
         BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
 #endif
 

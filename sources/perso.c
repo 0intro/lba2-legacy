@@ -164,7 +164,9 @@ void    CheckSavePcx(void)
                 CoulText( LBAWHITE, 0 ) ;
                 GraphPrintf( TRUE, 50, 0, "Saving Screen into %s", NamePcxSave ) ;
 
+                pushscreen() ;
                 SavePCX( NamePcxSave, Screen, ModeDesiredX, ModeDesiredY, PtrPal ) ;
+                poparea() ;
 
                 WaitNoInput() ;
 
@@ -234,7 +236,9 @@ void    CheckSaveLogPcx( U8 *pal )
 */
 		sprintf( NamePcxSave, "%sLBA%05d.PCX", PATH_PCX_SAVE, NumPcxSave ) ;
 
+                pushscreen() ;
                 SavePCX( NamePcxSave, Log, ModeDesiredX, ModeDesiredY, pal ) ;
+                poparea() ;
 
                 CoulText( LBAWHITE, 0 ) ;
                 GraphPrintf( TRUE, 50, 0, "Saving Screen into %s", NamePcxSave ) ;
@@ -2035,7 +2039,7 @@ startloop:
                                                 ptrobj->Obj.Y,
                                                 ptrobj->Obj.Z ) ;
 
-                        if( Xp<80 OR Xp>539 OR Yp<(80+ClipWindowYMin) OR Yp>(ClipWindowYMax-50)/*429*/ )
+                        if( Xp<80 OR Xp>LARGEUR_ECRAN-101 OR Yp<(80+ClipWindowYMin) OR Yp>(ClipWindowYMax-50)/*429*/ )
                         {
                                 SaveTimer() ;
 
@@ -2232,9 +2236,9 @@ void    ReadConfigFile( void )
         AdvancedOptions = gamekey( "AdvancedOptions" ) ;
 
         /*
-         * FEATURE: the port's own keys, the window's and the system
-         * keys', read here before the window shows (sys/sys.c). The
-         * port's own.
+         * FEATURE: the port's own keys, the screen's, the window's and
+         * the system keys', read here before the window shows
+         * (sys/sys.c). The port's own.
          */
         readplatform() ;
 #endif
@@ -2331,6 +2335,11 @@ void    InitProgram(void)
 #endif
 
         ReadConfigFile() ;
+
+#ifndef	__WATCOMC__
+        // FEATURE: Widescreen display in the Advanced options on a display wider than 4:3. The port's own.
+        InitAdvancedMenu() ;
+#endif
 
         // init path de sauvegardes
         strcpy( PathSave, PATH_SAVE ) ;

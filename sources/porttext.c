@@ -133,23 +133,36 @@ static char *TabPortText[6*27] = {
 
 enum
 {
-	Nown = 1,	/* the port's own texts a language */
+	Nown = 3,	/* the port's own texts a language */
 };
 
 /*
  * FEATURE: the port's own texts, from 0x2000, Nown a language in
- * Language's order and in the bytes of the Classic's: the Controls
- * page's refusal to clear an input's last key while a gamepad's button
- * is bound to it, said as the Classic names the gamepad. The port's
- * own.
+ * Language's order and in the bytes of the Classic's: the option menu's
+ * switch of the wide screen, Widescreen display ON and OFF, said as the
+ * Classic says Fullscreen display, and the Controls page's refusal to
+ * clear an input's last key while a gamepad's button is bound to it,
+ * said as the Classic names the gamepad. The port's own.
  */
 static char *TabOwnText[6*Nown] = {
-	[0*Nown + 0] = "The gamepad's binding needs this key",
-	[1*Nown + 0] = "L'assignation du gamepad a besoin de cette touche",
-	[2*Nown + 0] = "Die Gamepad-Belegung braucht diese Taste",
-	[3*Nown + 0] = "La asignaci\242n del gamepad necesita esta tecla",
-	[4*Nown + 0] = "L'assegnazione del gamepad richiede questo tasto",
-	[5*Nown + 0] = "A atribui\207\306o do gamepad precisa desta tecla",
+	[0*Nown + 0] = "Widescreen display: ON",
+	[0*Nown + 1] = "Widescreen display: OFF",
+	[0*Nown + 2] = "The gamepad's binding needs this key",
+	[1*Nown + 0] = "Affichage \202cran large: ON",
+	[1*Nown + 1] = "Affichage \202cran large: OFF",
+	[1*Nown + 2] = "L'assignation du gamepad a besoin de cette touche",
+	[2*Nown + 0] = "Breitbildanzeige: ON",
+	[2*Nown + 1] = "Breitbildanzeige: OFF",
+	[2*Nown + 2] = "Die Gamepad-Belegung braucht diese Taste",
+	[3*Nown + 0] = "Pantalla panor\240mica: ON",
+	[3*Nown + 1] = "Pantalla panor\240mica: OFF",
+	[3*Nown + 2] = "La asignaci\242n del gamepad necesita esta tecla",
+	[4*Nown + 0] = "Schermo panoramico: ON",
+	[4*Nown + 1] = "Schermo panoramico: OFF",
+	[4*Nown + 2] = "L'assegnazione del gamepad richiede questo tasto",
+	[5*Nown + 0] = "Exibi\207\306o em tela larga: ON",
+	[5*Nown + 1] = "Exibi\207\306o em tela larga: OFF",
+	[5*Nown + 2] = "A atribui\207\306o do gamepad precisa desta tecla",
 };
 
 /*

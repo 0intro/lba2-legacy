@@ -41,7 +41,12 @@ extern	U32	TabOffPhysLine[]	;
 #pragma	aux	TabOffPhysLine	"*"
 
 //--------------------------------------------------------------------------
+#ifdef	__WATCOMC__
 #define	CopyScreen(src, dst)	FastCopy(dst, src, ModeDesiredSize)
+#else
+// FEATURE: the whole screen copied from the buffers, which the wide screen's window moves into (sys/video.c). The port's own.
+#define	CopyScreen(src, dst)	FastCopy(screenbase(dst), screenbase(src), ModeDesiredSize)
+#endif
 
 //--------------------------------------------------------------------------
 #ifdef	__cplusplus

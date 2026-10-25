@@ -18,10 +18,14 @@ enum
 
 typedef struct Vga Vga;
 
-/* the video card as VESA's mode 101h shows it: its linear frame buffer, its DAC of 6-bit values */
+/*
+ * the video card as a linear frame buffer shows it: its memory, made
+ * for Wide_X by 480 lines (video.c), of which the mode shows Screen_X
+ * by 480, its lines Screen_X apart, and its DAC of 6-bit values
+ */
 struct Vga
 {
-	uint8_t	vram[Vgaw*Vgah];
+	uint8_t	*vram;
 	uint8_t	dac[256][3];
 };
 
@@ -42,6 +46,8 @@ extern uint8_t	lba2bmp[];
 extern uint32_t	nlba2bmp;
 
 extern Vga	vga;	/* the video card (video.c) */
+extern int32_t	Wide_X;	/* the widest screen the run takes, the display's shape (video.c) */
+extern int32_t	Screen_X;	/* the screen's width, 640 or Wide_X (video.c) */
 extern int32_t	AsciiMode;	/* keyb.c's: the keys passed to the BIOS's buffer too, for GetAscii */
 extern int32_t	EnableGamepad;	/* lba2.cfg's GamePad: 1 for the Classic's input (global.c) */
 extern int32_t	FullScreen;	/* initmode.c's: the screen on the whole display */

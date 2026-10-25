@@ -40,6 +40,23 @@ extern	S32	ClipXMin, ClipXMax, ClipYMin, ClipYMax	;
 #endif
 
 //****************************************************************************
+#ifdef	__WATCOMC__
+#define	BoxLog		Log
+#define	BoxScreen	Screen
+#define	BoxPhys		Phys
+#else
+/*
+ * FEATURE: the wide screen's boxes, kept in the screen's coordinates
+ * whatever area added them (CheckClip), and copied from the buffers,
+ * which the window moves into: Log's is MemoLog, Screen's MemoScreen
+ * and Phys's PhysHard. The port's own.
+ */
+#define	BoxLog		MemoLog
+#define	BoxScreen	MemoScreen
+#define	BoxPhys		PhysHard
+#endif
+
+//****************************************************************************
 S32	BoxClipXMin, BoxClipXMax, BoxClipYMin, BoxClipYMax	;
 
 //****************************************************************************
@@ -303,22 +320,22 @@ void DefaultBoxOneBlit(T_BOX *pbox)
 	if((pbox->x1<=pbox->x0) || (pbox->y1<=pbox->y0)) return	;
 
 #ifdef	_WIN32
-	CopyBox(Phys, Log, TabOffPhysLine, pbox);
+	CopyBox(BoxPhys, BoxLog, TabOffPhysLine, pbox);
 #else
-	CopyBoxVESA(Phys, Log, TabOffPhysLine, pbox);
+	CopyBoxVESA(BoxPhys, BoxLog, TabOffPhysLine, pbox);
 #endif
 }
 
 //****************************************************************************
 void DefaultBoxOneClean(T_BOX *pbox)
 {
-	CopyBox(Log, Screen, TabOffLine, pbox)	;
+	CopyBox(BoxLog, BoxScreen, TabOffLine, pbox)	;
 }
 
 //****************************************************************************
 void DefaultBoxOneClear(T_BOX *pbox)
 {
-	ClearBox(Log, TabOffLine, pbox)		;
+	ClearBox(BoxLog, TabOffLine, pbox)		;
 }
 
 //****************************************************************************
@@ -381,6 +398,7 @@ static void	MergeListsAndEmpty(T_BOX **boxlistdst, T_BOX **boxlistsrc)
 }
 
 //****************************************************************************
+#ifdef	__WATCOMC__
 #define CheckClip()					\
 	x1++;						\
 	y1++;						\
@@ -389,6 +407,18 @@ static void	MergeListsAndEmpty(T_BOX **boxlistdst, T_BOX **boxlistsrc)
 	if(x1 > ModeDesiredX)	x1 = ModeDesiredX ;	\
 	if(y1 > ModeDesiredY)	y1 = ModeDesiredY ;	\
 	if((x1<=x0) || (y1<=y0))	return
+#else
+// FEATURE: a box kept in the screen's coordinates whatever area added it (sys/video.c). The port's own.
+#define CheckClip()					\
+	boxscreen(&x0, &x1);				\
+	x1++;						\
+	y1++;						\
+	if(x0 < 0)		x0 = 0 ;		\
+	if(y0 < 0)		y0 = 0 ;		\
+	if(x1 > ModeDesiredX)	x1 = ModeDesiredX ;	\
+	if(y1 > ModeDesiredY)	y1 = ModeDesiredY ;	\
+	if((x1<=x0) || (y1<=y0))	return
+#endif
 
 //****************************************************************************
 void	BoxMovingAdd(S32 x0, S32 y0, S32 x1, S32 y1 )
@@ -464,9 +494,9 @@ static void BoxPhysClear(S32 x0, S32 y0, S32 x1, S32 y1)
 	box.pBoxNext = NULL	;
 
 #ifdef	_WIN32
-	ClearBox(Phys, TabOffPhysLine, &box)	;
+	ClearBox(BoxPhys, TabOffPhysLine, &box)	;
 #else
-	ClearBoxVESA(Phys, TabOffPhysLine, &box);
+	ClearBoxVESA(BoxPhys, TabOffPhysLine, &box);
 #endif
 }
 
@@ -487,7 +517,7 @@ void	BoxBlitStaticListToScreen(void)
 
 	while(pBox)		 // walk the list
 	{
-		CopyBox(Screen, Log, TabOffLine, pBox);
+		CopyBox(BoxScreen, BoxLog, TabOffLine, pBox);
 		pBox = pBox->pBoxNext ;
 	}
 }

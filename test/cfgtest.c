@@ -37,12 +37,20 @@ int32_t	DefFileBufferWriteString(char*, char*);
 void	readplatform(void);
 
 int32_t	DisableAltF4, DisableWindowsKeys;	/* sys/syskeys.c's */
+int32_t	WideScreen;	/* sys/video.c's */
 int32_t	FullScreen;	/* initmode.c's */
-static int32_t	full;	/* as readplatform gave it */
+static int32_t	wide, full;	/* as readplatform gave them */
 static char	*pref;
 static int	fails;
 
-/* The call readplatform makes beside its reads, here the value kept. */
+/* The calls readplatform makes beside its reads, here the values kept. */
+int32_t
+SetWideScreen(int32_t flag)
+{
+	wide = flag;
+	return flag;
+}
+
 int32_t
 SetFullScreen(int32_t flag)
 {
@@ -152,7 +160,7 @@ text(char *name, char *want)
 
 /* The port's keys, in readplatform's order */
 static char *names[] = {
-	"DisableAltF4", "DisableWindowsKeys", "FullScreen",
+	"DisableAltF4", "DisableWindowsKeys", "WideScreen", "FullScreen",
 };
 
 /* readplatform's values for the game's file name into v, in names' order */
@@ -163,7 +171,8 @@ platform(char *name, int32_t *v)
 	readplatform();
 	v[0] = DisableAltF4;
 	v[1] = DisableWindowsKeys;
-	v[2] = full;
+	v[2] = wide;
+	v[3] = full;
 }
 
 /* key named in sys/lba2.cfg, the buffer's, and its value a where the CD's LBA2.CFG leaves it out the same as b, sys/lba2.cfg's */

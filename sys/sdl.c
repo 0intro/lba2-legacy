@@ -19,6 +19,7 @@ enum
 {
 	Ext = 0x100,	/* an extended key: E0 before its code */
 	Up = 0x80,	/* a key's release, its code's top bit */
+	Winh = 2*480,	/* the window's first height at most: the game's 480 lines twice */
 	Drift = 5000,	/* the most steer nudges a stream's rate, in millionths */
 	Deadzone = 10000,	/* a stick's or a trigger's, the Classic's */
 	Firstaxis = 21,	/* the code of the left stick's left, the axes' first */
@@ -27,11 +28,15 @@ enum
 static SDL_Window	*window;
 static SDL_Renderer	*renderer;
 static SDL_Texture	*texture;
-static uint32_t	pixels[Vgaw*Vgah];
-static uint8_t	lastvram[Vgaw*Vgah];	/* the frame buffer and the DAC last shown */
+static uint32_t	*pixels;	/* the screen as shown, made for Wide_X */
+static uint8_t	*lastvram;	/* the frame buffer, its width and the DAC last shown */
+static int32_t	lastw;
 static uint8_t	lastdac[256][3];
 static int	stale = 1;
 static int	dummy;	/* SDL's dummy video, where nothing shows */
+static int	dispw, disph, dispset;	/* the display setdisplay gave, -D's or a record's */
+static int	winw, winh;	/* the window's first size for the screen's width (place) */
+static int	recentre;	/* the window to be centred again as it leaves the whole display */
 static int	lastscan;	/* the last key pressed, for its text */
 static int	textinput;	/* SDL's text input on */
 static uint32_t	padcodes;	/* the gamepad's codes down, a bit each */
@@ -59,9 +64,9 @@ static const char	prefapp[] = "lba2";
 /*
  * The screen's scale mode: SDL 3.4's pixel art mode, which draws each
  * pixel the same size at any scale and blends the line between two,
- * where the headers name it, the nearest pixel otherwise. sdlinit takes
- * the nearest pixel too from a library older than 3.4, which a build on
- * 3.4's headers may run on.
+ * where the headers name it, the nearest pixel otherwise. maketexture
+ * takes the nearest pixel too from a library older than 3.4, which a
+ * build on 3.4's headers may run on.
  */
 #if SDL_VERSION_ATLEAST(3, 4, 0)
 static const SDL_ScaleMode	scalemode = SDL_SCALEMODE_PIXELART;
@@ -317,9 +322,9 @@ sdlclose(void)
 }
 
 /*
- * SDL, the window, and its texture of the screen's 640x480. The signals
- * stay timer.c's: SDL would make them a quit event, which a busy loop
- * never reads.
+ * SDL and the window, its texture made by sdlscreen and made again at
+ * each width by sdlsize. The signals stay timer.c's: SDL would make them
+ * a quit event, which a busy loop never reads.
  *
  * FEATURE: the window is made hidden, for sdlfullscreen to show it once
  * the game has read lba2.cfg, on the whole display from its first frame
@@ -338,15 +343,9 @@ sdlinit(void)
 		fatal("SDL_Init: %s", SDL_GetError());
 	dummy = SDL_GetCurrentVideoDriver() != NULL && strcmp(SDL_GetCurrentVideoDriver(), "dummy") == 0;
 	atexit(sdlclose);
-	if (!SDL_CreateWindowAndRenderer("Little Big Adventure 2", 2*Vgaw, 2*Vgah,
+	if (!SDL_CreateWindowAndRenderer("Little Big Adventure 2", 2*Screen_X, 2*Vgah,
 			SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN, &window, &renderer))
 		fatal("SDL_CreateWindowAndRenderer: %s", SDL_GetError());
-	SDL_SetRenderLogicalPresentation(renderer, Vgaw, Vgah, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-	texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, Vgaw, Vgah);
-	if (texture == NULL)
-		fatal("SDL_CreateTexture: %s", SDL_GetError());
-	if (SDL_GetVersion() < SDL_VERSIONNUM(3, 4, 0) || !SDL_SetTextureScaleMode(texture, scalemode))
-		SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 	/* The window's icon: SDL's dummy video, which the replays use, refuses it. */
 	icon = SDL_LoadBMP_IO(SDL_IOFromConstMem(lba2bmp, nlba2bmp), true);
 	if (icon != NULL) {
@@ -355,6 +354,153 @@ sdlinit(void)
 	}
 	SDL_StopTextInput(window);
 	startwriter();
+}
+
+/* The window's display: the one SDL gives it, or the primary. */
+static SDL_DisplayID
+windisplay(void)
+{
+	SDL_DisplayID d;
+
+	d = SDL_GetDisplayForWindow(window);
+	if (d == 0)
+		d = SDL_GetPrimaryDisplay();
+	return d;
+}
+
+/*
+ * FEATURE: the display's size, which the wide screen takes its shape
+ * from: the one -D or a record gave (setdisplay), else the desktop's of
+ * the window's display, or 0 by 0 on SDL's error. The port's own.
+ */
+void
+sdldesktop(int *w, int *h)
+{
+	const SDL_DisplayMode *m;
+
+	if (dispset) {
+		*w = dispw;
+		*h = disph;
+		return;
+	}
+	*w = *h = 0;
+	m = SDL_GetDesktopDisplayMode(windisplay());
+	if (m == NULL)
+		return;
+	*w = m->w;
+	*h = m->h;
+}
+
+/* setdisplay: the first call's w by h taken as the display. */
+void
+setdisplay(int w, int h)
+{
+	if (dispset)
+		return;
+	dispw = w;
+	disph = h;
+	dispset = 1;
+}
+
+/*
+ * The window's first size for the screen's width: the screen's times
+ * the largest whole number the display's usable area takes, the whole
+ * display where the window manager gives that area empty, but at most
+ * the number that keeps it within Winh lines, or for a screen larger
+ * than that area the largest of the screen's shape it takes. The
+ * renderer draws the screen at that width, letterboxed. The window's
+ * display is given back.
+ */
+static SDL_DisplayID
+place(void)
+{
+	SDL_DisplayID d;
+	SDL_Rect r;
+	int k;
+
+	d = windisplay();
+	winw = Screen_X;
+	winh = Vgah;
+	if (!SDL_GetDisplayUsableBounds(d, &r) || r.w <= 0 || r.h <= 0)
+		if (!SDL_GetDisplayBounds(d, &r))
+			r.w = r.h = 0;
+	if (r.w > 0 && r.h > 0) {
+		k = r.w/Screen_X < r.h/Vgah ? r.w/Screen_X : r.h/Vgah;
+		if (k > Winh/Vgah)
+			k = Winh/Vgah;
+		if (k >= 1) {
+			winw = k*Screen_X;
+			winh = k*Vgah;
+		} else if (r.w*Vgah < r.h*Screen_X) {
+			winw = r.w;
+			winh = r.w*Vgah/Screen_X;
+		} else {
+			winw = r.h*Screen_X/Vgah;
+			winh = r.h;
+		}
+	}
+	SDL_SetRenderLogicalPresentation(renderer, Screen_X, Vgah, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+	return d;
+}
+
+/*
+ * The screen's texture, Screen_X wide, made again at each width, so that
+ * a sample at the picture's right edge reads the picture's last column,
+ * where a texture of the widest screen gives the column past it.
+ */
+static void
+maketexture(void)
+{
+	if (texture != NULL)
+		SDL_DestroyTexture(texture);
+	texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, Screen_X, Vgah);
+	if (texture == NULL)
+		fatal("SDL_CreateTexture: %s", SDL_GetError());
+	if (SDL_GetVersion() < SDL_VERSIONNUM(3, 4, 0) || !SDL_SetTextureScaleMode(texture, scalemode))
+		SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+}
+
+/*
+ * The screen's texture and what sdlshow keeps, the latter made once for
+ * the screen Wide_X wide, the widest the run takes, and the window at
+ * its first size, centred on its display as SDL centred the window it
+ * made, before the game shows it.
+ */
+void
+sdlscreen(void)
+{
+	SDL_DisplayID d;
+
+	d = place();
+	SDL_SetWindowSize(window, winw, winh);
+	SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED_DISPLAY(d), SDL_WINDOWPOS_CENTERED_DISPLAY(d));
+	maketexture();
+	pixels = malloc((size_t)Wide_X*Vgah*sizeof pixels[0]);
+	lastvram = calloc((size_t)Wide_X*Vgah, 1);
+	if (pixels == NULL || lastvram == NULL)
+		fatal("no memory for a screen of %dx%d", (int)Wide_X, Vgah);
+}
+
+/*
+ * FEATURE: the screen shown at its new width after the wide screen's
+ * switch, its texture made again for it, and the window at its first
+ * size for that width in the display's middle, at once in a window, as
+ * it leaves the whole display otherwise. The port's own.
+ */
+void
+sdlsize(void)
+{
+	SDL_DisplayID d;
+
+	maketexture();
+	d = place();
+	if (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) {
+		recentre = 1;
+	} else {
+		SDL_SetWindowSize(window, winw, winh);
+		SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED_DISPLAY(d), SDL_WINDOWPOS_CENTERED_DISPLAY(d));
+	}
+	stale = 1;
 }
 
 /*
@@ -591,21 +737,23 @@ dac8(uint8_t v)
 void
 sdlshow(void)
 {
-	size_t i;
+	size_t i, n;
 	uint32_t pal[256];
 
 	if (dummy)
 		return;
-	if (!stale && memcmp(lastvram, vga.vram, sizeof lastvram) == 0 && memcmp(lastdac, vga.dac, sizeof lastdac) == 0)
+	n = (size_t)Screen_X*Vgah;
+	if (!stale && lastw == Screen_X && memcmp(lastvram, vga.vram, n) == 0 && memcmp(lastdac, vga.dac, sizeof lastdac) == 0)
 		return;
 	stale = 0;
-	memcpy(lastvram, vga.vram, sizeof lastvram);
+	lastw = Screen_X;
+	memcpy(lastvram, vga.vram, n);
 	memcpy(lastdac, vga.dac, sizeof lastdac);
 	for (i = 0; i < 256; i++)
 		pal[i] = 0xFF000000u | dac8(vga.dac[i][0])<<16 | dac8(vga.dac[i][1])<<8 | dac8(vga.dac[i][2]);
-	for (i = 0; i < nelem(pixels); i++)
+	for (i = 0; i < n; i++)
 		pixels[i] = pal[vga.vram[i]];
-	SDL_UpdateTexture(texture, NULL, pixels, Vgaw * (int)sizeof pixels[0]);
+	SDL_UpdateTexture(texture, NULL, pixels, Screen_X * (int)sizeof pixels[0]);
 	SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 	SDL_RenderClear(renderer);
 	SDL_RenderTexture(renderer, texture, NULL, NULL);
@@ -636,8 +784,18 @@ sdlfullscreen(int on)
 		if (!SDL_HideCursor())
 			fprintf(stderr, "lba2: SDL_HideCursor: %s\n", SDL_GetError());
 	} else {
-		if (!SDL_SetWindowSize(window, 2*Vgaw, 2*Vgah))
+		if (!SDL_SetWindowSize(window, winw, winh))
 			fprintf(stderr, "lba2: SDL_SetWindowSize: %s\n", SDL_GetError());
+		/*
+		 * FEATURE: the window centred again on its display after the
+		 * wide screen's switch changed the screen's width on the whole
+		 * display. The port's own.
+		 */
+		if (recentre) {
+			SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(window)),
+				SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(window)));
+			recentre = 0;
+		}
 		if (!SDL_ShowCursor())
 			fprintf(stderr, "lba2: SDL_ShowCursor: %s\n", SDL_GetError());
 	}
@@ -924,7 +1082,7 @@ sdlpoll(void)
 static void
 usage(void)
 {
-	fprintf(stderr, "usage: lba2 [-g gamedir]... [-c cddir]... [-p prefdir] [-r record | -i record] [-s sums] [-S n[-m[/k]]] [-w wave] [param...]\n");
+	fprintf(stderr, "usage: lba2 [-g gamedir]... [-c cddir]... [-p prefdir] [-D WxH] [-r record | -i record] [-s sums] [-S n[-m[/k]]] [-w wave] [param...]\n");
 	exit(2);
 }
 
@@ -939,8 +1097,9 @@ usage(void)
  * can be recorded (-r) or played from a record (-i), the screens shown
  * summed (-s), the nth, or the nth to the mth (every kth), written as
  * lba2n.bmp (-S), and the samples mixed (-w) written raw: replay.c. The
- * game runs as C:\LBA2\LBA2.EXE, the parameters after the flags its own
- * (/CPU and its kin, which dispcpu.c reads).
+ * wide screen takes its shape from the display, -D's, else a record's,
+ * else the desktop's. The game runs as C:\LBA2\LBA2.EXE, the parameters
+ * after the flags its own (/CPU and its kin, which dispcpu.c reads).
  */
 int
 main(int argc, char *argv[])
@@ -949,7 +1108,8 @@ main(int argc, char *argv[])
 	const char *base;
 	uint32_t m, k;
 	unsigned long v;
-	int i, n, ngame, ncd;
+	long dw, dh;
+	int i, n, ngame, ncd, w, h;
 
 	meminit();
 	ngame = 0;
@@ -974,6 +1134,13 @@ main(int argc, char *argv[])
 			break;
 		case 'p':
 			pref = argv[++i];
+			break;
+		case 'D':
+			dw = strtol(argv[++i], &e, 10);
+			dh = *e == 'x' ? strtol(e+1, &e, 10) : 0;
+			if (dw <= 0 || dw > 65535 || dh <= 0 || dh > 65535 || *e != '\0')
+				usage();
+			setdisplay((int)dw, (int)dh);
 			break;
 		case 'r':
 			rec = argv[++i];
@@ -1043,6 +1210,10 @@ main(int argc, char *argv[])
 		playinput(in);
 	if (sums != NULL)
 		sumto(sums);
+	sdldesktop(&w, &h);
+	recorddisplay(w, h);
+	wideinit(w, h);
+	sdlscreen();
 	clockinit();
 	startwatch();
 	return lbamain(n, gargv);

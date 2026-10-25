@@ -270,9 +270,24 @@
 
 /*---------------- FENETRE ------------------*/
 
+#ifdef	__WATCOMC__
+// the screen's sizes and places as 1997 has them, which the port takes from its wide screen
+#define	MAX_SCREEN_X	640
+#define	LARGEUR_MAX	640
+#define	LARGEUR_ECRAN	640
+#define	LARGEUR_FENETRE	ModeDesiredX
+#define	CENTRE_ECRAN_X	320
+#define	FENETRE_X	0
+#define	pushscreen()
+#define	pushwindow()
+#define	poparea()
+#define	windowpicture(p)
+#define	shadescreen(l)	ShadeBoxBlk( 0, 0, 639, 479, l )
+#endif//__WATCOMC__
+
 #define	VIEW_X0		-50
 #define	VIEW_Y0		-30
-#define	VIEW_X1		680
+#define	VIEW_X1		(LARGEUR_ECRAN+40)
 #define	VIEW_Y1		580
 
 /*──────────────────────────────────────────────────────────────────────────*/

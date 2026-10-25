@@ -20,7 +20,7 @@ extern	S32	XS0,YS0,XS1,YS1,XS2,YS2,XS3,YS3 ;	// bezier.c
 S32	XpOrgw ;
 S32	YpOrgw ;
 
-#define	NB_COLON	28
+#define	NB_COLON	(MAX_SCREEN_X/24+2)
 #define	MAX_BRICK	150
 
 S16	NbBrickColon[NB_COLON] ;
@@ -750,7 +750,7 @@ void	AffBrickBlock( S32 block, S32 brick, S16 x, S16 y, S16 z )
 		Map2Screen( x-StartXCube, y-StartYCube, z-StartZCube )	;
 
 		if( XScreen >= -24
-		AND XScreen < 640
+		AND XScreen < LARGEUR_ECRAN
 		AND YScreen >= -38
 		AND YScreen < 480 )
 		{
@@ -843,7 +843,7 @@ void	AffBrickBlockColon( S32 block, S32 brick, S16 x, S16 y, S16 z )
 		Map2Screen( x-StartXCube, y-StartYCube, z-StartZCube )	;
 
 		if( XScreen >= -24
-		AND XScreen < 640
+		AND XScreen < LARGEUR_ECRAN
 		AND YScreen >= -38
 		AND YScreen < 480 )
 		{
@@ -936,7 +936,7 @@ void	AffBrickBlockOnly( S32 block, S32 brick, S16 x, S16 y, S16 z )
 		Map2Screen( x-StartXCube, y-StartYCube, z-StartZCube )	;
 
 		if( XScreen >= -24
-		AND XScreen < 640
+		AND XScreen < LARGEUR_ECRAN
 		AND YScreen >= -38
 		AND YScreen < 480 )
 		{
@@ -999,7 +999,7 @@ void	AffOneBrick( S32 x, S32 y, S32 z )
 	S16	zdeb ;
 	U8	codejeu	;
 
-	xmin = 639 ;
+	xmin = LARGEUR_ECRAN-1 ;
 	ymin = 479 ;
 	xmax = 0 ;
 	ymax = 0 ;

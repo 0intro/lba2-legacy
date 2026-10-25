@@ -108,6 +108,11 @@ extern S32 AffOneObject(T_SORT *pt);
 /*--------------------------------------------------------------------------*/
 extern void AffScene(S32 flagflip);
 /*--------------------------------------------------------------------------*/
+#ifndef	__WATCOMC__
+// FEATURE: the scene drawn again at the wide screen's switch. The port's own.
+extern void RedrawScene(void);
+/*--------------------------------------------------------------------------*/
+#endif
 extern void SetZoneCamera(T_ZONE *ptrz);
 /*--------------------------------------------------------------------------*/
 extern void CheckZoneSce(T_OBJET *ptrobj,U8 numobj);
