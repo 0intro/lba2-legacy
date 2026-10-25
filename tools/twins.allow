@@ -304,6 +304,7 @@ sys/files.c cdimagefile lba1	game: the CD's frames handed to cd.c, LBA1's
 sys/files.c cdir lba2	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 sys/files.c cdlabel lba2	game: DOS's drives and current directories, which the 1997 code moves through
 sys/files.c cdtrack lba1	game: the CD's frames handed to cd.c, LBA1's
+sys/files.c classic lba2	game: the CD's tracks and the Classic's jingles as WAV files, which MSS streams
 sys/files.c codedplaces lba2	game: LBA2's port gives the CD's tracks as WAV files, decoded where the sheet names MP3 or OGG files
 sys/files.c codedread lba2	game: the CD's tracks and the Classic's jingles as WAV files, which MSS streams
 sys/files.c copyplace lba2	game: LBA2's C library updates a bound file in place, which the port first copies into the preferences
@@ -791,6 +792,7 @@ test/filestest.c decl watcommkdir lba2	game: each game's file calls, lib386's Op
 test/filestest.c enum Npath apart	game: each port's limits, LBA1's 32 handles and the root's names of 245 characters, LBA2's 16 handles of its own
 test/filestest.c folds lba1	game: each game's paths, LBA1's below its directory, LBA2's through DOS's drives and current directories
 test/filestest.c handles lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
+test/filestest.c jingle lba2	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c lastdot apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c layers apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c listings apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
@@ -803,6 +805,7 @@ test/filestest.c longsaves lba2	game: each game's cases, through its calls and i
 test/filestest.c madedirs lba2	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c main apart	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c memory lba2	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
+test/filestest.c music lba2	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c order lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles
 test/filestest.c readall apart	game: each game's file calls, lib386's OpenRead, OpenWrite, Delete and renamefile in LBA1, the C library's on the port's handles in LBA2
 test/filestest.c readonly lba1	game: each game's cases, through its calls and its paths: LBA1's saves at the root, lba.cfg's writes and the program's text, LBA2's SAVE, streams, utime and the Classic's jingles

@@ -484,12 +484,13 @@ test: all replay
 	test/nodata -x $(O)/lba2$(EXE)
 
 # check runs lint and test, then the tests on the game's files in
-# LBA2TMP, the EU CD's game directory named and failed where missing:
-# cfgtest on it, asmreplay on the vectors of the game's data, on Linux
-# cdimagetest on the CDs' images that LBA2TMP holds, whose names hold
-# blanks, each against its files as tools/isocat.py copies them and its
-# tracks as tools/cdtracks.py cuts them, and the records (test/e2e
-# check), each test of the tree's in a directory of its own in C.
+# LBA2TMP, the EU CD's game directory and GOG's Common named and failed
+# where missing: cfgtest on the first, filestest on the second, asmreplay
+# on the vectors of the game's data, on Linux cdimagetest on the CDs'
+# images that LBA2TMP holds, whose names hold blanks, each against its
+# files as tools/isocat.py copies them and its tracks as
+# tools/cdtracks.py cuts them, and the records (test/e2e check), each
+# test of the tree's in a directory of its own in C.
 CDIMAGES=\
 	'cd/eu/Little Big Adventure 2.cue|cd/eu/rip|cd/eu'\
 	"cd/us/image/Twinsen's Odyssey (USA).cue|cd/us/files|cd/us"\
@@ -502,11 +503,13 @@ CDIMAGETEST_linux=set --; for i in $(CDIMAGES); do\
 	done; $(O)/cdimagetest $(C)/cdimagetest "$$@"
 
 check: lint test
-	for d in $(GAMEDIR); do\
+	for d in $(GAMEDIR) $(LBA2TMP)/gog/lba2/Common; do\
 		[ -d "$$d" ] || { echo "make: no $$d: check runs on the game's files" >&2; exit 1; };\
 	done
-	rm -rf $(C) && mkdir -p $(C)/cfgtest $(C)/cdimagetest
+	rm -rf $(C) && mkdir -p $(C)/cfgtest $(C)/filestest $(C)/cdimagetest
 	$(RUN) $(O)/cfgtest$(EXE) $(call HOSTPATH,$(C)/cfgtest) $(call HOSTPATH,$(GAMEDIR))
+	$(RUN) $(O)/filestest$(EXE) $(call HOSTPATH,$(C)/filestest)\
+		$(call HOSTPATH,$(LBA2TMP)/gog/lba2/Common)
 	$(RUN) $(O)/asmreplay$(EXE) -g $(call HOSTPATH,$(GAMEDIR)) $(call HOSTPATH,$(VECTORS))
 	$(CDIMAGETEST_$(OS))
 	test/e2e check -x $(O)/lba2$(EXE)

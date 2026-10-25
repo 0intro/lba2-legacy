@@ -20,8 +20,8 @@ name: C
 # every other job has passed, the release job publishes the tag's GitHub
 # release, named by its tag and without notes: make dist's archives.
 # make check reads the game's files in $LBA2TMP: the EU CD's (cd/eu),
-# the CDs' images (cd/, gog/) and the records (e2e/): it runs where they
-# are.
+# the CDs' images (cd/, gog/), GOG's install (gog/) and the records
+# (e2e/): it runs where they are.
 
 on:
   push:

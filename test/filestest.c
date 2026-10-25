@@ -38,7 +38,7 @@
  * each call must do, those the game writes in the preferences held in
  * memory while open and put on the disk by a writer.
  *
- *	filestest [-s seed] dir
+ *	filestest [-s seed] dir [common]
  *
  * Each case runs in a directory of its own under dir, with preferences,
  * two game directories, read in turn, and a CD, three ways. First each
@@ -70,7 +70,14 @@
  * holds it, never under its name cut to fit, and a write of it is
  * refused. A name kept with ISO 9660's last dot, README., is read as
  * README where the name itself is missing. The CD, D:, is read alone.
- * Each failure is a line, and filestest exits 1 after any.
+ * Given the Classic's Common, a game directory, each jingle
+ * MUSIC\NAME.WAV, LOGADPCM, JADPCM01 and TADPCM1, which it holds as
+ * Music\NAME.ogg and Music\track1.ogg, is a WAV file of 16-bit samples,
+ * its header that of its OGG's rate, channels and frames, its samples
+ * those the decoder gives from the start, read through in parts and
+ * sought back and forth, and a jingle it lacks opens none, nor one of
+ * its Music as the CD's root. Each failure is a line, and filestest
+ * exits 1 after any.
  */
 
 int	portopen(const char*, int, ...);
@@ -1266,6 +1273,102 @@ lastdot(void)
 #endif
 
 /*
+ * The jingle name of the Classic's Music file ogg under common, read
+ * through the port against the samples the decoder gives from the
+ * start.
+ */
+static void
+jingle(const char *common, const char *name, const char *ogg)
+{
+	static int16_t s[8192];
+	static uint8_t got[5000];
+	uint8_t h[44], *want;
+	char path[Npath];
+	Decoder *dec;
+	uint32_t rate, channels, size, at, k, i, n;
+	uint64_t frames, m;
+	int fd;
+
+	if (findhost(common, ogg, path, sizeof path) != 0 || (dec = decopen(path)) == NULL) {
+		fail("%s: no %s to decode", name, ogg);
+		return;
+	}
+	decinfo(dec, &rate, &channels, &frames);
+	size = 44 + (uint32_t)frames*2*channels;
+	want = malloc(size - 44);
+	if (want == NULL)
+		fatal("no memory");
+	for (at = 0; (m = decread(dec, s, sizeof s / sizeof s[0] / channels)) > 0; at += n)
+		for (n = 0; n < (uint32_t)m*2*channels; n++)
+			want[at+n] = (uint8_t)((uint16_t)s[n/2] >> 8*(n%2));
+	decclose(dec);
+	if ((fd = portopen(name, O_RDONLY|O_BINARY)) < 0) {
+		fail("%s: opens none, want %s decoded", name, ogg);
+		free(want);
+		return;
+	}
+	if (portlseek(fd, 0, SEEK_END) != (long)size || portlseek(fd, 0, SEEK_SET) != 0
+	|| portread(fd, h, sizeof h) != (int)sizeof h)
+		fail("%s: %ld bytes, want %lu", name, portlseek(fd, 0, SEEK_END), (unsigned long)size);
+	else if (memcmp(h, "RIFF", 4) != 0 || memcmp(h+8, "WAVEfmt ", 8) != 0 || memcmp(h+36, "data", 4) != 0
+	|| h[20] != 1 || h[22] != channels || (uint32_t)(h[24] | h[25]<<8 | h[26]<<16) != rate || h[34] != 16
+	|| (uint32_t)(h[40] | h[41]<<8 | h[42]<<16 | (uint32_t)h[43]<<24) != size - 44)
+		fail("%s: a header other than 16-bit PCM of %lu channels at %lu Hz", name, (unsigned long)channels, (unsigned long)rate);
+	for (at = 0; at < size - 44; at += k) {
+		k = size - 44 - at < sizeof got ? size - 44 - at : sizeof got;
+		if (portread(fd, got, k) != (int)k || memcmp(got, want + at, k) != 0) {
+			fail("%s: the samples' bytes from %lu", name, (unsigned long)at);
+			break;
+		}
+	}
+	/* sought back and forth, into a frame's middle */
+	for (i = 0; i < 4; i++) {
+		at = (uint32_t)((uint64_t)(size - 44) * (7 - 2*i) / 9) | 1;
+		k = 3001;
+		if (portlseek(fd, (long)(44 + at), SEEK_SET) != (long)(44 + at) || portread(fd, got, k) != (int)k
+		|| memcmp(got, want + at, k) != 0)
+			fail("%s: the samples' bytes from %lu, sought", name, (unsigned long)at);
+	}
+	portclose(fd);
+	free(want);
+}
+
+/*
+ * The Classic's Common as the game's directory, its jingles read as the
+ * 1997 code names them, and as the CD's root, where they stay its own.
+ */
+static void
+music(const char *dir, const char *common)
+{
+	char pref[Npath], *game[1], *cds[1];
+	int fd;
+
+	if (snprintf(root, sizeof root, "%s/music", dir) >= (int)sizeof root)
+		fatal("%s: too long", dir);
+	runname = "music";
+	mkdirs(host("pref"));
+	strcpy(pref, host("pref"));
+	game[0] = (char*)common;
+	cds[0] = (char*)common;
+	setdirs(pref, game, 1, cds, 1);
+	jingle(common, "C:\\LBA2\\MUSIC\\LOGADPCM.WAV", "Music/LOGADPCM.ogg");
+	jingle(common, "music\\jadpcm01.wav", "Music/jadpcm01.ogg");
+	jingle(common, "MUSIC\\TADPCM1.WAV", "Music/track1.ogg");
+	if ((fd = portopen("MUSIC\\TADPCM6.WAV", O_RDONLY|O_BINARY)) >= 0) {
+		fail("MUSIC\\TADPCM6.WAV opens, where the Classic has no tune of it");
+		portclose(fd);
+	}
+	if ((fd = portopen("MUSIC\\NONE.WAV", O_RDONLY|O_BINARY)) >= 0) {
+		fail("MUSIC\\NONE.WAV opens");
+		portclose(fd);
+	}
+	if ((fd = portopen("D:\\MUSIC\\JADPCM01.WAV", O_RDONLY|O_BINARY)) >= 0) {
+		fail("D:\\MUSIC\\JADPCM01.WAV opens, the CD's Music read as the game's");
+		portclose(fd);
+	}
+}
+
+/*
  * Every bind a start can make: -g and -c each given the most times the
  * port takes, then the configuration file beside the program and its
  * text, the last game directory's and the last CD's files read.
@@ -1405,8 +1508,8 @@ main(int argc, char **argv)
 		seed = (uint32_t)strtoul(argv[2], NULL, 10);
 		i = 3;
 	}
-	if (argc - i != 1) {
-		fprintf(stderr, "usage: filestest [-s seed] dir\n");
+	if (argc - i != 1 && argc - i != 2) {
+		fprintf(stderr, "usage: filestest [-s seed] dir [common]\n");
 		return 2;
 	}
 	printf("filestest: seed %lu\n", (unsigned long)seed);
@@ -1422,6 +1525,8 @@ main(int argc, char **argv)
 		snprintf(run, sizeof run, "random%d", r);
 		compare(argv[i], "none", run);
 	}
+	if (argc - i == 2)
+		music(argv[i], argv[i+1]);
 	if (failed)
 		return 1;
 	printf("filestest: ok\n");
