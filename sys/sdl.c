@@ -316,6 +316,11 @@ sdlclose(void)
  * SDL, the window, and its texture of the screen's 640x480. The signals
  * stay timer.c's: SDL would make them a quit event, which a busy loop
  * never reads.
+ *
+ * FEATURE: the window is made hidden, for sdlfullscreen to show it once
+ * the game has read lba2.cfg, on the whole display from its first frame
+ * where FullScreen says so, as the Classic makes its window hidden
+ * for the whole display. Taken from the Classic 3.2.4.
  */
 static void
 sdlinit(void)
@@ -330,7 +335,7 @@ sdlinit(void)
 	dummy = SDL_GetCurrentVideoDriver() != NULL && strcmp(SDL_GetCurrentVideoDriver(), "dummy") == 0;
 	atexit(sdlclose);
 	if (!SDL_CreateWindowAndRenderer("Little Big Adventure 2", 2*Vgaw, 2*Vgah,
-			SDL_WINDOW_RESIZABLE, &window, &renderer))
+			SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN, &window, &renderer))
 		fatal("SDL_CreateWindowAndRenderer: %s", SDL_GetError());
 	SDL_SetRenderLogicalPresentation(renderer, Vgaw, Vgah, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 	texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, Vgaw, Vgah);
@@ -601,6 +606,39 @@ sdlshow(void)
 	SDL_RenderClear(renderer);
 	SDL_RenderTexture(renderer, texture, NULL, NULL);
 	SDL_RenderPresent(renderer);
+}
+
+/*
+ * FEATURE: sdlfullscreen is TLBA2C.exe 0x4a2960,
+ * SDLViewer::SetFullScreen, in SDL3's calls, as FullScreen says: the
+ * window on the whole display at the desktop's mode, or back in a
+ * window at its first size, then shown, and the screen shown again
+ * whole at the next pump, its picture letterboxed by the logical
+ * presentation, as the Classic's ComputeTargetRect letterboxes it. A
+ * call that fails is said, and the game goes on, as with the Classic's
+ * LogSDLError. Taken from the Classic 3.2.4.
+ *
+ * FIXED: the Classic hides the pointer as it makes its window and shows
+ * it after a switch back to a window, so that a window lacks it at the
+ * start and has it after a switch. The pointer is hidden on the whole
+ * display alone, from the start, as the game draws none of its own.
+ */
+void
+sdlfullscreen(int on)
+{
+	if (!SDL_SetWindowFullscreen(window, on))
+		fprintf(stderr, "lba2: SDL_SetWindowFullscreen: %s\n", SDL_GetError());
+	if (on) {
+		if (!SDL_HideCursor())
+			fprintf(stderr, "lba2: SDL_HideCursor: %s\n", SDL_GetError());
+	} else {
+		if (!SDL_SetWindowSize(window, 2*Vgaw, 2*Vgah))
+			fprintf(stderr, "lba2: SDL_SetWindowSize: %s\n", SDL_GetError());
+		if (!SDL_ShowCursor())
+			fprintf(stderr, "lba2: SDL_ShowCursor: %s\n", SDL_GetError());
+	}
+	SDL_ShowWindow(window);
+	stale = 1;
 }
 
 /*

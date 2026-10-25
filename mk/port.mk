@@ -122,7 +122,7 @@ ARRAYS=\
 # builds.
 portobj=$(patsubst %,$(O)/%.o,$(filter $(PORTMODS),$(1)))
 OFILES=$(call portobj,$(GAME_dos:%=sources/%))\
-	$(patsubst %,$(O)/%.o,$(PRAGMAMODS) $(PORTGAME) $(PORTOWN) $(SOFTFLOAT))\
+	$(patsubst %,$(O)/%.o,$(PRAGMAMODS) $(PORTSRC) $(PORTGAME) $(PORTOWN) $(SOFTFLOAT))\
 	$(addprefix $(O)/,$(ARRAYS))
 PORTAR=$(LIBS:%=$(O)/lib%.a) $(O)/libext.a $(O)/libmss.a $(O)/libsmack.a
 
@@ -304,7 +304,7 @@ $(O)/sources/3dext/terrain.o: PORTDEFS=-DMessage=MenuMessage
 # The game's modules, the libraries' and the new C among them.
 $(O)/%.o: %.c
 	@mkdir -p $(@D)
-	$(COMPILE) $(CFLAGS) $(if $(filter $*,$(XLATMODS) $(PRAGMAMODS)),$(NEWFLAGS),$(OLDFLAGS))\
+	$(COMPILE) $(CFLAGS) $(if $(filter $*,$(XLATMODS) $(PRAGMAMODS) $(PORTSRC)),$(NEWFLAGS),$(OLDFLAGS))\
 		-include sys/compat.h -Ilib386/h -Isys $(SOFTFLOATAPI) $(PORTDEFS)\
 		$(call c99defs,$<) -c -o $@ $<
 
@@ -375,11 +375,11 @@ C99NEWFLAGS=-Wall -Wextra -Wno-unknown-pragmas -Isys $(SOFTFLOATAPI)
 
 $(O)/c99/%.ok: %.c sys/compat.h sys/dos.h
 	@mkdir -p $(@D)
-	$(COMPILE) $(C99FLAGS) $(if $(filter $*,$(XLATMODS) $(PRAGMAMODS)),$(C99NEWFLAGS))\
+	$(COMPILE) $(C99FLAGS) $(if $(filter $*,$(XLATMODS) $(PRAGMAMODS) $(PORTSRC)),$(C99NEWFLAGS))\
 		-MMD -MP -MF $(@:.ok=.d) -MT $@ $(call c99defs,$<) $<
 	touch $@
 
-c99: $(PORTMODS:%=$(O)/c99/%.ok)
+c99: $(PORTMODS:%=$(O)/c99/%.ok) $(PORTSRC:%=$(O)/c99/%.ok)
 
 # test runs what needs the tree alone: the unit tests (test/unit),
 # asmreplay on the vectors among them, and the game's start without its

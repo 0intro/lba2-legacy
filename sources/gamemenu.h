@@ -52,6 +52,11 @@ extern S32  DoGameMenu(U16 *ptrmenu);
 /*--------------------------------------------------------------------------*/
 extern S32  OptionsMenu(S32 flagflip);
 /*--------------------------------------------------------------------------*/
+#ifndef	__WATCOMC__
+// FEATURE: the option menu's Advanced options. Taken from the Classic 3.2.4.
+extern S32  DoAdvancedOptions( void );
+/*--------------------------------------------------------------------------*/
+#endif
 extern void VolumeOptions(void);
 /*--------------------------------------------------------------------------*/
 extern void SavedGameManagement(void);

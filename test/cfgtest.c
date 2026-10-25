@@ -13,17 +13,18 @@
  *
  *	cfgtest prefdir gamedir
  *
- * First, the game's own keys, the Classic's features, as gamekey reads
- * them for sources/perso.c, from sys/lba2.cfg, shipped beside the
- * program and held as its text, each named there, and from the CD's
- * LBA2.CFG in gamedir, which leaves them out: the same values, the
- * code's defaults being the shipped file's. Then files of its own,
- * written in prefdir: a key's value read whatever its case and the
- * blanks around it, = for :, the first of two lines of a key, a missing
- * or empty key's default, numbers as Watcom's atoi reads them and in
- * hexadecimal when ended by H, and a value written over a key's first
- * line, the lines around it kept but the file's last line end, or added
- * after its last line.
+ * First, the port's keys as readplatform reads them, and the game's
+ * own, the Classic's features, as gamekey reads them for
+ * sources/perso.c, from sys/lba2.cfg, shipped beside the program and
+ * held as its text, each named there, and from the CD's LBA2.CFG in
+ * gamedir, which leaves them out: the same values, the code's defaults
+ * being the shipped file's. Then files of its own, written in prefdir:
+ * a key's value read whatever its case and the blanks around it,
+ * = for :, the first of two lines of a key, a missing or empty key's
+ * default, numbers as Watcom's atoi reads them and in hexadecimal when
+ * ended by H, and a value written over a key's first line, the lines
+ * around it kept but the file's last line end, or added after its last
+ * line.
  */
 
 /* deffile.c's, which the old code reaches through lib386/h/system/deffile.h */
@@ -32,9 +33,21 @@ char*	DefFileBufferReadString(char*);
 int32_t	DefFileBufferReadValueDefault(char*, int32_t);
 int32_t	DefFileBufferWriteString(char*, char*);
 
+/* sys/sys.c's, which sys/compat.h declares for the old files */
+void	readplatform(void);
+
+int32_t	FullScreen;	/* initmode.c's */
+static int32_t	full;	/* as readplatform gave it */
 static char	*pref;
 static int	fails;
-static char	block[65536];	/* deffile.c's buffer, as the game gives it ScreenAux */
+
+/* The call readplatform makes beside its reads, here the value kept. */
+int32_t
+SetFullScreen(int32_t flag)
+{
+	full = flag;
+	return flag;
+}
 
 void
 idle(void)
@@ -92,7 +105,7 @@ get(char *name)
 static void
 use(char *name)
 {
-	if (!DefFileBufferInit(name, block, sizeof block))
+	if (!DefFileBufferInit(name, NULL, 0))
 		fatal("%s: deffile.c opens none", name);
 }
 
@@ -136,6 +149,20 @@ text(char *name, char *want)
 	}
 }
 
+/* The port's keys, in readplatform's order */
+static char *names[] = {
+	"FullScreen",
+};
+
+/* readplatform's values for the game's file name into v, in names' order */
+static void
+platform(char *name, int32_t *v)
+{
+	use(name);
+	readplatform();
+	v[0] = full;
+}
+
 /* key named in sys/lba2.cfg, the buffer's, and its value a where the CD's LBA2.CFG leaves it out the same as b, sys/lba2.cfg's */
 static void
 shipped(char *key, int32_t a, int32_t b)
@@ -151,20 +178,25 @@ shipped(char *key, int32_t a, int32_t b)
 }
 
 /*
- * The game's own keys (gamekeys) of sys/lba2.cfg, the program's text of
- * it (lba2cfg), and of the CD's LBA2.CFG, which leaves them out, as the
- * game reads them: each named in sys/lba2.cfg, and the same in both.
+ * The port's keys of sys/lba2.cfg, the program's text of it (lba2cfg),
+ * and of the CD's LBA2.CFG, which leaves them out, then the game's own
+ * keys (gamekeys) as the game reads them: each named in sys/lba2.cfg,
+ * and the same in both.
  */
 static void
 defaults(void)
 {
 	char err[256];
-	int32_t v;
+	int32_t a[nelem(names)], b[nelem(names)], v;
 	char *key;
 	int i;
 
+	platform("LBA2.CFG", a);
 	if (bindtext(0, "SHIPPED.CFG", (char*)lba2cfg, err, sizeof err) < 0)
 		fatal("SHIPPED.CFG: %s", err);
+	platform("SHIPPED.CFG", b);
+	for (i = 0; i < (int)nelem(names); i++)
+		shipped(names[i], a[i], b[i]);
 	for (i = 0; (key = gamekeyname(i)) != NULL; i++) {
 		use("LBA2.CFG");
 		v = gamekey(key);

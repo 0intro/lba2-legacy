@@ -64,6 +64,56 @@ U16     GameOptionMenu[] = {
 			0, 16,  // Afficher les Textes ON/OFF
 				} ;
 
+#ifndef	__WATCOMC__
+/*
+ * FEATURE: the option menu's first page with AdvancedOptions, TLBA2C.exe
+ * 0x855328: the volumes, the keys and the Advanced options, the
+ * Classic's text 10, which holds the switches of 1997's menu. Taken from
+ * the Classic 3.2.4, whose Controls page, keys and gamepad, stands here
+ * as 1997's Configure keyboard.
+ */
+U16     GameOptionPage[] = {
+			0,      // selected
+			4,      // nb entries
+			260,    // y center
+			0,      // .dia num
+
+			0, 26,  // menu precedent
+			0, 11,  // reglage volumes
+			0, 14,  // Configuration Clavier
+			0, 0x100A,	// Advanced options
+				} ;
+
+#define MENU_ADV_STEREO         1
+#define MENU_ADV_CAMERA         3
+#define MENU_ADV_CENTER         4
+#define MENU_ADV_VIDEO          5
+#define MENU_ADV_FULL_SCREEN    6
+#define MENU_ADV_DISPLAY_TEXT   7
+
+/*
+ * FEATURE: the Advanced options with AdvancedOptions, TLBA2C.exe
+ * 0x8556f0: the switches of 1997's option menu, with the camera's
+ * centring, the Classic's texts 11 and 12, and the whole display, its
+ * texts 13 and 14. Taken from the Classic 3.2.4.
+ */
+U16     GameAdvancedMenu[] = {
+			0,      // selected
+			8,      // nb entries
+			260,    // y center
+			0,      // .dia num
+
+			0, 26,  // menu precedent
+			0, 12,  // Reverse Stereo ON/OFF
+			7, 45,  // Niveau des détails
+			0, 47,  // Cameras Scénariques ON/OFF
+			0, 0x100B,	// Camera centering manual/auto
+			0, 27,	// Video FullScreen ON/OFF
+			0, 0x100D,	// Fullscreen display ON/OFF
+			0, 16,  // Afficher les Textes ON/OFF
+				} ;
+#endif
+
 U16     SavedConfirmMenu[] = {
 			0,      // selected
                         2,      // nb entries
@@ -1590,7 +1640,16 @@ void    DrawOneChoice( S32 x, S32 y, S32 type, S32 num, S32 select )
         // text
 
         ColorFont( CoulTextMenu ) ;
+#ifdef	__WATCOMC__
         GetMultiText( num, string ) ;
+#else
+        /*
+         * FEATURE: a text numbered from 0x1000 is one the port takes from
+         * the Classic, in the game's language. Taken from the Classic 3.2.4.
+         */
+        if( num & 0x1000 )      strcpy( string, GetPortText( num ) ) ;
+        else                    GetMultiText( num, string ) ;
+#endif
 
 //----------------------------------------------------------------------------
 	MemoClip()                      ;
@@ -2145,6 +2204,100 @@ S32     GereVolumeMenu( void )
         return FALSE ;
 }
 
+#ifndef	__WATCOMC__
+/*══════════════════════════════════════════════════════════════════════════*/
+/*──────────────────────────────────────────────────────────────────────────*/
+
+/*
+ * FEATURE: the Advanced options with AdvancedOptions, DoAdvancedOptions
+ * TLBA2C.exe 0x45ed60: the switches over the option menu shaded, Display
+ * text offered with the voices alone, as 1997's menu offers it, and the
+ * details set on leaving. Taken from the Classic 3.2.4.
+ */
+S32     DoAdvancedOptions( void )
+{
+        S32 select ;
+        S32 flag = 0 ;
+
+        CopyScreen( Screen, Log ) ;
+        BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
+
+        if( FlagShadeMenu )
+        {
+                ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+        }
+
+#ifdef  CDROM
+        if( IsStreamPlaying() ) StopMusic() ;
+        PlayMusic( CD_TRACK_MENU, TRUE ) ;
+#endif
+
+	if( FlagSpeak )	GameAdvancedMenu[1] = 8 ;
+	else 		GameAdvancedMenu[1] = 7 ;
+
+        while( !flag )
+        {
+                GameAdvancedMenu[4+0+MENU_ADV_CAMERA*2+1] = (S16)(46+AllCameras) ;
+                GameAdvancedMenu[4+0+MENU_ADV_CENTER*2+1] = (S16)(0x100B+AutoCameraCenter) ;
+                GameAdvancedMenu[4+0+MENU_ADV_STEREO*2+1] = (S16)(12+ReverseStereo) ;
+                GameAdvancedMenu[4+0+MENU_ADV_DISPLAY_TEXT*2+1] = (S16)(16+FlagDisplayText) ;
+                GameAdvancedMenu[4+0+MENU_ADV_VIDEO*2+1] = (S16)(27+VideoFullScreen) ;
+                GameAdvancedMenu[4+0+MENU_ADV_FULL_SCREEN*2+1] = (S16)(0x100D+(FullScreen==0)) ;
+
+                select = DoGameMenu( GameAdvancedMenu ) ;
+
+                switch( select )        // num mess
+                {
+                        case 15:   // retour au jeu
+                        case 26:   // menu precedent
+                        case 1000: // <ESC>
+                                flag = 1 ;
+                                break ;
+
+                        case 47:   // Caméra Scénarique ON
+                        case 46:   // Caméra Scénarique OFF
+                                AllCameras ^= 1 ;
+                                break ;
+
+                        case 0x100B:    // Manual camera centering
+                        case 0x100C:    // Auto camera centering
+                                AutoCameraCenter ^= 1 ;
+                                break ;
+
+                        case 12:   // Stéréo Inverse OFF
+                        case 13:   // Stéréo Inverse ON
+                                ReverseStereo ^= 1 ;
+                                InverseStereoSample( ReverseStereo ) ;
+                                break ;
+
+                        case 16:   // Display Text Off
+                        case 17:   // Display Text On
+                                FlagDisplayText ^= 1 ;
+				break ;
+
+			case 27:   // Vidéos réduites
+			case 28:   // Vidéos Plein Ecran
+				VideoFullScreen ^= 1 ;
+                                break ;
+
+                        case 0x100D:    // Fullscreen display: ON
+                        case 0x100E:    // Fullscreen display: OFF
+                                ToggleFullScreen() ;
+                                break ;
+		}
+        }
+
+        SetDetailLevel() ;// prise en compte des différentes options
+
+        CopyScreen( Screen, Log ) ;
+        BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
+
+        WaitNoInput() ;
+
+        return FALSE ;
+}
+#endif
+
 /*══════════════════════════════════════════════════════════════════════════*/
 /*══════════════════════════════════════════════════════════════════════════*/
 /*──────────────────────────────────────────────────────────────────────────*/
@@ -2191,7 +2344,21 @@ S32     OptionsMenu( S32 flagflip )
 		GameOptionMenu[4+0+MENU_DISPLAY_TEXT*2+1] = (S16)(16+FlagDisplayText) ;
 		GameOptionMenu[4+0+MENU_FULL_SCREEN*2+1] = (S16)(27+VideoFullScreen) ;
 
+#ifdef	__WATCOMC__
                 select = DoGameMenu( GameOptionMenu ) ;
+#else
+                /*
+                 * FEATURE: with AdvancedOptions, the Classic's first page,
+                 * its first entry the option menu's, which says Return to
+                 * the game in play. Taken from the Classic 3.2.4.
+                 */
+                if( AdvancedOptions )
+                {
+                        GameOptionPage[4+0+0*2+1] = GameOptionMenu[4+0+0*2+1] ;
+                        select = DoGameMenu( GameOptionPage ) ;
+                }
+                else    select = DoGameMenu( GameOptionMenu ) ;
+#endif
 
                 switch( select )        // num mess
                 {
@@ -2229,6 +2396,13 @@ S32     OptionsMenu( S32 flagflip )
 			case 28:   // Vidéos Plein Ecran
 				VideoFullScreen ^= 1 ;
                                 break ;
+#ifndef	__WATCOMC__
+
+                        // FEATURE: the Advanced options of AdvancedOptions' first page. Taken from the Classic 3.2.4.
+                        case 0x100A:    // Advanced options
+                                DoAdvancedOptions() ;
+                                break ;
+#endif
 		}
         }
 
