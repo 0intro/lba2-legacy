@@ -1,0 +1,66 @@
+# The Classic's letter picker in a save's name, recorded with -k
+# 'GamePad: 1': the first new game's introduction is skipped and Zoe's
+# first words passed, F10 opens the main menu, whose Save game opens
+# the saves' list, and its new save takes a name from the picker. Up
+# shows A after the cursor, Right types it, Up twice shows B, Return
+# types it, Down three times steps back past the space, through _ and
+# ., to -, Return types it, and Backspace takes it back and hides the
+# picker. The keyboard's & is typed, where the Classic took it for Up,
+# and Return saves under AB&. The main menu's first entry gives the
+# game back.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key F10
+sleep 3
+shot menu
+key Down
+sleep 1
+key Down
+sleep 1
+key space
+sleep 3
+shot list
+key space
+sleep 2
+shot name
+key Up
+sleep 1
+shot pickA
+key Right
+sleep 1
+shot typedA
+key Up Up
+sleep 1
+shot pickB
+key Return
+sleep 1
+shot typedB
+key Down Down Down
+sleep 1
+shot pickback
+key Return
+sleep 1
+shot typedhyphen
+key BackSpace
+sleep 1
+shot taken
+key ampersand
+sleep 1
+shot amp
+key Return
+sleep 4
+shot saved
+key space
+sleep 3
+shot end

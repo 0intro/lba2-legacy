@@ -1199,6 +1199,11 @@ void	HoloMap(void)
 		}
 	}
 
+#ifndef	__WATCOMC__
+	// FEATURE: the gamepad's menus' table while the holomap shows, with EnableGamepad. Taken from the Classic 3.2.4.
+	SetPadMenuMode( TRUE ) ;
+#endif
+
 	MemoClipWindow()		;//	CinemaMode
 	UnsetClipWindow()		;
 	SaveCamera()		;
@@ -1259,6 +1264,11 @@ void	HoloMap(void)
 		InitGrille( NumCube ) ;// pour recharger dans PtrZBuffer !
 #endif
 	}
+
+#ifndef	__WATCOMC__
+	// FEATURE: the gamepad's game table again, with EnableGamepad. Taken from the Classic 3.2.4.
+	SetPadMenuMode( FALSE ) ;
+#endif
 
 	FirstTime = AFF_ALL_FLIP ;
 

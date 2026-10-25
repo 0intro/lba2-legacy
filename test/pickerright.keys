@@ -1,0 +1,65 @@
+# The letter picker as picker.keys plays it, recorded with -k
+# 'GamePad: 1', but for Right pressed three times while Backspace hides
+# the picker: it leaves the name as it is, where the Classic typed the
+# hidden letter, a 0, after which the letters typed ran past the name. The
+# keyboard's & is typed after B, and Return saves under AB&. The main
+# menu's first entry gives the game back.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key F10
+sleep 3
+shot menu
+key Down
+sleep 1
+key Down
+sleep 1
+key space
+sleep 3
+shot list
+key space
+sleep 2
+shot name
+key Up
+sleep 1
+shot pickA
+key Right
+sleep 1
+shot typedA
+key Up Up
+sleep 1
+shot pickB
+key Return
+sleep 1
+shot typedB
+key Down Down Down
+sleep 1
+shot pickback
+key Return
+sleep 1
+shot typedhyphen
+key BackSpace
+sleep 1
+shot taken
+key Right Right Right
+sleep 1
+shot hidden
+key ampersand
+sleep 1
+shot amp
+key Return
+sleep 4
+shot saved
+key space
+sleep 3
+shot end

@@ -174,6 +174,8 @@ pump(void)
 	cdtick(now);
 	sdlpoll();
 	replay(npump);
+	/* FEATURE: a gamepad's held button typing again in AsciiMode, with GamePad. Taken from the Classic 3.2.4. */
+	padrepeat();
 	t = now - now%Frame;
 	if (t > retrace) {
 		retrace = t;

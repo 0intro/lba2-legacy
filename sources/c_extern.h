@@ -206,7 +206,9 @@ extern	S32    ReverseStereo ;
 extern	S32    AutoCameraCenter ;
 extern	S32    SeamlessCubeChange ;
 extern	S32    RaiseMagicAddPenguins ;
+extern	S32    ExtendedInputs ;
 extern	S32    AdvancedOptions ;
+extern	S32    EnableGamepad ;
 #endif
 
 extern	S32    ScaleFactorSprite ;

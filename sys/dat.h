@@ -43,6 +43,7 @@ extern uint32_t	nlba2bmp;
 
 extern Vga	vga;	/* the video card (video.c) */
 extern int32_t	AsciiMode;	/* keyb.c's: the keys passed to the BIOS's buffer too, for GetAscii */
+extern int32_t	EnableGamepad;	/* lba2.cfg's GamePad: 1 for the Classic's input (global.c) */
 extern int32_t	FullScreen;	/* initmode.c's: the screen on the whole display */
 extern int32_t	DisableAltF4;	/* syskeys.c's: F4 refused while Alt is down */
 extern int32_t	DisableWindowsKeys;	/* syskeys.c's: the Windows keys refused on the whole display */

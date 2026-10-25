@@ -39,6 +39,8 @@ uint64_t	sdlnanos(void);
 void	sdlsleep(uint64_t);
 void	sdlshow(void);
 void	sdlfullscreen(int);
+void	sdlgamepad(void);
+void	sdlpadclear(void);
 void	sdlpoll(void);
 void	sdlwave(const uint32_t*, int, int);
 void	sdlcd(const void*, int);
@@ -76,6 +78,7 @@ void	playinput(char*);
 int	playing(void);
 void	keyin(int);
 void	wordin(int);
+void	padin(int, int);
 void	replay(uint64_t);
 void	sumto(char*);
 uint32_t	crc(uint32_t, const uint8_t*, size_t);
@@ -88,6 +91,8 @@ void	waveto(char*);
 /* keyb.c */
 void	xtcode(int);
 void	biosword(int);
+void	PadButton(int, int);
+void	padrepeat(void);
 
 /* syskeys.c */
 int	refusealtf4(void);

@@ -14,9 +14,9 @@
  *	cfgtest prefdir gamedir
  *
  * First, the port's keys as readplatform reads them, and the game's
- * own, the Classic's features, as gamekey reads them for
- * sources/perso.c, from sys/lba2.cfg, shipped beside the program and
- * held as its text, each named there, and from the CD's LBA2.CFG in
+ * own, GamePad and the Classic's other features, as gamekey reads them
+ * for sources/perso.c, from sys/lba2.cfg, shipped beside the program
+ * and held as its text, each named there, and from the CD's LBA2.CFG in
  * gamedir, which leaves them out: the same values, the code's defaults
  * being the shipped file's. Then files of its own, written in prefdir:
  * a key's value read whatever its case and the blanks around it,

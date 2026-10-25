@@ -1,0 +1,51 @@
+# A save's name typed and the gamepad's held button, recorded with -k
+# 'GamePad: 1' as gamepadnamekeys, whose input tools/padin.py makes the
+# record gamepadname: the menus' keys its buttons as in gamepad.keys,
+# the letters left the keyboard's, Backspace held and Return in the
+# typing's table X and A, whose X types Backspace again 250 ms after its
+# press and then every 100 ms. The first new game's introduction is
+# skipped and Zoe's first words passed, F10 opens the main menu, whose
+# Save game opens the saves' list, and its new save takes the name
+# ABCDEFGH, which Backspace held cuts back, Return saving it under what
+# remains. The main menu's first entry gives the game back.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key F10
+sleep 3
+shot menu
+key Down
+sleep 1
+key Down
+sleep 1
+shot savesel
+key space
+sleep 3
+shot list
+key space
+sleep 2
+shot name
+key A B C D E F G H
+sleep 1
+shot typed
+hold 0.6
+key BackSpace
+hold 0.15
+sleep 1
+shot cut
+key Return
+sleep 4
+shot saved
+key space
+sleep 3
+shot end

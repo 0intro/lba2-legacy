@@ -2534,6 +2534,11 @@ void    Dial( S32 text, S32 drawscene )
                 TestSpeak()             ;
                 SpeakAnimation()        ;
 
+#ifndef	__WATCOMC__
+                // FEATURE: the gamepad's menus' table for the dialogue once its keys are let go, with EnableGamepad. Taken from the Classic 3.2.4.
+                if( !MyKey AND !Input AND !InputHigh )  SetPadMenuMode( TRUE ) ;
+#endif
+
 
                 if ( ret == 2 ) /*      Attente de Touche       */
                 {
@@ -2619,6 +2624,11 @@ void    Dial( S32 text, S32 drawscene )
                 BoxBlit()                       ;
         }
 //-----
+
+#ifndef	__WATCOMC__
+        // FEATURE: the gamepad's game table again, with EnableGamepad. Taken from the Classic 3.2.4.
+        SetPadMenuMode( FALSE ) ;
+#endif
 
         InitWaitNoKey() ;
         InitWaitNoInput( I_FIRE|I_ACTION|I_MENUS ) ;

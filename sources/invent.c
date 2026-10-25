@@ -1053,6 +1053,11 @@ void	MenuInventory( U32 tempo )
 	S32	flagproto = FALSE ;
 	U8	memobulle	;
 
+#ifndef	__WATCOMC__
+	// FEATURE: the gamepad's menus' table while the inventory shows, with EnableGamepad. Taken from the Classic 3.2.4.
+	SetPadMenuMode( TRUE ) ;
+#endif
+
 	// au cas ou l'on soit appelé pendant un eclair
 	Palette( PtrPal ) ;
 
@@ -1187,6 +1192,14 @@ void	MenuInventory( U32 tempo )
 			}
 		}
 //-------------
+#ifndef	__WATCOMC__
+		// FEATURE: X, Delete in the gamepad's menus' table, shows the object's description as F1 does, with EnableGamepad. The port's own.
+		if( EnableGamepad AND MyKey==K_GRAY_SUPPR )
+		{
+			InitWaitNoKey() ;
+			Input |= I_HELP ;
+		}
+#endif
 		if (( Input & I_HELP )
 		AND ( FlagZoomed < 4 ))
 		{
@@ -1310,6 +1323,10 @@ void	MenuInventory( U32 tempo )
 
 		DrawOneInventory( InvSelect )	;
 
+#ifndef	__WATCOMC__
+		// FEATURE: the action uses the object too, the gamepad's A in the menus' table, with EnableGamepad. Taken from the Classic 3.2.4.
+		if( EnableGamepad AND (myinput & I_ACTION_M) )	myinput |= I_RETURN ;
+#endif
 
 		if( myinput & I_RETURN )
 		{
@@ -1365,7 +1382,17 @@ void	MenuInventory( U32 tempo )
 		TimerProto = TimerRefHR+TEMPO_PROTO_AUTO ;// 1/2 s
 	}
 
+#ifndef	__WATCOMC__
+	// FEATURE: the gamepad's game table again, with EnableGamepad. Taken from the Classic 3.2.4.
+	SetPadMenuMode( FALSE ) ;
+#endif
+
+#ifdef	__WATCOMC__
 	InitWaitNoInput( I_INVENTORY|I_RETURN|I_MENUS ) ;// fait dans la boucle du jeu
+#else
+	// FEATURE: the action waited for too, with EnableGamepad. Taken from the Classic 3.2.4.
+	InitWaitNoInput( I_INVENTORY|I_RETURN|I_MENUS|(EnableGamepad ? I_ACTION_M : 0) ) ;
+#endif
 	InitWaitNoKey() ;
 }
 
