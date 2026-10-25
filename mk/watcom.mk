@@ -12,9 +12,10 @@
 # linkable. make fetch installs them (mk/fetch.mk), and tools/wtool runs
 # them under Wine. The steps that write the time run in DOSBox
 # (tools/dosrun), behind a clock tools/dosclock.py stops at the CD's
-# stamps: version.cpp's compile, and for Windows the link and the
+# stamps: version.c's compile, and for Windows the link and the
 # resources, the build's directory on DOSBox's O:. make test compares the
-# program's SHA-256 with dos/lba2.sums or win/lba2.sums, the CD's.
+# program's SHA-256 with dos/lba2.sums or win/lba2.sums, the CD's, and
+# make c99 compiles the C as C99 (below).
 
 W=tools/wtool
 DOSRUN=tools/dosrun -n -q
@@ -56,7 +57,7 @@ RADML=$(addprefix lib386/ail/mss/,mssasm mssmix)\
 # Each program's own flags, by OS: the game's in C and in assembly, its
 # headers' paths (for LBA2.EXE ddraw.h of DirectX 3, which the build
 # machine added to Watcom's H\NT, as 11.0 carries it), 3DEXT's, the
-# stamp of version.cpp's compile, LIB386's target flags in C and in
+# stamp of version.c's compile, LIB386's target flags in C and in
 # assembly, and the program.
 GAMEC_dos=-hw -oneatxz -zp2 -5r -zq -s -w3 -bt=DOS -dDOS4GW\
 	-dONE_GAME_DIRECTORY -d1 -dCDROM -dLBA2BUILD=970703
@@ -117,7 +118,7 @@ $(ARCHIVE): $(D)/$(notdir $(PROGRAM)) tools/pack.py
 dist: $(D)/$(notdir $(PROGRAM)) $(ARCHIVE)
 
 # the game, 3DEXT, LIB386, each object assembled from its .asm or
-# compiled from its .cpp, where make runs, the tools reading its paths
+# compiled from its .c, where make runs, the tools reading its paths
 # on Wine's Z:, each after every header and assembly include, OLDH, as
 # the 1997 tools write no dependencies
 OLDH=$(wildcard lib386/h/*.h lib386/h/*/*.h lib386/h/*.inc lib386/ail/*.h\
@@ -127,7 +128,7 @@ $(O)/sources/%.obj: sources/%.asm $(ML_OK) $(OLDH)
 	WTOOL_INCLUDE=lib386/h $(W) ml $(GAMEA) -Fo$@ $<
 	$(MLFIX) $@
 
-$(O)/sources/%.obj: sources/%.cpp $(W106_OK) $(OLDH)
+$(O)/sources/%.obj: sources/%.c $(W106_OK) $(OLDH)
 	@mkdir -p $(@D)
 	WTOOL_INCLUDE=$(GAMEINC) $(W) wpp386 $< -fo=$@ -fr=$(@:.obj=.err) $(GAMEC)
 
@@ -136,7 +137,7 @@ $(O)/sources/3dext/%.obj: sources/3dext/%.asm $(ML_OK) $(OLDH)
 	WTOOL_INCLUDE=lib386/h $(W) ml $(GAMEA) -Fo$@ $<
 	$(MLFIX) $@
 
-$(O)/sources/3dext/%.obj: sources/3dext/%.cpp $(W106_OK) $(OLDH)
+$(O)/sources/3dext/%.obj: sources/3dext/%.c $(W106_OK) $(OLDH)
 	@mkdir -p $(@D)
 	WTOOL_INCLUDE=$(GAMEINC) $(W) wpp386 $< -fo=$@ -fr=$(@:.obj=.err) $(EXTC)
 
@@ -148,7 +149,7 @@ $(O)/lib386/%.obj: lib386/%.asm $(ML_OK) $(OLDH)
 		-Fo$@ $<
 	$(MLFIX) $@
 
-$(O)/lib386/%.obj: lib386/%.cpp $(W106_OK) $(OLDH)
+$(O)/lib386/%.obj: lib386/%.c $(W106_OK) $(OLDH)
 	@mkdir -p $(@D)
 	WTOOL_INCLUDE=$(LIBINC) $(W) wpp386 $< -fo=$@ -fr=$(@:.obj=.err)\
 		$(if $(filter object,$(call libof,$*)),,$(TC))\
@@ -163,17 +164,17 @@ $(RADML:%=$(O)/%.obj): $(O)/%.obj: %.asm $(ML_OK)
 	$(W) ml -nologo -c -Cx -Fo$@ $<
 	$(MLFIX) $@
 
-# version.cpp, compiled behind the clock stopped at its stamp, its
+# version.c, compiled behind the clock stopped at its stamp, its
 # options in WPP386: DOS cuts a command line at 126 bytes. DOSBox dates
 # the files it writes a few seconds ahead of the host's clock: each
 # takes the host's time, so that make sees an object newer than it
-$(O)/sources/version.obj: sources/version.cpp tools/dosclock.py $(W106_OK)
+$(O)/sources/version.obj: sources/version.c tools/dosclock.py $(W106_OK)
 	@mkdir -p $(@D)
 	python3 -I tools/dosclock.py $(STAMP) $(O)/clock.com
 	rm -f $(O)/sources/VERSION.OBJ $@
 	$(DOSRUN) -d . -c 'mount w $(W106)' -c 'mount o $(abspath $(O))'\
 		-c 'set watcom=w:\' -c 'set path=w:\binw;z:\' -c 'set wpp386=$(GAMEC)'\
-		-c 'o:\clock.com' -c 'wpp386 sources\version.cpp -fo=o:\sources\version.obj'\
+		-c 'o:\clock.com' -c 'wpp386 sources\version.c -fo=o:\sources\version.obj'\
 		> $(O)/version.log 2>&1
 	mv $(O)/sources/VERSION.OBJ $@
 	touch $@
@@ -306,6 +307,49 @@ $(O)/lba2.exe: $(O)/lba2.lnk $(GAMEOBJ) sources/win/winstub.exe\
 	touch $@
 	chmod 755 $@
 endif
+
+# make c99: the C as C99. OpenWatcom's C compiler (wcc386 -za99)
+# compiles each C module of the program's build with its 1997 flags and
+# Watcom 10.6's headers, the code in its Watcom forms. A diagnostic
+# fails the check, but those of the faults the 1997 code keeps as it
+# shipped them: labels left unused (W118) and comparisons that always or
+# never hold (W124, W136). wcc386 takes wpp386's flags but -ew, C++'s
+# error format.
+OWC99=-za99 -w1 -we -wcd=118 -wcd=124 -wcd=136
+owinc=-i=$(H106) -i=$(H106)/nt $(addprefix -i=,$(subst :, ,$(1)))
+C99O=$(O)/c99
+
+$(C99O)/ow/sources/%.ok: sources/%.c $(OW2_OK) $(W106_OK)
+	@mkdir -p $(@D)
+	$(OW) $< -fo=$(@:.ok=.obj) -fr=$(@:.ok=.err)\
+		-ad=$(@:.ok=.d) -adt=$@ -add=$< -adfs $(GAMEC) $(OWC99)\
+		$(call owinc,$(GAMEINC))
+	touch $@
+
+$(C99O)/ow/sources/3dext/%.ok: sources/3dext/%.c $(OW2_OK) $(W106_OK)
+	@mkdir -p $(@D)
+	$(OW) $< -fo=$(@:.ok=.obj) -fr=$(@:.ok=.err)\
+		-ad=$(@:.ok=.d) -adt=$@ -add=$< -adfs $(EXTC) $(OWC99)\
+		$(call owinc,$(GAMEINC))
+	touch $@
+
+$(C99O)/ow/lib386/%.ok: lib386/%.c $(OW2_OK) $(W106_OK)
+	@mkdir -p $(@D)
+	$(OW) $< -fo=$(@:.ok=.obj) -fr=$(@:.ok=.err)\
+		-ad=$(@:.ok=.d) -adt=$@ -add=$< -adfs\
+		$(if $(filter object,$(call libof,$*)),,$(TC))\
+		$(filter-out -ew,$($(call libof,$*)_C)) $(LIBC) $(OWC99)\
+		$(call owinc,$(LIBINC))
+	touch $@
+
+C99OK=$(C99MODS_$(OS):%=$(C99O)/ow/%.ok)
+ifeq ($(OS),windows)
+$(C99OK): | $(O)/dx/ddraw.h
+endif
+
+c99: $(C99OK)
+
+-include $(wildcard $(C99O)/ow/*/*.d $(C99O)/ow/*/*/*.d $(C99O)/ow/*/*/*/*.d)
 
 # SUMS holds the CD's SHA-256 of the program.
 SUMS_dos=dos/lba2.sums

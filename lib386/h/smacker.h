@@ -30,8 +30,8 @@
 #endif//_BUILDING_LIB
 
 //──────────────────────────────────────────────────────────────────────────
-#include	<SMACKER\SMACK.H>
-#include	<SMACKER\SMACKER.H>
+#include	<smacker/smack.h>
+#include	<smacker/smacker.h>
 
 //──────────────────────────────────────────────────────────────────────────
 #endif//LIB_SMACKER

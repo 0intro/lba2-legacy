@@ -21,13 +21,13 @@ extern	WINDOW_PROC_PTR	OldKeybWindowProc	;
 extern	WINDOW_PROC	KeybWindowProc		;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	ManageKeyboard()		;
+extern	void	ManageKeyboard(void)		;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	S32	GetAscii()			;
+extern	S32	GetAscii(void)			;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	ClearAsciiBuffer()		;
+extern	void	ClearAsciiBuffer(void)		;
 
 //──────────────────────────────────────────────────────────────────────────
 extern	HANDLE	AsciiMutex			;

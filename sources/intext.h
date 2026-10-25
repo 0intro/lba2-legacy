@@ -18,7 +18,7 @@ extern	S32	SaveVueDistance ;
 
 /*──────────────────────────────────────────────────────────────────────────*/
 // Game
-extern	void	PtrInit3DGame() ;
+extern	void	PtrInit3DGame(void) ;
 
 /*──────────────────────────────────────────────────────────────────────────*/
 // Objects
@@ -32,7 +32,7 @@ extern	void	DrawRecover3( S32 xw, S32 yw, S32 zw, S32 ymax, S32 zvmax ) ;
 
 /*──────────────────────────────────────────────────────────────────────────*/
 // Map
-extern	void	RefreshGrille() ;
+extern	void	RefreshGrille(void) ;
 /*--------------------------------------------------------------------------*/
 extern	U8	PtrWorldCodeBrick( S32 xw, S32 yw, S32 zw ) ;
 
@@ -73,9 +73,9 @@ extern	void	FlyCamera( 	S32 offx, S32 offy, S32 offz,
 				S32 alpha, S32 beta, S32 gamma, S32 distance,
 				S32 delay ) ;
 /*--------------------------------------------------------------------------*/
-extern	void	SaveCamera() ;
+extern	void	SaveCamera(void) ;
 /*--------------------------------------------------------------------------*/
-extern	void	RestoreCamera() ;
+extern	void	RestoreCamera(void) ;
 /*--------------------------------------------------------------------------*/
 extern	S32	PtrCalculAltitudeY( S32 x, S32 z ) ;
 

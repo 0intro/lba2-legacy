@@ -137,24 +137,24 @@ extern void	BoxCls( S32 x0, S32 y0, S32 x1, S32 y1 );
 		BoxCls(BoxClipXMin, BoxClipYMin, BoxClipXMax-1, BoxClipYMax-1)
 
 //-----------------------------------------------------------------------------
-extern void	BoxStaticFullflip();
+extern void	BoxStaticFullflip(void);
 
 #define Flip	BoxStaticFullflip
 
 //-----------------------------------------------------------------------------
-extern void	BoxBlitStaticListToScreen();
+extern void	BoxBlitStaticListToScreen(void);
 
 //-----------------------------------------------------------------------------
-extern void	BoxBlit();
+extern void	BoxBlit(void);
 
 //-----------------------------------------------------------------------------
-extern void	BoxClean();
+extern void	BoxClean(void);
 
 //-----------------------------------------------------------------------------
-extern void	BoxUpdate();
+extern void	BoxUpdate(void);
 
 //-----------------------------------------------------------------------------
-extern void	BoxReset();
+extern void	BoxReset(void);
 
 //-----------------------------------------------------------------------------
 extern void	BoxChangeClip(S32 x0, S32 y0, S32 x1, S32 y1, S32 clean);

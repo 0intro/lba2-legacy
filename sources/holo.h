@@ -237,7 +237,7 @@ extern	void	ComputeCoorGlobe(void)			;
 extern	void	DrawHolomap(void)			;
 extern	void	HoloSpace(void)				;
 
-extern	void	InitHoloMap()				;
+extern	void	InitHoloMap(void)				;
 extern	void	HoloMap(void)				;
 extern	S32	SetHoloPos( S32 num )			;
 extern	void	ClrHoloPos( S32 num )			;

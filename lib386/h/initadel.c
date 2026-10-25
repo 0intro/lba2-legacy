@@ -28,42 +28,42 @@
 #endif
 
 //··········································································
-#ifndef	_STDLIB_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_STDLIB_H_INCLUDED)
 
 #error ADELINE: you need to include STDLIB.H
 
 #endif
 
 //··········································································
-#ifndef	_STDIO_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_STDIO_H_INCLUDED)
 
 #error ADELINE: you need to include STDIO.H
 
 #endif
 
 //··········································································
-#ifndef	_STRING_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_STRING_H_INCLUDED)
 
 #error ADELINE: you need to include STRING.H
 
 #endif
 
 //··········································································
-#ifndef	_DOS_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_DOS_H_INCLUDED)
 
 #error ADELINE: you need to include DOS.H
 
 #endif
 
 //··········································································
-#ifndef	_DIRECT_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_DIRECT_H_INCLUDED)
 
 #error ADELINE: you need to include DIRECT.H
 
 #endif
 
 //··········································································
-#ifndef	_CTYPE_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_CTYPE_H_INCLUDED)
 
 #error ADELINE: you need to include CTYPE.H
 
@@ -438,42 +438,42 @@
 #endif
 
 //··········································································
-#ifndef	_STDLIB_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_STDLIB_H_INCLUDED)
 
 #error ADELINE: you need to include STDLIB.H
 
 #endif
 
 //··········································································
-#ifndef	_STDIO_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_STDIO_H_INCLUDED)
 
 #error ADELINE: you need to include STDIO.H
 
 #endif
 
 //··········································································
-#ifndef	_STRING_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_STRING_H_INCLUDED)
 
 #error ADELINE: you need to include STRING.H
 
 #endif
 
 //··········································································
-#ifndef	_DOS_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_DOS_H_INCLUDED)
 
 #error ADELINE: you need to include DOS.H
 
 #endif
 
 //··········································································
-#ifndef	_DIRECT_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_DIRECT_H_INCLUDED)
 
 #error ADELINE: you need to include DIRECT.H
 
 #endif
 
 //··········································································
-#ifndef	_CTYPE_H_INCLUDED
+#if	defined(__WATCOMC__) && !defined(_CTYPE_H_INCLUDED)
 
 #error ADELINE: you need to include CTYPE.H
 

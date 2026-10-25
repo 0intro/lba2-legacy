@@ -8,7 +8,7 @@ extern	"C"	{
 #endif
 
 //──────────────────────────────────────────────────────────────────────────
-extern	U32	AvailableMem()	;
+extern	U32	AvailableMem(void)	;
 
 #ifndef	_WIN32
 

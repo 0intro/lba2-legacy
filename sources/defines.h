@@ -180,14 +180,20 @@
 
 #include	<stdlib.h>
 #include	<string.h>
+#ifdef	__WATCOMC__
 #include	<dos.h>
 #include	<conio.h>
+#endif//__WATCOMC__
 #include	<stdio.h>
 #include	<ctype.h>
+#ifdef	__WATCOMC__
 #include	<i86.h>
 #include	<process.h>
+#endif//__WATCOMC__
 #include	<limits.h>
+#ifdef	__WATCOMC__
 #include	<direct.h>
+#endif//__WATCOMC__
 #include	<stdarg.h>
 #include	<time.h>
 
@@ -202,11 +208,11 @@
 #include	<fileio.h>
 
 #ifdef	DEMO
-#include 	"\projet\lib386\lib_cd\lib_cd.h"
+#include 	"/projet/lib386/lib_cd/lib_cd.h"
 #endif
 /*
 #ifdef	CDROM
-#include 	"\projet\lib386\lib_cd\lib_cd.h"
+#include 	"/projet/lib386/lib_cd/lib_cd.h"
 #endif
 */
 #endif	// EDITLBA2
@@ -510,60 +516,60 @@ typedef	struct
 
 #ifndef	EDITLBA2
 
-#include	"3DEXT\EXTERN.H"
-#include	"PTRFUNC.H"
+#include	"3dext/extern.h"
+#include	"ptrfunc.h"
 //#include	"OLDSORT.H"
-#include	"SORT.H"
-#include	"INVENT.H"
-#include	"COMPORTE.H"
-#include	"MESSAGE.H"
-#include	"FUNC.H"
-#include	"FLOW.H"
-#include	"POF.H"
-#include	"DART.H"
-#include	"PLAYACF.H"
-#include	"DEC_XCF.H"
-#include	"ANIMTEX.H"
-#include	"IMPACT.H"
-#include	"HOLO.H"
-#include	"BUGGY.H"
-#include	"WAGON.H"
-#include	"PATCH.H"
-#include	"INPUT.H"
-#include	"BEZIER.H"
-#include	"INTEXT.H"
-#include	"EXTFUNC.H"
-#include	"RAIN.H"
+#include	"sort.h"
+#include	"invent.h"
+#include	"comporte.h"
+#include	"message.h"
+#include	"func.h"
+#include	"flow.h"
+#include	"pof.h"
+#include	"dart.h"
+#include	"playacf.h"
+#include	"dec_xcf.h"
+#include	"animtex.h"
+#include	"impact.h"
+#include	"holo.h"
+#include	"buggy.h"
+#include	"wagon.h"
+#include	"patch.h"
+#include	"input.h"
+#include	"bezier.h"
+#include	"intext.h"
+#include	"extfunc.h"
+#include	"rain.h"
 
-#include	"DISKFUNC.H"
-#include	"FICHE.H"
-#include	"OBJECT.H"
-#include	"PERSO.H"
-#include	"GRILLE.H"
-#include	"GERETRAK.H"
-#include	"GERELIFE.H"
-#include	"GAMEMENU.H"
-#include	"FIRE.H"
-#include	"AMBIANCE.H"
-#include	"INCRUST.H"
-#include	"EXTRA.H"
-#include	"LZSS.H"
-#include	"SAVEGAME.H"
-#include	"ADDKEYS.H"	// définition de touches supplémentaires
-#include	"MEM.H"
-#include	"VALIDPOS.H"
-#include	"CHEATCOD.H"
-#include	"CONFIG.H"
-#include	"CREDITS.H"
-#include	"MUSIC.H"
-#include	"ZV.H"
-#include	"SCAN.H"
-#include	"KEYB.H"
+#include	"diskfunc.h"
+#include	"fiche.h"
+#include	"object.h"
+#include	"perso.h"
+#include	"grille.h"
+#include	"geretrak.h"
+#include	"gerelife.h"
+#include	"gamemenu.h"
+#include	"fire.h"
+#include	"ambiance.h"
+#include	"incrust.h"
+#include	"extra.h"
+#include	"lzss.h"
+#include	"savegame.h"
+#include	"addkeys.h"	// définition de touches supplémentaires
+#include	"mem.h"
+#include	"validpos.h"
+#include	"cheatcod.h"
+#include	"config.h"
+#include	"credits.h"
+#include	"music.h"
+#include	"zv.h"
+#include	"scan.h"
+#include	"keyb.h"
 #ifdef	_WIN32
-#include	"JOYSTICK.H"
+#include	"joystick.h"
 #else
-#include	"CRITICAL.H"
-#include	"HERCULE.H"
+#include	"critical.h"
+#include	"hercule.h"
 #endif
 
 #endif	// EDITLBA2

@@ -13,7 +13,7 @@ extern	S32	HQM_Init_Memory(U32 size)		;
 
 //──────────────────────────────────────────────────────────────────────────
 // free le buffer global
-extern	void	HQM_Clear_Memory()			;
+extern	void	HQM_Clear_Memory(void)			;
 
 //──────────────────────────────────────────────────────────────────────────
 // alloue un bloc de memoire
@@ -21,7 +21,7 @@ extern	S32	HQM_Alloc(U32 size, void **ptr)		;
 
 //──────────────────────────────────────────────────────────────────────────
 // free tous les blocs dans le buffer global
-extern	void	HQM_Free_All()				;
+extern	void	HQM_Free_All(void)				;
 
 //──────────────────────────────────────────────────────────────────────────
 // resize le dernier bloc de memoire
@@ -33,7 +33,7 @@ extern	void	HQM_Free(void *ptr)			;
 
 //──────────────────────────────────────────────────────────────────────────
 // test la cohérence du buffer global
-extern	S32	HQM_Check()				;
+extern	S32	HQM_Check(void)				;
 
 //──────────────────────────────────────────────────────────────────────────
 #ifdef	__cplusplus

@@ -8,9 +8,10 @@
 # compiled five of LBA2.DOS's modules and whose headers give LBA2.EXE
 # DirectDraw's, MASM 6.11, which assembled LBA2.DOS's cpu.asm, and its
 # level d, which assembled the rest: 6.11 patched by ML611D.EXE, which
-# WinWorld's archive of the 6.14 update carries. WinWorld's mirror
-# serves an archive to a client once the site's download link has sent
-# it there: its URLs are those links.
+# WinWorld's archive of the 6.14 update carries. Then OpenWatcom 2 by
+# the date of its snapshot, whose C compiler make c99 runs. WinWorld's
+# mirror serves an archive to a client once the site's download link has
+# sent it there: its URLs are those links.
 W106_VERSION=10.6
 W106_URL=https://winworldpc.com/download/0ec3ab5b-c5a1-3fc3-8811-c3a5c290c2a8/from/c39ac2af-c381-c2bf-1b25-11c3a4e284a2
 W106_SHA256=74309ccf508f015c46c9ff47a16915c155a3b131037350448ec088ce4ab44742
@@ -26,18 +27,28 @@ ML_PATCH=d
 ML_PATCH_URL=https://winworldpc.com/download/0a37c2b7-46c2-a1c3-ad11-c3a4c2ac5a54/from/c39ac2af-c381-c2bf-1b25-11c3a4e284a2
 ML_PATCH_SHA256=5bed3963089b7765d9f438527786c4f40961301e680bfcae727508e91c1fe080
 
+OW2_VERSION=2026-10-01
+OW2_URL=https://github.com/open-watcom/open-watcom-v2/releases/download/$(OW2_VERSION)-Build/ow-snapshot.tar.xz
+OW2_SHA256=e6aa1b1e40ac8bbf97658d2c70fff8a4242d6ca4a1c60806f2baa5317083d4fe
+
 # DL holds the downloads, each named by its version, and TOOLS the
-# tools: Watcom C/C++ 10.6's CD in W106, 11.0's CD in W110, MASM 6.11 in
-# ML611 and 6.11d beside it, where tools/toolchain installs them.
+# tools: Watcom C/C++ 10.6's CD in W106 and its headers in H106, every
+# name in lower case, as OpenWatcom reads them, 11.0's CD in W110, MASM
+# 6.11 in ML611 and 6.11d beside it, where tools/toolchain installs
+# them, OpenWatcom 2 in OW2 and its C compiler OW.
 DL=$(LBA2TMP)/downloads
 TOOLS=$(LBA2TMP)/tools
 W106_7Z=$(DL)/watcom-$(W106_VERSION).7z
 W110_7Z=$(DL)/watcom-$(W110_VERSION).7z
 ML_7Z=$(DL)/masm-$(ML_VERSION).7z
 ML_PATCH_7Z=$(DL)/masm-$(ML_VERSION)$(ML_PATCH).7z
+OW2_TXZ=$(DL)/ow-snapshot-$(OW2_VERSION).tar.xz
 W106=$(TOOLS)/watcom/w106/cd
+H106=$(TOOLS)/watcom/w106/hl
 W110=$(TOOLS)/watcom/w110/cd
 ML611=$(TOOLS)/masm/611/bin
+OW2=$(TOOLS)/ow2
+OW=$(OW2)/binl64/wcc386
 
 # Each tool's stamp, named by its version, which make fetch writes once
 # the tool is installed. The rules that run a tool name its stamp, so
@@ -46,19 +57,21 @@ ML611=$(TOOLS)/masm/611/bin
 W106_OK=$(TOOLS)/w106-$(W106_VERSION).ok
 W110_OK=$(TOOLS)/w110-$(W110_VERSION).ok
 ML_OK=$(TOOLS)/masm-$(ML_VERSION)$(ML_PATCH).ok
+OW2_OK=$(TOOLS)/ow2-$(OW2_VERSION).ok
 
 # fetch installs what the target needs: for the 1997 programs Watcom
-# C/C++ 10.6 and 11.0 and MASM 6.11 and 6.11d.
+# C/C++ 10.6 and 11.0, MASM 6.11 and 6.11d and OpenWatcom 2.
 FETCH_watcom=\
 	$(W106_OK)\
 	$(W110_OK)\
 	$(ML_OK)\
+	$(OW2_OK)\
 
 fetch: $(FETCH_$(OS)) $(FETCH_$(CC))
 
 ifeq ($(filter fetch,$(MAKECMDGOALS)),)
 # Outside make fetch a stamp that is missing stops the build.
-$(W106_OK) $(W110_OK) $(ML_OK):
+$(W106_OK) $(W110_OK) $(ML_OK) $(OW2_OK):
 	@echo "no $@: run make fetch OS=$(OS) ARCH=$(ARCH) CC=$(CC)" >&2; exit 1
 else
 # CURL downloads a URL, and tries again when the network or the server
@@ -85,6 +98,8 @@ $(ML_7Z):
 	$(call FETCH,$(ML_URL),$(ML_SHA256))
 $(ML_PATCH_7Z):
 	$(call FETCH,$(ML_PATCH_URL),$(ML_PATCH_SHA256))
+$(OW2_TXZ):
+	$(call FETCH,$(OW2_URL),$(OW2_SHA256))
 
 # Watcom C/C++ 10.6 and 11.0 copied from their CDs' images, and MASM
 # 6.11's ML expanded from its first floppy by its own DECOMP.EXE, then
@@ -102,4 +117,11 @@ $(ML_OK): $(ML_7Z) $(ML_PATCH_7Z)
 	echo '$(ML_PATCH_SHA256)  $(ML_PATCH_7Z)' | sha256sum --quiet -c
 	tools/toolchain masm $(ML_7Z) $(ML_PATCH_7Z)
 	rm -f $(TOOLS)/masm-*.ok && touch $@
+
+# OpenWatcom 2's C compiler for Linux.
+$(OW2_OK): $(OW2_TXZ)
+	$(call CHECK,$(OW2_SHA256))
+	rm -rf $(OW2) && mkdir -p $(OW2)
+	tar -xJf $< -C $(OW2) ./binl64/wcc386
+	rm -f $(TOOLS)/ow2-*.ok && touch $@
 endif

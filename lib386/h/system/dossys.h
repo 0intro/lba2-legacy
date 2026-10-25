@@ -11,7 +11,7 @@ extern	"C"	{
 extern	PTR_VOID_FUNC	ManageProc;
 
 //----------------------------------------------------------------------------
-extern	void	ManageEvents()	;
+extern	void	ManageEvents(void)	;
 
 //----------------------------------------------------------------------------
 #ifdef	__cplusplus

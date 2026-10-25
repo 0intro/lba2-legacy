@@ -3,7 +3,7 @@
  * (MSS32.DLL) that LBA2 calls, written from LBA2.EXE: the functions are
  * imported from the DLL and take their arguments as Windows does
  * (_AIL_startup@0 and its kin), and call back the game the same way
- * (lib386/ail/sample.cpp's SampleCallBack).
+ * (lib386/ail/sample.c's SampleCallBack).
  */
 #ifndef MSSW_H
 #define MSSW_H

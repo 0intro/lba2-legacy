@@ -88,11 +88,11 @@ typedef struct
 
 // Prototypes des fonctions de la 3DExt
 
-#include	"DECORS.H"
-#include	"LOADISLE.H"
-#include	"MAPTOOLS.H"
-#include	"SELECT.H"
-#include	"TERRAIN.H"
-#include	"BOXZBUF.H"
+#include	"decors.h"
+#include	"loadisle.h"
+#include	"maptools.h"
+#include	"select.h"
+#include	"terrain.h"
+#include	"boxzbuf.h"
 
 #endif	// EXT_EXTERN_H

@@ -33,49 +33,49 @@
 #include	<stdlib.h>
 
 //──────────────────────────────────────────────────────────────────────────
-#include	<SYSTEM\ADELINE.H>
-#include	<SYSTEM\FASTCPY.H>
-#include	<SYSTEM\FASTSET.H>
-#include	<SYSTEM\AVAILMEM.H>
-#include	<SYSTEM\A_MALLOC.H>
-#include	<SYSTEM\N_MALLOC.H>
-#include	<SYSTEM\S_MALLOC.H>
-#include	<SYSTEM\DOSMALLO.H>
-#include	<SYSTEM\CPU.H>
-#include	<SYSTEM\DISPCPU.H>
-#include	<SYSTEM\DISPOS.H>
+#include	<system/adeline.h>
+#include	<system/fastcpy.h>
+#include	<system/fastset.h>
+#include	<system/availmem.h>
+#include	<system/a_malloc.h>
+#include	<system/n_malloc.h>
+#include	<system/s_malloc.h>
+#include	<system/dosmallo.h>
+#include	<system/cpu.h>
+#include	<system/dispcpu.h>
+#include	<system/dispos.h>
 //#include	<SYSTEM\DLLLOAD.H>
-#include	<SYSTEM\EXIT.H>
-#include	<SYSTEM\FILEBAK.H>
-#include	<SYSTEM\FILECOPY.H>
-#include	<SYSTEM\FILENAME.H>
-#include	<SYSTEM\FILES.H>
-#include	<SYSTEM\HQFILE.H>
-#include	<SYSTEM\DEFFILE.H>
-#include	<SYSTEM\HQMEM.H>
-#include	<SYSTEM\HQR.H>
-#include	<SYSTEM\HQRLOAD.H>
-#include	<SYSTEM\HQRMEM.H>
-#include	<SYSTEM\HQRMLOAD.H>
-#include	<SYSTEM\HQRRESS.H>
-#include	<SYSTEM\INITKEYB.H>
-#include	<SYSTEM\INPUT.H>
-#include	<SYSTEM\LOADMALL.H>
-#include	<SYSTEM\LOADSAVE.H>
-#include	<SYSTEM\LZ.H>
-#include	<SYSTEM\PATCH.H>
-#include	<SYSTEM\INITIMER.H>
-#include	<SYSTEM\LOGPRINT.H>
-#include	<SYSTEM\ITOA.H>
-#include	<SYSTEM\CMDLINE.H>
-#include	<SYSTEM\DISKDIR.H>
+#include	<system/exit.h>
+#include	<system/filebak.h>
+#include	<system/filecopy.h>
+#include	<system/filename.h>
+#include	<system/files.h>
+#include	<system/hqfile.h>
+#include	<system/deffile.h>
+#include	<system/hqmem.h>
+#include	<system/hqr.h>
+#include	<system/hqrload.h>
+#include	<system/hqrmem.h>
+#include	<system/hqrmload.h>
+#include	<system/hqrress.h>
+#include	<system/initkeyb.h>
+#include	<system/input.h>
+#include	<system/loadmall.h>
+#include	<system/loadsave.h>
+#include	<system/lz.h>
+#include	<system/patch.h>
+#include	<system/initimer.h>
+#include	<system/logprint.h>
+#include	<system/itoa.h>
+#include	<system/cmdline.h>
+#include	<system/diskdir.h>
 
 #ifdef	_WIN32
-#include	<SYSTEM\WINSYS.H>
-#include	<AIL\MSSW.H>
+#include	<system/winsys.h>
+#include	<ail/mssw.h>
 #else// _WIN32
-#include	<SYSTEM\DOSSYS.H>
-#include	<AIL\MSS.H>
+#include	<system/dossys.h>
+#include	<ail/mss.h>
 #endif//_WIN32
 
 //──────────────────────────────────────────────────────────────────────────
@@ -113,7 +113,7 @@ S32		MULDIV64( S32 x, S32 mul, S32 div ); // (x*mul)/div
 
 //──────────────────────────────────────────────────────────────────────────
 // Hard coded breakpoint
-void            BREAKPOINT();
+void            BREAKPOINT(void);
 
 #pragma	aux	BREAKPOINT = "int 3"
 

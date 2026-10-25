@@ -18,47 +18,47 @@
 #endif//_BUILDING_LIB
 
 //──────────────────────────────────────────────────────────────────────────
-#include <SYSTEM\ADELINE.H>
+#include <system/adeline.h>
 
 //──────────────────────────────────────────────────────────────────────────
-#include <3D\ARCSIN.H>
-#include <3D\CAMERA.H>
-#include <3D\COPYMAT.H>
-#include <3D\DATAMAT.H>
-#include <3D\DISTANCE.H>
-#include <3D\FLIPMAT.H>
-#include <3D\GETANG2D.H>
-#include <3D\GETANG3D.H>
-#include <3D\IMAT.H>
-#include <3D\IMAT3DS.H>
-#include <3D\IMATSTD.H>
-#include <3D\IMATTRA.H>
-#include <3D\GMATTRA.H>
-#include <3D\INVCAM.H>
-#include <3D\LIGHT.H>
-#include <3D\LIROT3D.H>
-#include <3D\PROJ.H>
-#include <3D\LPROJ.H>
-#include <3D\LROT2D.H>
-#include <3D\LROT3D.H>
-#include <3D\MAT.H>
-#include <3D\MULMAT.H>
-#include <3D\REALVAL.H>
-#include <3D\REGLE3.H>
-#include <3D\ROT2D.H>
-#include <3D\ROT3D.H>
-#include <3D\IROT3D.H>
-#include <3D\ROTLIST.H>
-#include <3D\ROTRALIS.H>
-#include <3D\LROTLIST.H>
-#include <3D\LROTRALI.H>
-#include <3D\ROTMAT.H>
-#include <3D\ROTVECT.H>
-#include <3D\SINTAB.H>
-#include <3D\SINTABF.H>
-#include <3D\SQRROOT.H>
-#include <3D\TANTAB.H>
-#include <3D\MOVE.H>
+#include <3d/arcsin.h>
+#include <3d/camera.h>
+#include <3d/copymat.h>
+#include <3d/datamat.h>
+#include <3d/distance.h>
+#include <3d/flipmat.h>
+#include <3d/getang2d.h>
+#include <3d/getang3d.h>
+#include <3d/imat.h>
+#include <3d/imat3ds.h>
+#include <3d/imatstd.h>
+#include <3d/imattra.h>
+#include <3d/gmattra.h>
+#include <3d/invcam.h>
+#include <3d/light.h>
+#include <3d/lirot3d.h>
+#include <3d/proj.h>
+#include <3d/lproj.h>
+#include <3d/lrot2d.h>
+#include <3d/lrot3d.h>
+#include <3d/mat.h>
+#include <3d/mulmat.h>
+#include <3d/realval.h>
+#include <3d/regle3.h>
+#include <3d/rot2d.h>
+#include <3d/rot3d.h>
+#include <3d/irot3d.h>
+#include <3d/rotlist.h>
+#include <3d/rotralis.h>
+#include <3d/lrotlist.h>
+#include <3d/lrotrali.h>
+#include <3d/rotmat.h>
+#include <3d/rotvect.h>
+#include <3d/sintab.h>
+#include <3d/sintabf.h>
+#include <3d/sqrroot.h>
+#include <3d/tantab.h>
+#include <3d/move.h>
 
 //──────────────────────────────────────────────────────────────────────────
 #endif//LIB_3D
