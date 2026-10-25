@@ -9,7 +9,11 @@ extern	"C"	{
 
 //****************************************************************************
 extern	float	SinTabF[]	;
+#ifdef	__WATCOMC__
 extern	float	CosTabF[]	;
+#else//	__WATCOMC__
+#define	CosTabF	(SinTabF+1024)	// SinTabF's from its 1024th on, as the assembly's label
+#endif//__WATCOMC__
 
 //****************************************************************************
 #ifdef	__cplusplus

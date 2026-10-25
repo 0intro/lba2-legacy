@@ -14,13 +14,6 @@
 #include	<string.h>
 
 //──────────────────────────────────────────────────────────────────────────
-typedef struct  {       S32		Index	;
-                        void		*Ptr	;
-                        S32		Size	;
-                        U32		Time	;
-		}       T_HQR_BLOC 		;
-
-//──────────────────────────────────────────────────────────────────────────
 HQR_GET_CALLBACK	*HQRGetErrorFunc= NULL	;
 HQR_GET_CALLBACK	*HQRGetDelFunc	= NULL	;
 
