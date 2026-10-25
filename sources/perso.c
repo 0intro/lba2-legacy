@@ -2012,6 +2012,14 @@ void    ReadConfigFile( void )
          * the Classic 3.2.4.
          */
         SeamlessCubeChange = gamekey( "SeamlessCubeChange" ) ;
+
+        /*
+         * FEATURE: the scripts' magic level only rises and their
+         * penguins add to Twinsen's where RaiseMagicAddPenguins is 1,
+         * the default, the Classic's way, which it always takes, and the
+         * scripts set both with 0. Taken from the Classic 3.2.4.
+         */
+        RaiseMagicAddPenguins = gamekey( "RaiseMagicAddPenguins" ) ;
 #endif
         ReverseStereo = DefFileBufferReadValueDefault( "ReverseStereo", FALSE ) ;
 

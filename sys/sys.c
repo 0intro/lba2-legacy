@@ -42,6 +42,7 @@ struct Gamekey
 static Gamekey	gamekeys[] = {
 	{"AutoCameraCenter", 1},
 	{"SeamlessCubeChange", 1},
+	{"RaiseMagicAddPenguins", 1},
 };
 
 /* gamekey: the value lba2.cfg gives the key key of gamekeys, its default where the file leaves it out */
