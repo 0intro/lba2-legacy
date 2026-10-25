@@ -8,7 +8,7 @@ extern	PTR_VOID	XCF_BaseNewScr	;
 extern	PTR_VOID	XCF_BaseData	;
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
-void	XCF_InitDecompressor();
+void	XCF_InitDecompressor(void);
 
 #pragma	aux	XCF_InitDecompressor	"*"	\
 		parm caller []			\
@@ -22,7 +22,7 @@ void	XCF_DecompressorHeight(U32 height);
 		modify [eax ecx edx]
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
-void	XCF_Decompressor();
+void	XCF_Decompressor(void);
 
 #pragma	aux	XCF_Decompressor	"*"	\
 		parm caller []			\

@@ -44,12 +44,12 @@ extern	void	__interrupt	KeybHandler(void)	;
 #define		ManageKeyboard()	ManageEvents()
 
 //──────────────────────────────────────────────────────────────────────────
-extern	S32	GetAscii()		;
+extern	S32	GetAscii(void)		;
 
 #pragma	aux	GetAscii		"*"
 
 //──────────────────────────────────────────────────────────────────────────
-extern	S32	ClearAsciiBuffer()	;
+extern	S32	ClearAsciiBuffer(void)	;
 
 #pragma	aux	ClearAsciiBuffer	"*"
 

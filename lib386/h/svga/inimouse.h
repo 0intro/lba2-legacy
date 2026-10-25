@@ -22,10 +22,10 @@ extern S32		MouseYDep 	;
 extern S32		FlagMouse	;
 
 //──────────────────────────────────────────────────────────────────────────
-extern void 	InitMouse()	;
+extern void 	InitMouse(void)	;
 
 //──────────────────────────────────────────────────────────────────────────
-extern void	ClearMouse()	;
+extern void	ClearMouse(void)	;
 
 //──────────────────────────────────────────────────────────────────────────
 #ifdef	__cplusplus

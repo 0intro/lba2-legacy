@@ -26,13 +26,13 @@
 #endif//_BUILDING_LIB
 
 //──────────────────────────────────────────────────────────────────────────
-#include	<AIL\TIMER.H>
-#include	<AIL\COMMON.H>
-#include	<AIL\MIDI.H>
-#include	<AIL\SAMPLE.H>
-#include	<AIL\STREAM.H>
-#include	<AIL\MIDDIG.H>
-#include	<AIL\CD.H>
+#include	<ail/timer.h>
+#include	<ail/common.h>
+#include	<ail/midi.h>
+#include	<ail/sample.h>
+#include	<ail/stream.h>
+#include	<ail/middig.h>
+#include	<ail/cd.h>
 
 //──────────────────────────────────────────────────────────────────────────
 #endif//LIB_AIL

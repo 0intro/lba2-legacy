@@ -14,6 +14,11 @@
 #endif//_WIN32
 
 //──────────────────────────────────────────────────────────────────────────
+#ifndef	__WATCOMC__
+#include	<stdint.h>
+#endif//__WATCOMC__
+
+//──────────────────────────────────────────────────────────────────────────
 #ifndef TYPEDEFS
 #define TYPEDEFS
 
@@ -25,10 +30,17 @@ extern "C" {
 //──────────────────────────────────────────────────────────────────────────
 typedef	unsigned	char		U8	;
 typedef	signed		char		S8	;
+#ifdef	__WATCOMC__
 typedef	unsigned	short		U16	;
 typedef	signed		short		S16	;
 typedef	unsigned	long		U32	;
 typedef	signed		long		S32	;
+#else//	__WATCOMC__
+typedef	uint16_t			U16	;
+typedef	int16_t				S16	;
+typedef	uint32_t			U32	;
+typedef	int32_t				S32	;
+#endif//__WATCOMC__
 
 typedef	struct
 	{
@@ -41,7 +53,7 @@ typedef	struct
 		S32	High;
 	}				S64	;
 
-typedef	void				(VOID_FUNC)();
+typedef	void				(VOID_FUNC)(void);
 
 typedef	U64	*			PTR_U64	;
 typedef	S64	*			PTR_S64	;
@@ -86,6 +98,8 @@ typedef	void	*			PTR_VOID;
 //──────────────────────────────────────────────────────────────────────────
 // DO NOT USE THOSE TYPES !!!
 
+#ifdef	__WATCOMC__
+
 typedef unsigned char  UBYTE;
 typedef unsigned short UWORD;
 typedef unsigned long  ULONG;
@@ -98,6 +112,100 @@ typedef short WORD;
 #endif//_WIN32
 
 typedef long  LONG;
+
+#else//	__WATCOMC__
+
+typedef unsigned char  UBYTE;
+typedef U16            UWORD;
+typedef U32            ULONG;
+typedef char           BYTE;
+typedef S16            WORD;
+typedef S32            LONG;
+
+#endif//__WATCOMC__
+
+//──────────────────────────────────────────────────────────────────────────
+// a word or a long of a buffer of bytes at any address, read, written or
+// changed as the 386 does it, low byte first: in place for Watcom's
+// builds, as the 1997 code did, a byte at a time elsewhere
+#ifdef	__WATCOMC__
+
+#define	PeekU16( ptr )		(*(U16 *)(ptr))
+#define	PeekS16( ptr )		(*(S16 *)(ptr))
+#define	PeekU32( ptr )		(*(U32 *)(ptr))
+#define	PeekS32( ptr )		(*(S32 *)(ptr))
+#define	PokeU16( ptr, val )	(*(U16 *)(ptr) = (val))
+#define	PokeS16( ptr, val )	(*(S16 *)(ptr) = (val))
+#define	PokeU32( ptr, val )	(*(U32 *)(ptr) = (val))
+#define	PokeS32( ptr, val )	(*(S32 *)(ptr) = (val))
+#define	AndS16( ptr, val )	(*(S16 *)(ptr) &= (val))
+#define	OrS16( ptr, val )	(*(S16 *)(ptr) |= (val))
+
+#else//	__WATCOMC__
+
+static	inline	U16	PeekU16( const void *ptr )
+{
+	const	U8	*p = ptr ;
+
+	return (U16)(p[0] | p[1]<<8) ;
+}
+
+static	inline	S16	PeekS16( const void *ptr )
+{
+	return (S16)PeekU16( ptr ) ;
+}
+
+static	inline	U32	PeekU32( const void *ptr )
+{
+	const	U8	*p = ptr ;
+
+	return (U32)p[0] | (U32)p[1]<<8 | (U32)p[2]<<16 | (U32)p[3]<<24 ;
+}
+
+static	inline	S32	PeekS32( const void *ptr )
+{
+	return (S32)PeekU32( ptr ) ;
+}
+
+static	inline	void	PokeU16( void *ptr, U16 val )
+{
+	U8	*p = ptr ;
+
+	p[0] = (U8)val ;
+	p[1] = (U8)(val>>8) ;
+}
+
+static	inline	void	PokeS16( void *ptr, S16 val )
+{
+	PokeU16( ptr, (U16)val ) ;
+}
+
+static	inline	void	PokeU32( void *ptr, U32 val )
+{
+	U8	*p = ptr ;
+
+	p[0] = (U8)val ;
+	p[1] = (U8)(val>>8) ;
+	p[2] = (U8)(val>>16) ;
+	p[3] = (U8)(val>>24) ;
+}
+
+static	inline	void	PokeS32( void *ptr, S32 val )
+{
+	PokeU32( ptr, (U32)val ) ;
+}
+
+static	inline	void	AndS16( void *ptr, U16 val )
+{
+	PokeU16( ptr, (U16)(PeekU16( ptr ) & val) ) ;
+}
+
+static	inline	void	OrS16( void *ptr, U16 val )
+{
+	PokeU16( ptr, (U16)(PeekU16( ptr ) | val) ) ;
+}
+
+#endif//__WATCOMC__
 
 //──────────────────────────────────────────────────────────────────────────
 #define	AND		&&

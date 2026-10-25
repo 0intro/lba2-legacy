@@ -26,13 +26,13 @@ extern	char	OSString[128];
 #pragma	aux OSString	"*"
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	DetectOS();
+extern	void	DetectOS(void);
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	DisplayOS();
+extern	void	DisplayOS(void);
 
 //──────────────────────────────────────────────────────────────────────────
-extern	S32	ParamsOS();
+extern	S32	ParamsOS(void);
 
 //──────────────────────────────────────────────────────────────────────────
 #ifdef	__cplusplus

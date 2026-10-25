@@ -10,7 +10,7 @@ extern	U8	Patch_MaxLine[]	;
 extern	U8	Patch_CodeLen[]	;
 
 #define	Dec_MaxLine	Patch_MaxLine[1]
-#define	Dec_CodeLen	*(U32 *)(&Patch_CodeLen[2])
+#define	Dec_CodeLen	PeekU32(&Patch_CodeLen[2])
 
 #define DecompressorHeight(a)					\
 {                                                               \

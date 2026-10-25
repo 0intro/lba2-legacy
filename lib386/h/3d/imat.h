@@ -25,7 +25,7 @@ extern	Func_InitMatrix	*InitMatrix	;
 #pragma	aux	InitMatrix	"*"
 
 //****************************************************************************
-extern	void	MatrixSTD();
+extern	void	MatrixSTD(void);
 
 #pragma	aux MatrixSTD	"*"	\
 	modify exact []
@@ -34,7 +34,7 @@ extern	void	MatrixSTD();
 // call this function BEFORE initialising camera
 
 //****************************************************************************
-extern	void	Matrix3DS();
+extern	void	Matrix3DS(void);
 
 #pragma	aux Matrix3DS	"*"	\
 	modify exact []

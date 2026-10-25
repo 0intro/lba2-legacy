@@ -4,10 +4,14 @@
 
 //--------------------------------------------------------------------------//
 #include	<stdio.h>
+#ifdef	__WATCOMC__
 #include	<io.h>
-#include	<sys\types.h>
-#include	<sys\stat.h>
-#include        <sys\utime.h>
+#endif//__WATCOMC__
+#include	<sys/types.h>
+#include	<sys/stat.h>
+#ifdef	__WATCOMC__
+#include        <sys/utime.h>
+#endif//__WATCOMC__
 #include	<fcntl.h>
 
 //--------------------------------------------------------------------------//

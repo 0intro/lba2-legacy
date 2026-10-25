@@ -91,11 +91,11 @@ extern	T_FLOW	*TabPartFlow	;
 /*--------------------------------------------------------------------------*/
 extern	S_PART_FLOW	*GetFirstFlowDispo( void ) ;
 /*--------------------------------------------------------------------------*/
-extern	void	RazListPartFlow( ) ;
+extern	void	RazListPartFlow( void) ;
 /*--------------------------------------------------------------------------*/
-extern	U32	InitPartFlow( ) ;
+extern	U32	InitPartFlow( void) ;
 /*--------------------------------------------------------------------------*/
-extern	void	FreePartFlow( ) ;
+extern	void	FreePartFlow( void) ;
 /*--------------------------------------------------------------------------*/
 extern	U32	CreateParticleFlow(	S32 flag, S32 owner, S32 num_point,
 				S32 orgx, S32 orgy, S32 orgz,
@@ -115,9 +115,9 @@ extern	S32	AffParticleFlow( S_PART_FLOW *ptrf ) ;
 extern	S32	AnimParticleFlow( S_PART_FLOW *ptrf ) ;
 
 /*--------------------------------------------------------------------------*/
-extern	void	AnimAllFlow( ) ;
+extern	void	AnimAllFlow( void) ;
 /*--------------------------------------------------------------------------*/
-extern	void	AfficheAllFlow( ) ;
+extern	void	AfficheAllFlow( void) ;
 /*--------------------------------------------------------------------------*/
 
 //-------------	FLOW_A.ASM

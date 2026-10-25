@@ -27,7 +27,7 @@ extern	WINDOW_PROC	*WindowProc	;
 void	InitWindow( HANDLE hinstance, int nCmdShow, char *title )	;
 
 //──────────────────────────────────────────────────────────────────────────
-void	ManageEvents()	;
+void	ManageEvents(void)	;
 
 //──────────────────────────────────────────────────────────────────────────
 #ifdef	__cplusplus

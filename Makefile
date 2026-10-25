@@ -4,7 +4,9 @@
 
 # OS, ARCH and CC name the target: dos or windows, 386, and watcom
 # (Watcom C/C++ 10.6 and 11.0, which built them), the CD's LBA2.DOS of
-# July 3, 1997 and its LBA2.EXE of June 25.
+# July 3, 1997 and its LBA2.EXE of June 25, or linux or windows, 386,
+# and gcc or clang, which check the C as C99 in the port's
+# configuration.
 OS=dos
 ARCH=386
 CC=watcom
@@ -18,6 +20,9 @@ export LBA2TMP
 
 # TARGETS lists the targets, each named as its directory.
 TARGETS=\
+	linux-386-gcc\
+	linux-386-clang\
+	windows-386-gcc\
 	dos-386-watcom\
 	windows-386-watcom\
 
@@ -44,21 +49,24 @@ DATE=1997-07-03T14:37:50Z
 unexport OS ARCH CC
 
 .DELETE_ON_ERROR:
-.PHONY: usage fetch all dist test lint clean
+.PHONY: usage fetch all dist test c99 lint clean
 
 # usage lists the goals.
 usage::
-	@echo 'usage: make goal ... [OS=dos|windows] [ARCH=386] [CC=watcom]'
+	@echo 'usage: make goal ... [OS=dos|windows|linux] [ARCH=386]'
+	@echo '                     [CC=watcom|gcc|clang]'
 	@echo ''
 	@echo 'the target that OS, ARCH, and CC name (dos, 386, watcom unless given):'
 	@echo '  fetch        install the tools the target needs into LBA2TMP (mk/fetch.mk)'
-	@echo '  all          build the program into build/<os>-<arch>-<cc>'
+	@echo '  all          build the program into build/<os>-<arch>-<cc> (watcom)'
 	@echo '  dist         build its distribution into dist/<os>-<arch>-<cc>, the program'
-	@echo '               and its licence, and the archive of that folder'
-	@echo '  test         run the tests that need the tree alone'
+	@echo '               and its licence, and the archive of that folder (watcom)'
+	@echo '  test         run the tests that need the tree alone (watcom)'
+	@echo "  c99          compile the C as C99, by the port's compiler or OpenWatcom's"
 	@echo ''
 	@echo 'the targets:'
-	@echo '  $(strip $(TARGETS))'
+	@echo '  $(wordlist 1,3,$(TARGETS))'
+	@echo '  $(wordlist 4,5,$(TARGETS))'
 	@echo ''
 	@echo 'the tree:'
 	@echo "  lint         check the tree's rules a program can"
@@ -528,25 +536,59 @@ EXT=\
 	maptools\
 	terrain\
 
-# libmods l p gives library l's modules in program p's (dos, windows).
+# The modules of a program's build: libmods l p gives library l's in
+# program p's (dos, windows), MODS_p every module of p's, the game's,
+# 3DEXT's, the libraries' and LBA2.DOS's MSS and Smacker, and of them
+# C99MODS_p those in C.
 libmods=$(addprefix lib386/$(1)/,$(LIB_$(1)) $(LIB_$(1)_$(2)))
+MODS_dos=$(sort $(GAME_dos:%=sources/%) $(EXT:%=sources/3dext/%)\
+	$(foreach l,$(LIBS),$(call libmods,$(l),dos))\
+	$(MSS:%=lib386/ail/mss/%) $(SMACK:%=lib386/smacker/sdk/%))
+MODS_windows=$(sort $(GAME_windows:%=sources/%) $(EXT:%=sources/3dext/%)\
+	$(foreach l,$(LIBS),$(call libmods,$(l),windows)))
+c99mods=$(foreach m,$(1),$(if $(wildcard $(m).asm),,$(if $(wildcard $(m).c),$(m))))
+C99MODS_dos=$(call c99mods,$(MODS_dos))
+C99MODS_windows=$(call c99mods,$(MODS_windows))
 
-# The rules: the tools make fetches and the CD's programs by the 1997
-# compilers.
+# DOSHW are LBA2.DOS's modules that drive DOS's hardware, which a port
+# stands for, and PORTMODS the modules a port builds, LBA2.DOS's others.
+DOSHW=\
+	lib386/svga/inimouse\
+	lib386/svga/mousedos\
+	lib386/system/initimer\
+	lib386/system/initkeyb\
+	sources/scan\
+
+PORTMODS=$(filter-out $(DOSHW),$(C99MODS_dos))
+
+# a module's defines in the port, LBA2.DOS's less DOS4GW
+c99defs=$(if $(filter sources/3dext/%,$(1)),-DONE_GAME_DIRECTORY -DCDROM\
+	-DLBA_GAME,$(if $(filter sources/%,$(1)),-DONE_GAME_DIRECTORY\
+	-DCDROM,-D_BUILDING_LIB -DLIB_LOCAL))
+
+# The rules: the tools make fetches, the CD's programs by the 1997
+# compilers or the check of the C as C99 by gcc and clang.
 include mk/fetch.mk
+ifeq ($(CC),watcom)
 include mk/watcom.mk
+else
+include mk/port.mk
+endif
 
 # lint holds the tree's text in UTF-8, its literals in code page 437
-# (tools/encoding.py), and tools/lint.py's rules: the tools opening on
-# their manuals and importing the standard library alone, LBA2BUILD
-# around whole functions and declarations, and each file free of dashes
-# and of names of the docs directory's files, but a list of commits'
-# subjects (placed). Its shell scripts are clean under shellcheck.
+# (tools/encoding.py), and tools/lint.py's rules: the new C, the port's
+# configuration, in The Practice of Programming's layout, the tools
+# opening on their manuals and importing the standard library alone,
+# LBA2BUILD around whole functions and declarations, and each file free
+# of dashes and of names of the docs directory's files, but a list of
+# commits' subjects (placed). Its shell scripts are clean under
+# shellcheck.
 lint:
 	python3 -I tools/encoding.py check
 	python3 -I tools/lint.py\
+		-c $(wildcard sys/*.c sys/*.h)\
 		-p $$(git ls-files -co --exclude-standard '*.py')\
-		-b $$(git ls-files -co --exclude-standard '*.c' '*.cpp' '*.h')\
+		-b $$(git ls-files -co --exclude-standard '*.c' '*.h')\
 		-- $$(git ls-files -co --exclude-standard ':!*/placed')
 	shellcheck -S warning $$(git grep -l --untracked '^#!/usr/bin/env bash')
 

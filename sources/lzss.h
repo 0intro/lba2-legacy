@@ -42,7 +42,7 @@ extern	struct deftree tree [ WINDOW_SIZE + 2 ];
 #pragma	aux	tree	"*"
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
-extern	int	AddString();
+extern	int	AddString(void);
 
 #pragma	aux	AddString	"*"	\
 		parm caller []		\

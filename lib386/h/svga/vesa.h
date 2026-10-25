@@ -94,7 +94,7 @@ void   SetPaletteOneVESA(S32 col, S32 red, S32 green, S32 blue);
 	modify	[esi edi]
 
 //--------------------------------------------------------------------------
-extern	void	VblVESA()	;
+extern	void	VblVESA(void)	;
 
 #pragma	aux	VblVESA		"*"		\
 	modify	[eax ebx ecx edx esi edi]
@@ -106,13 +106,13 @@ extern	void	PaletteVblVESA(S32 bool)	;
 	parm	[eax]
 
 //--------------------------------------------------------------------------
-extern	S32	InitVESA()	;
+extern	S32	InitVESA(void)	;
 
 #pragma aux 	InitVESA	"*"	\
 	modify	[]
 
 //--------------------------------------------------------------------------
-extern	void	EndVESA()	;
+extern	void	EndVESA(void)	;
 
 #pragma aux 	EndVESA		"*"	\
 	modify	[]
@@ -161,13 +161,13 @@ extern	S32	DetectInitVESAMode(U32 ResX, U32 ResY, U32 Depth, U32 Memory);
 // ( VESA_WINDOWED / VESA_LINEAR / VESA_LINEAR_OR_WINDOWED )
 
 //--------------------------------------------------------------------------
-extern	void	GetLastVESAMode()	;
+extern	void	GetLastVESAMode(void)	;
 
 #pragma aux 	GetLastVESAMode		"*"	\
 	modify	[]
 
 //--------------------------------------------------------------------------
-extern	void	ResetLastVESAMode()	;
+extern	void	ResetLastVESAMode(void)	;
 
 #pragma aux 	ResetLastVESAMode	"*"	\
 	modify	[]

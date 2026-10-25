@@ -2,8 +2,9 @@
  * mss.h: the interface of the Miles Sound System 3.6B for DOS (MSS.LIB)
  * that LBA2 calls, written from LBA2.DOS: the functions take their
  * arguments on the stack and leave them to the caller (__cdecl), and
- * call back the game as Pascal does (lib386/ail/sample.cpp's
- * SampleCallBack).
+ * call back the game as Pascal does (lib386/ail/sample.c's
+ * SampleCallBack). Other compilers than Watcom take C's convention for
+ * both, and the exact-width types.
  */
 #ifndef MSS_H
 #define MSS_H
@@ -16,10 +17,17 @@ extern "C" {
 #define TYPEDEFS
 typedef unsigned char	U8;
 typedef signed char	S8;
+#ifdef __WATCOMC__
 typedef unsigned short	U16;
 typedef signed short	S16;
 typedef unsigned long	U32;
 typedef signed long	S32;
+#else
+typedef uint16_t	U16;
+typedef int16_t		S16;
+typedef uint32_t	U32;
+typedef int32_t		S32;
+#endif
 #endif
 
 #ifndef YES
@@ -29,8 +37,13 @@ typedef signed long	S32;
 #define NO	0
 #endif
 
+#ifdef __WATCOMC__
 #define AILCALL		__cdecl
 #define AILCALLBACK	__pascal
+#else
+#define AILCALL
+#define AILCALLBACK
+#endif
 
 typedef struct _IO_PARMS {
 	S16	IO;
@@ -40,7 +53,7 @@ typedef struct _IO_PARMS {
 	S32	IO_reserved[4];
 } IO_PARMS;
 
-/* a driver's header, which lib386/ail/midi.cpp reads for its name */
+/* a driver's header, which lib386/ail/midi.c reads for its name */
 typedef struct _VDI_HDR {
 	S8	ID[8];
 	U32	driver_version;

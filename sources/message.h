@@ -35,15 +35,18 @@ extern  U32	*BufMemoSeek    ;
 extern	void	InitVoiceFile( void )	;
 extern	void	ClearVoiceFile( void )	;
 extern	S32	Speak( S32 text )	;
-extern	S32	TestSpeak()		;
-extern	void	StopSpeak()		;
-extern	void	CloseFdNar()		;
+extern	S32	TestSpeak(void)		;
+extern	void	StopSpeak(void)		;
+extern	void	CloseFdNar(void)		;
 #else
 #define	StopSpeak()
 #endif
 
 extern	S32 IsVoiceFileOnHD( S32 island );
 extern void InitLanguage(void);
+#if defined(_WIN32) && !defined(__cplusplus)
+#undef	FindText	// windows.h's, which C++ takes for an overload
+#endif
 extern S32  FindText(S32 text);
 extern void InitDial(S32 file);
 extern void ClearDial(void);
@@ -67,7 +70,7 @@ extern void CommonOpenDial(S32 text);
 extern void OpenDial(S32 text);
 extern void GetNextLine(void);
 extern void InitEndPage(void);
-extern void NextDialWindow();
+extern void NextDialWindow(void);
 extern S32  NextDialCar(void);
 extern void CloseDial(void);
 extern void InitWhoSpeak(S32 numobj);

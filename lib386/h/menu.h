@@ -26,9 +26,9 @@
 #endif//_BUILDING_LIB
 
 //──────────────────────────────────────────────────────────────────────────
-#include	<MENU\MENULIB.H>
-#include	<MENU\MENUFUNC.H>
-#include	<MENU\SELECTOR.H>
+#include	<menu/menulib.h>
+#include	<menu/menufunc.h>
+#include	<menu/selector.h>
 
 //──────────────────────────────────────────────────────────────────────────
 #endif//LIB_MENU

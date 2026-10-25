@@ -23,11 +23,11 @@ extern void CopyBlock256( U8 *sour, U8 *dest ) ;
 /*--------------------------------------------------------------------------*/
 extern void ClearAniPoly( void ) ;
 /*--------------------------------------------------------------------------*/
-extern void DoAnimatedPolys() ;
+extern void DoAnimatedPolys(void) ;
 /*--------------------------------------------------------------------------*/
-extern void DrawAnimatedPolys() ;
+extern void DrawAnimatedPolys(void) ;
 /*--------------------------------------------------------------------------*/
-extern void FiltreAnimatedPolys() ;
+extern void FiltreAnimatedPolys(void) ;
 /*--------------------------------------------------------------------------*/
 
 #endif	// TERRAIN_H

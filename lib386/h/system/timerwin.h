@@ -35,19 +35,19 @@ extern	WINDOW_PROC	TimerWindowProc	;
 extern	WINDOW_PROC_PTR	OldTimerWindowProc;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	ManageTime()	;
+extern	void	ManageTime(void)	;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	SaveTimer()	;
+extern	void	SaveTimer(void)	;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	RestoreTimer()	;
+extern	void	RestoreTimer(void)	;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	LockTimer()	;
+extern	void	LockTimer(void)	;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	UnlockTimer()	;
+extern	void	UnlockTimer(void)	;
 
 //──────────────────────────────────────────────────────────────────────────
 extern	void	SetTimerHR(U32 timer)	;
