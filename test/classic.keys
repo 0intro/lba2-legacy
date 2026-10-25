@@ -1,0 +1,24 @@
+# The Classic's folder, recorded with -d gog/lba2: the first new game's
+# introduction skipped and Zoe's first words passed, then Twinsen's
+# house, its jingles decoded from the Classic's Common\Music, and F4's
+# option menu, whose music, the CD's audio track, plays decoded from
+# its track6.ogg until Escape shuts it.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key F4
+sleep 10
+shot options
+key Escape
+sleep 3
+shot back

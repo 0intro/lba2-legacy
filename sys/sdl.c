@@ -1275,25 +1275,29 @@ usage(void)
  * read in the order given, the CDs, each its root's directory or its
  * image, a cue sheet or an ISO, read in the order given (its LBA2
  * directory holds the movies, the voices and the music), and the
- * preferences, where everything written goes. By default the game's is
- * the current one, the CD the first game directory's parent, and the
- * preferences SDL's. The configuration file is read after them from the
- * program's directory (files.c). The input can be recorded (-r) or
- * played from a record (-i), the screens shown summed (-s), the nth, or
- * the nth to the mth (every kth), written as lba2n.bmp (-S), and the
- * samples mixed (-w) written raw: replay.c. The wide screen takes its
- * shape from the display, -D's, else a record's, else the desktop's,
- * and DisplaySync its pace and its presents' vsync from the display's
- * refresh in hertz, -R's, 1 to 1000 or 0 for unknown, the pace else a
- * record's, else the window's display's, and vsync else the window's
- * display's. The game runs as C:\LBA2\LBA2.EXE, the parameters after
- * the flags its own (/CPU and its kin, which dispcpu.c reads).
+ * preferences, where everything written goes, SDL's by default. Without
+ * -g the install the port starts in, the current directory's or the
+ * program's, gives the game's directories and its CD, -c's CDs in its
+ * CD's place (install.c), and with -g the CD is by default the first
+ * game directory's parent. The configuration file is read after them
+ * from the program's directory (files.c). A record and its replay leave
+ * the CD-ROM drives and the user's Saved Games out. The input can be
+ * recorded (-r) or played from a record (-i), the screens shown summed
+ * (-s), the nth, or the nth to the mth (every kth), written as lba2n.bmp
+ * (-S), and the samples mixed (-w) written raw: replay.c. The wide
+ * screen takes its shape from the display, -D's, else a record's, else
+ * the desktop's, and DisplaySync its pace and its presents' vsync from
+ * the display's refresh in hertz, -R's, 1 to 1000 or 0 for unknown, the
+ * pace else a record's, else the window's display's, and vsync else the
+ * window's display's. The game runs as C:\LBA2\LBA2.EXE, the
+ * parameters after the flags its own (/CPU and its kin, which dispcpu.c
+ * reads).
  */
 int
 main(int argc, char *argv[])
 {
 	char *game[Ngame], *cd[Ncd], *pref, *rec, *in, *sums, *e, **gargv, cdbuf[1024];
-	const char *base;
+	const char *base, *saved;
 	uint32_t m, k;
 	unsigned long v;
 	long dw, dh;
@@ -1371,14 +1375,6 @@ main(int argc, char *argv[])
 	}
 	if (rec != NULL && in != NULL)
 		usage();
-	if (ngame == 0)
-		game[ngame++] = ".";
-	if (ncd == 0) {
-		if (strlen(game[0]) + 3 >= sizeof cdbuf)
-			fatal("%s: too long a path", game[0]);
-		snprintf(cdbuf, sizeof cdbuf, "%s/..", game[0]);
-		cd[ncd++] = cdbuf;
-	}
 	gargv = malloc((size_t)(argc - i + 2) * sizeof gargv[0]);
 	if (gargv == NULL)
 		fatal("no memory for the game's parameters");
@@ -1394,7 +1390,22 @@ main(int argc, char *argv[])
 			fatal("SDL_GetPrefPath: %s", SDL_GetError());
 	}
 	base = SDL_GetBasePath();
-	setdirs(pref, game, ngame, cd, ncd);
+	saved = NULL;
+	if (rec != NULL || in != NULL)
+		setdrives(0);
+	else
+		saved = SDL_GetUserFolder(SDL_FOLDER_SAVEDGAMES);
+	if (ngame == 0)
+		startin(pref, base, cd, ncd, saved);
+	else {
+		if (ncd == 0) {
+			if (strlen(game[0]) + 3 >= sizeof cdbuf)
+				fatal("%s: too long a path", game[0]);
+			snprintf(cdbuf, sizeof cdbuf, "%s/..", game[0]);
+			cd[ncd++] = cdbuf;
+		}
+		setdirs(pref, game, ngame, cd, ncd);
+	}
 	if (base != NULL && setprogdir(base) < 0)
 		fatal("%s: too long a path", base);
 	/*

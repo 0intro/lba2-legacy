@@ -21,8 +21,14 @@
 # to samples.hqr's error as from empty preferences, and the lba2.cfg it
 # leaves must be test/nodata.out. With test/nodata.cfg's LastSave 200
 # characters long, past a player's 100, the run passes it by and leaves
-# test/nodata.out too. Each lba2.cfg left is the same on every build and
-# system: -k keeps them there instead.
+# test/nodata.out too. Then the port starts without -g or -c, as a
+# player starts it from an install's folder: in a Classic's, an empty
+# RESS.HQR in its Common and its CommonClassic for the files it is
+# known by, from empty preferences, it says it found the Classic, binds
+# Common, goes to samples.hqr's error and exits 0, having shown no
+# screen. The lba2.cfg it leaves must be test/nodata.classic. Each
+# lba2.cfg left is the same on every build and system: -k keeps them
+# there instead.
 #
 # exe is build/linux-amd64-gcc/lba2 by default. A Windows exe runs as it
 # is on Windows (Git Bash, MSYS2) and on Linux under Wine
@@ -77,6 +83,26 @@ run() {
 	else
 		(cd -- "$RUN" && SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$w/$(basename -- "$exe")" \
 			-g "$GAME" -c "$RUN/cd" -p "$PREF" -s "$RUN/sums" > "$RUN/out" 2>&1)
+	fi
+}
+
+# classic: the port started in a Classic's folder of its own, without
+# -g or -c, the preferences $PREF, its output in $RUN/out and its
+# screens' sums in $RUN/sums: the port's status
+classic() {
+	local c=$RUN/classic
+	rm -rf -- "$c"
+	mkdir -p "$c/Common" "$c/CommonClassic"
+	: > "$c/Common/RESS.HQR"
+	: > "$RUN/sums"
+	if [[ $exe == *.exe && $(uname -s) != MINGW* && $(uname -s) != MSYS* ]]; then
+		cp -- "$exe" "$c/"
+		[[ ! -f $dll ]] || cp -- "$dll" "$c/"
+		SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$REPO/tools/winerun" -q "$c/$(basename -- "$exe")" \
+			-p "$(winpath "$PREF")" -s "$(winpath "$RUN/sums")" > "$RUN/out" 2>&1
+	else
+		(cd -- "$c" && SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$exe" \
+			-p "$PREF" -s "$RUN/sums" > "$RUN/out" 2>&1)
 	fi
 }
 
@@ -144,4 +170,22 @@ run || status=$?
 cmp -s "$PREF/lba2.cfg" "$TEST/nodata.out" ||
 	fail "with a LastSave of 200 characters the lba2.cfg the run leaves differs from test/nodata.out"
 
+rm -rf -- "${PREF:?}"
+mkdir -p "$PREF"
+status=0
+classic || status=$?
+(( status == 0 )) || fail "in the Classic's folder the run exits $status, not 0"
+tr -d '\r' < "$RUN/out" | grep -q '^lba2: the Classic in ' ||
+	fail "in the Classic's folder the run never says it found the Classic"
+[[ ! -s $RUN/sums ]] || fail "in the Classic's folder the run shows $(wc -l < "$RUN/sums") screens, not none"
+last=$(tr -d '\r' < "$PREF/ADELINE.LOG" | grep -v '^$' | tail -n 1)
+[[ $last == '*** ERROR-> File not found: samples.hqr' ]] ||
+	fail "in the Classic's folder ADELINE.LOG ends with \"$last\", not samples.hqr's error"
+if [[ -n $keep ]]; then
+	cp -- "$PREF/lba2.cfg" "$TEST/nodata.classic"
+	echo "nodata: kept the lba2.cfg the Classic's run leaves as test/nodata.classic"
+	exit 0
+fi
+cmp -s "$PREF/lba2.cfg" "$TEST/nodata.classic" ||
+	fail "the lba2.cfg the Classic's run leaves differs from test/nodata.classic"
 echo "nodata: $(basename -- "$exe"): ok"

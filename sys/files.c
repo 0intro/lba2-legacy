@@ -33,13 +33,14 @@
  * changes, the log), over what is bound at its paths (bindpath): the
  * game's directories at its top (the CD's LBA2 directory, a copy of it
  * or another version's install, one or more), each read where the ones
- * before it lack a file, and besides a file alone, decoded where it
- * stands for a WAV file (bindfile), and a text of the port's
- * (bindtext). D: is the CDs' roots bound in turn (bindcds), each a
- * directory or a CD's image (cdimage.c), whose files are read through
- * handles of the port's own, Hport and on, and whose audio tracks are
- * TRACK02.WAV and on at its root, WAV files of 16-bit stereo at 44100
- * Hz, as tools/cdtracks.py writes them. Each part of a path is found
+ * before it lack a file, and what an install binds besides (install.c):
+ * a CD's image's directory (bindimage), a file alone, decoded where it
+ * stands for a WAV file (bindfile), a text of the port's (bindtext). D:
+ * is the CDs' roots bound in turn (bindcds), each a directory or a CD's
+ * image (cdimage.c), whose files are read through handles of the
+ * port's own, Hport and on, and whose audio tracks are TRACK02.WAV and
+ * on at its root, WAV files of 16-bit stereo at 44100 Hz, as
+ * tools/cdtracks.py writes them. Each part of a path is found
  * whatever its case. In the game's directories, a jingle the 1997 code
  * names MUSIC\NAME.WAV where they hold none is the Classic's
  * Music\NAME.ogg, TADPCMn's its Music\trackn.ogg, as its ListJingle
@@ -76,14 +77,14 @@ enum
 	Gamedrive = 'C',
 	Cddrive = 'D',
 	Nfound = 512,	/* the found list's first entries, doubled as it grows */
-	Nname = 256,	/* a host's name, its end included */
+	Nname = 256,	/* a name a search gives: find_t's */
 	Nomore = 18,	/* DOS's error: no more files */
 	Nodir = 3,	/* DOS's error: path not found */
 	Maxfile = 64<<20,	/* a file of the preferences held in memory grows to this at most */
 	Tries = 20,	/* Windows: an open, rename or remove tried this often */
 	Pause = 50,	/* ms between two tries */
 	Nstream = 8,	/* the streams open to write in the preferences at once */
-	Nbind = Ngame + Ncd + 2,	/* -g's and -c's, then lba.cfg's file and text */
+	Nbind = Ngame + Ncd + Nrow + 3,	/* -g's and -c's, or an install's own, its saves' and -c's, then lba.cfg's file and text */
 	Nport = 16,	/* the files of the port's own handles open at once */
 	Hport = 0x6000,	/* the first of those handles, past the host's */
 	Raw = 2352,	/* an audio frame's bytes */
@@ -119,6 +120,7 @@ struct Bind
 	char	path[Ndos];	/* below there, its parts separated by /, "" for the top */
 	char	dir[Npath];	/* the host's directory, image or file */
 	Image	*img;	/* dir's image, else NULL */
+	char	in[Ndos];	/* the image's directory bound, "" for its root */
 	int	file;	/* dir a file bound alone */
 	int	coded;	/* that file read as a WAV file, decoded */
 	const char	*text;	/* the port's text bound alone, else NULL */
@@ -181,7 +183,7 @@ struct Dirs
 /* an entry _dos_findfirst found */
 struct Found
 {
-	char		name[13];
+	char		name[Nname];
 	uint8_t		attrib;
 	uint32_t	size;
 	uint16_t	date;
@@ -639,6 +641,30 @@ bindpath(int cd, char *path, char *dir, char *err, int nerr)
 	return 0;
 }
 
+/* bindimage binds the directory in of the CD's image at image at path, as bindpath binds a directory: 0, or -1 with the reason in err. */
+int
+bindimage(int cd, char *path, char *image, char *in, char *err, int nerr)
+{
+	Bind *b;
+
+	if ((b = newbind(cd, path, image, err, nerr)) == NULL)
+		return -1;
+	if (snprintf(b->in, sizeof b->in, "%s", in) >= (int)sizeof b->in) {
+		snprintf(err, nerr, "too long a path");
+		return -1;
+	}
+	b->img = imageopen(image, err, nerr);
+	if (b->img == NULL)
+		return -1;
+	if (!imagedir(b->img, b->in)) {
+		imageclose(b->img);
+		snprintf(err, nerr, "%s: no such directory", in);
+		return -1;
+	}
+	dirs.nbind++;
+	return 0;
+}
+
 /*
  * bindfile binds the host's file at path, which names it, read as a WAV
  * file decoded with coded: 0, or -1 with the reason in err.
@@ -1019,6 +1045,19 @@ classic(const char *dir, const char *rel, char *out, size_t n)
 	return under(dir, name, out, n, 0);
 }
 
+/* The image's path of r, below b, a bind of an image's directory, into out: 0, or -1 where its n bytes cannot hold it. */
+static int
+imagepath(Bind *b, const char *r, char *out, int n)
+{
+	int k;
+
+	if (b->in[0] == 0 || r[0] == 0)
+		k = snprintf(out, n, "%s%s", b->in, r);
+	else
+		k = snprintf(out, n, "%s/%s", b->in, r);
+	return k >= 0 && k < n ? 0 : -1;
+}
+
 /* Where rel lies in the first bind, on the CD's drive with cd set, that holds it: 0 if found. */
 static int
 locate(int cd, const char *rel, Place *p)
@@ -1061,9 +1100,10 @@ locate(int cd, const char *rel, Place *p)
 			}
 			continue;
 		}
-		snprintf(r, sizeof r, "%s", q);
+		if (imagepath(b, q, r, sizeof r) < 0)
+			continue;
 		p->dir = 0;
-		if ((p->track = tracknum(r)) != 0 && (n = imageaudio(b->img, p->track)) != 0
+		if (b->in[0] == '\0' && (p->track = tracknum(r)) != 0 && (n = imageaudio(b->img, p->track)) != 0
 		&& n <= (UINT32_MAX - Wavhead) / Raw) {
 			p->size = Wavhead + n*Raw;
 			return 0;
@@ -2576,17 +2616,33 @@ dosmatch(const char *pat, const char *name)
 	return match(pd + 1, strlen(pd + 1), nd != NULL ? nd + 1 : "", nd != NULL ? strlen(nd + 1) : 0);
 }
 
-/* Whether a host's name is one DOS could hold: 8.3, without a separator or a space. */
+enum
+{
+	N83 = 12,	/* an 8.3 name's longest */
+	Nsave = Nname-1 - (int)(sizeof privstart - 1) - (int)(sizeof privend - 1),	/* SAVE's longest, whose private name a host's 255 bytes hold */
+};
+
+/*
+ * Whether a search gives a host's name: of max characters at most, one
+ * a DOS path names (without a \, / or :, which the game's paths read as
+ * a directory or a drive, nor . or ..), no private file's, and where
+ * max is N83 one DOS could hold, 8.3 without a space.
+ */
 static int
-isdos(const char *name)
+findable(const char *name, size_t max)
 {
 	const char *d;
 	size_t n;
 
-	if (strpbrk(name, "\\/: ") != NULL || name[0] == '.')
+	n = strlen(name);
+	if (n > max || strpbrk(name, "\\/:") != NULL || strcmp(name, ".") == 0 || strcmp(name, "..") == 0
+	|| isprivate(name))
+		return 0;
+	if (max != N83)
+		return 1;
+	if (strchr(name, ' ') != NULL || name[0] == '.')
 		return 0;
 	d = strchr(name, '.');
-	n = strlen(name);
 	if (d == NULL)
 		return n <= 8;
 	return d - name <= 8 && strchr(d + 1, '.') == NULL && strlen(d + 1) <= 3;
@@ -2594,10 +2650,11 @@ isdos(const char *name)
 
 /*
  * An entry found, its date and time DOS's words, kept where it is the
- * first of its name whatever its case, in upper case as DOS gave it.
+ * first of its name whatever its case, in upper case as DOS gave it
+ * where the search's names are 8.3 (max N83).
  */
 static void
-keepfound(const char *name, uint8_t attrib, uint32_t size, uint16_t date, uint16_t time)
+keepfound(const char *name, size_t max, uint8_t attrib, uint32_t size, uint16_t date, uint16_t time)
 {
 	Found *f;
 	size_t i, n;
@@ -2617,7 +2674,8 @@ keepfound(const char *name, uint8_t attrib, uint32_t size, uint16_t date, uint16
 	}
 	f = &found[nfound++];
 	snprintf(f->name, sizeof f->name, "%s", name);
-	watcomstrupr(f->name);
+	if (max == N83)
+		watcomstrupr(f->name);
 	f->attrib = attrib;
 	f->size = size;
 	f->date = date;
@@ -2630,30 +2688,31 @@ keepfound(const char *name, uint8_t attrib, uint32_t size, uint16_t date, uint16
  * a time localtime cannot give, as mingw's before 1970, DOS's first day.
  */
 static void
-addfound(const char *name, uint8_t attrib, uint32_t size, time_t mtime)
+addfound(const char *name, size_t max, uint8_t attrib, uint32_t size, time_t mtime)
 {
 	struct tm *tm;
 	int y;
 
 	tm = localtime(&mtime);
 	if (tm == NULL) {
-		keepfound(name, attrib, size, 1<<5 | 1, 0);
+		keepfound(name, max, attrib, size, 1<<5 | 1, 0);
 		return;
 	}
 	y = tm->tm_year < 80 ? 0 : tm->tm_year - 80;
 	if (y > 127)
 		y = 127;
-	keepfound(name, attrib, size, (uint16_t)(y<<9 | (tm->tm_mon + 1)<<5 | tm->tm_mday),
+	keepfound(name, max, attrib, size, (uint16_t)(y<<9 | (tm->tm_mon + 1)<<5 | tm->tm_mday),
 		(uint16_t)(tm->tm_hour<<11 | tm->tm_min<<5 | tm->tm_sec/2));
 }
 
 /*
- * The entries of the host's directory dir whose names match pat, the
- * directories too where subdirs is set, but for a name whose path the
- * port's paths cannot hold, which no lookup reaches.
+ * The entries of the host's directory dir whose names match pat, of max
+ * characters at most (findable), the directories too where subdirs is
+ * set, but for a name whose path the port's paths cannot hold, which no
+ * lookup reaches.
  */
 static void
-scan(const char *dir, const char *pat, int subdirs)
+scan(const char *dir, const char *pat, int subdirs, size_t max)
 {
 	char file[Npath];
 	struct stat st;
@@ -2664,7 +2723,7 @@ scan(const char *dir, const char *pat, int subdirs)
 	if (d == NULL)
 		return;
 	while ((e = readdir(d)) != NULL) {
-		if (!isdos(e->d_name) || !dosmatch(pat, e->d_name))
+		if (!findable(e->d_name, max) || !dosmatch(pat, e->d_name))
 			continue;
 		if (snprintf(file, sizeof file, "%s/%s", dir, e->d_name) >= (int)sizeof file)
 			continue;
@@ -2672,9 +2731,9 @@ scan(const char *dir, const char *pat, int subdirs)
 			continue;
 		if (S_ISDIR(st.st_mode)) {
 			if (subdirs)
-				addfound(e->d_name, _A_SUBDIR, 0, st.st_mtime);
+				addfound(e->d_name, max, _A_SUBDIR, 0, st.st_mtime);
 		} else
-			addfound(e->d_name, _A_ARCH, (uint32_t)st.st_size, st.st_mtime);
+			addfound(e->d_name, max, _A_ARCH, (uint32_t)st.st_size, st.st_mtime);
 	}
 	closedir(d);
 }
@@ -2686,6 +2745,7 @@ struct Search
 {
 	const char	*pat;
 	int	subdirs;
+	size_t	max;
 };
 
 /* An entry of a CD's image, kept where the search takes it. */
@@ -2695,24 +2755,24 @@ imagefound(void *arg, char *name, int dir, uint32_t size, uint16_t date, uint16_
 	Search *s;
 
 	s = arg;
-	if (!isdos(name) || !dosmatch(s->pat, name) || (dir && !s->subdirs))
+	if (!findable(name, s->max) || !dosmatch(s->pat, name) || (dir && !s->subdirs))
 		return;
-	keepfound(name, dir ? _A_SUBDIR : _A_ARCH, size, date, time);
+	keepfound(name, s->max, dir ? _A_SUBDIR : _A_ARCH, size, date, time);
 }
 
 /* The entries of the view's directory d whose names match pat, as scan finds them on the disk. */
 static void
-scanview(Entry *d, const char *pat, int subdirs)
+scanview(Entry *d, const char *pat, int subdirs, size_t max)
 {
 	Entry *e;
 
 	for (e = d->sub; e != NULL; e = e->next) {
-		if (!isdos(e->name) || !dosmatch(pat, e->name))
+		if (!findable(e->name, max) || !dosmatch(pat, e->name))
 			continue;
 		if (e->state == Edisk || e->state == Ebytes)
-			addfound(e->name, _A_ARCH, e->len, e->mtime);
+			addfound(e->name, max, _A_ARCH, e->len, e->mtime);
 		else if (e->state == Edir && subdirs)
-			addfound(e->name, _A_SUBDIR, 0, e->mtime);
+			addfound(e->name, max, _A_SUBDIR, 0, e->mtime);
 	}
 }
 
@@ -2738,7 +2798,7 @@ entryof(const char *path, const char *rel)
  * there, a file bound alone or the directory of another bind.
  */
 static void
-scanbinds(int cd, const char *rel, const char *pat, int subdirs)
+scanbinds(int cd, const char *rel, const char *pat, int subdirs, size_t max)
 {
 	char r[Ndos], host[Npath];
 	const char *q, *e;
@@ -2748,24 +2808,25 @@ scanbinds(int cd, const char *rel, const char *pat, int subdirs)
 
 	s.pat = pat;
 	s.subdirs = subdirs;
+	s.max = max;
 	for (b = dirs.bind; b < dirs.bind + dirs.nbind; b++) {
 		if (b->cd != cd)
 			continue;
-		if ((e = entryof(b->path, rel)) != NULL && isdos(e) && dosmatch(pat, e)) {
+		if ((e = entryof(b->path, rel)) != NULL && findable(e, max) && dosmatch(pat, e)) {
 			if (b->text != NULL)
-				keepfound(e, _A_ARCH, (uint32_t)strlen(b->text), 0, 0);
+				keepfound(e, max, _A_ARCH, (uint32_t)strlen(b->text), 0, 0);
 			else if (b->file && !b->coded && stat(b->dir, &st) == 0)
-				addfound(e, _A_ARCH, (uint32_t)st.st_size, st.st_mtime);
+				addfound(e, max, _A_ARCH, (uint32_t)st.st_size, st.st_mtime);
 			else if (!b->file && subdirs)
-				keepfound(e, _A_SUBDIR, 0, 0, 0);
+				keepfound(e, max, _A_SUBDIR, 0, 0, 0);
 		}
 		if (b->file || (q = below(b->path, rel)) == NULL)
 			continue;
 		if (b->img != NULL) {
-			snprintf(r, sizeof r, "%s", q);
-			imagelist(b->img, r, imagefound, &s);
+			if (imagepath(b, q, r, sizeof r) == 0)
+				imagelist(b->img, r, imagefound, &s);
 		} else if (under(b->dir, q, host, sizeof host, 0) == 0)
-			scan(host, pat, subdirs);
+			scan(host, pat, subdirs, max);
 	}
 }
 
@@ -2828,10 +2889,15 @@ nextfound(struct find_t *ft)
  * _dos_findfirst is DOS's search: the files of the pattern's directory
  * whose names match it, and its subdirectories where attr asks for
  * them, or the CD's volume alone for _A_VOLID. In C:\LBA2 the
- * preferences and the binds make one, and on the CD the binds. DOS gave
- * the entries in the directory's order: here they come sorted by name
- * whatever its case, every one of them, the same on every system, so
- * that a replay sees the same lists. A pattern too long for a path is
+ * preferences and the binds make one, and on the CD the binds. In
+ * C:\LBA2\SAVE, where the saves lie, a name runs to Nsave characters in
+ * its own case, as the Windows build's run-time gave the 1997 game's and
+ * the Classic's give it, which names a save's file after the name it is
+ * saved under. Elsewhere a name fits 8.3 and comes in upper case, as DOS
+ * gave it, as the voice cache's names are sized for (InitVoiceFile). DOS
+ * gave the entries in the directory's order: here they come sorted by
+ * name whatever its case, every one of them, the same on every system,
+ * so that a replay sees the same lists. A pattern too long for a path is
  * DOS's path not found.
  */
 unsigned
@@ -2839,6 +2905,7 @@ _dos_findfirst(const char *pattern, unsigned attr, struct find_t *ft)
 {
 	char abs[Ndos], dir[Ndos+3], rel[Ndos], host[Npath], label[13], *pat, *p;
 	Entry *vd, *ve;
+	size_t max;
 	int d;
 
 	nfound = 0;
@@ -2849,7 +2916,7 @@ _dos_findfirst(const char *pattern, unsigned attr, struct find_t *ft)
 	if (attr & _A_VOLID) {
 		if (d == Cddrive) {
 			cdlabel(label, sizeof label);
-			keepfound(label, _A_VOLID, 0, 0, 0);
+			keepfound(label, N83, _A_VOLID, 0, 0, 0);
 		}
 		return nextfound(ft);
 	}
@@ -2859,19 +2926,20 @@ _dos_findfirst(const char *pattern, unsigned attr, struct find_t *ft)
 	switch (where(dir, rel, sizeof rel)) {
 	case Wcroot:
 		if ((attr & _A_SUBDIR) && dosmatch(pat, "LBA2"))
-			addfound("LBA2", _A_SUBDIR, 0, 0);
+			addfound("LBA2", N83, _A_SUBDIR, 0, 0);
 		break;
 	case Wcd:
-		scanbinds(1, rel, pat, attr & _A_SUBDIR);
+		scanbinds(1, rel, pat, attr & _A_SUBDIR, N83);
 		break;
 	case Wgame:
+		max = watcomstricmp(rel, "SAVE") == 0 ? Nsave : N83;
 		if (keeping()) {
 			walk(rel, host, sizeof host, 0, &vd, &ve);
 			if (ve != NULL && ve->state == Edir)
-				scanview(ve, pat, attr & _A_SUBDIR);
+				scanview(ve, pat, attr & _A_SUBDIR, max);
 		} else if (under(dirs.pref, rel, host, sizeof host, 0) == 0)
-			scan(host, pat, attr & _A_SUBDIR);
-		scanbinds(0, rel, pat, attr & _A_SUBDIR);
+			scan(host, pat, attr & _A_SUBDIR, max);
+		scanbinds(0, rel, pat, attr & _A_SUBDIR, max);
 		break;
 	default:
 		return Nodir;
