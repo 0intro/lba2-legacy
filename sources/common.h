@@ -208,7 +208,7 @@ typedef	struct	{
 
 #define VIEW_X0         -50
 #define VIEW_Y0         -30
-#define VIEW_X1         680
+#define VIEW_X1         (LARGEUR_ECRAN+40)
 #define VIEW_Y1         580
 
 // Type de cube
@@ -492,8 +492,11 @@ typedef	struct	{
 #define	MAX_TRI	(MAX_OBJETS+MAX_FLAGS+MAX_EXTRAS)
 #endif  // COMPILATOR
 
-#else
+#elif	defined(__WATCOMC__)
 #define	MAX_TRI	(MAX_OBJETS+MAX_EXTRAS+MAX_DARTS+MAX_FLOWS)
+#else
+// FEATURE: an entry for each that AffScene sorts, 3 an actor, 2 an extra or a dart, 1 a flow, as the wide screen draws more. The port's own.
+#define	MAX_TRI	(3*MAX_OBJETS+2*MAX_EXTRAS+2*MAX_DARTS+MAX_FLOWS)
 #endif
 
 /*──────────────────────────────────────────────────────────────────────────*/

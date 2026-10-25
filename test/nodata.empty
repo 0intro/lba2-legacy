@@ -75,6 +75,10 @@ DisableWindowsKeys: 1
 ; The whole display (1) or a window (0)
 FullScreen: 1
 
+; The screen 480 lines high and as wide as the display's shape (1),
+; or 640x480 (0)
+WideScreen: 1
+
 ; The Classic's controls, its bindings of the keys and of a pad, which
 ; the option menu's Controls set (1), or the 1997 game's keys alone (0)
 GamePad: 1

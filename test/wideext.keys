@@ -1,0 +1,31 @@
+# The wide screen in an exterior, recorded with -D 1920x1080, -f holding
+# a save of scene 56, Desert Island's sand, and -k 'WideScreen: 1': the
+# main menu's Load takes the save, Twinsen walks on the sand, turning
+# left, the terrain and the sea across the screen, then the inventory
+# over the scene.
+
+sleep 20
+shot menu
+key Down
+sleep 1
+key Return
+sleep 3
+shot list
+key Return
+sleep 10
+shot scene
+down Up
+sleep 2
+down Left
+sleep 1.5
+up Left
+sleep 2
+shot left
+up Up
+sleep 2
+key Shift_L
+sleep 3
+shot inventory
+key Escape
+sleep 3
+shot end

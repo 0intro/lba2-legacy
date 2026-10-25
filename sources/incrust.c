@@ -147,6 +147,9 @@ S32	SpriteBulle = SPRITE_BULLE_RIGHT ;
 
 void	DrawBulle( S32 numobj )
 {
+	// FEATURE: the bubble by its speaker across the wide screen. The port's own.
+	pushscreen() ;
+
 	PtrProjectPoint(	ListObjet[numobj].Obj.X,
 				ListObjet[numobj].Obj.Y + ListObjet[numobj].YMax,
 				ListObjet[numobj].Obj.Z ) ;
@@ -174,6 +177,8 @@ void	DrawBulle( S32 numobj )
 	}
 
 	UnsetClip() ;
+
+	poparea() ;
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/

@@ -1,0 +1,20 @@
+# A save loaded at another width, recorded with -D 1920x1080 and -f
+# holding the files saveload left, its save made at 640x480: with -k
+# 'WideScreen: 1' the save made at 640x480 loads at 848x480, and with
+# -k 'WideScreen: 0' and the files widesaves left, the save made at
+# 848x480 loads at 640x480 (narrowload). The main menu, its first entry
+# Resume game, takes its third, Load, which lists the save, its picture
+# the same at either width, and Return grows the scene out of it.
+
+sleep 20
+shot menu
+key Down
+sleep 1
+key Down
+sleep 1
+key Return
+sleep 3
+shot list
+key Return
+sleep 10
+shot loaded

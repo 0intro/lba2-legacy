@@ -5,9 +5,9 @@
 #
 #     test/sweep saves
 #     test/sweep dos [-c cpu] [scene...]
-#     test/sweep port [-c cpu] [-x exe] [scene...]
+#     test/sweep port [-c cpu] [-s WxH] [-x exe] [scene...]
 #     test/sweep compare [-c cpu] [-x exe] [scene...]
-#     test/sweep check [-c cpu] [-x exe] [scene...]
+#     test/sweep check [-c cpu] [-s WxH] [-x exe] [scene...]
 #
 # Everything goes to $LBA2TMP/sweep. saves makes a save for each of the
 # 222 scenes of SCENE.HQR (saves/NNN.LBA, tools/scenesave.py): the
@@ -15,9 +15,9 @@
 # saveload.out/SAVE/current.lba, a new game in Twinsen's house, Zoe's
 # first words heard) in the scene from its own start, and beside them
 # saves/lba2.cfg, the CD's LBA2.CFG in English as tools/dosrun sets it.
-# The port's preferences take it with the keys of the play at 1997's
-# values, GamePad, AutoCameraCenter, SeamlessCubeChange and
-# RaiseMagicAddPenguins at 0, as LBA2.DOS plays.
+# The port's preferences take it with the keys of the screen and the
+# play at 1997's values, WideScreen, GamePad, AutoCameraCenter,
+# SeamlessCubeChange and RaiseMagicAddPenguins at 0, as LBA2.DOS plays.
 # The game loads a save named as its first parameter, LBA2 SCENE.LBA,
 # after the two logos and without the menu, and plays it untouched.
 # dos's shots come from the saves as they are, and each record of
@@ -64,6 +64,10 @@
 # integers. The results of fpu and int go to dos-fpu, port-fpu,
 # review-fpu and report-fpu.
 #
+# With -s, port and check play the port on a display of WxH with
+# lba2.cfg's WideScreen at 1, its screen as wide as that shape: 848 by
+# 480 for 1920x1080. Its sums go to port-WxH, apart from DOSBox's 640x480.
+#
 # Scenes are numbered 0 to 221. None named means all. exe is a Linux
 # build, build/linux-amd64-gcc/lba2 by default: the replays start it as
 # it is. The game's files are the EU CD's, unpacked in
@@ -87,8 +91,8 @@ FRAME=948x711+166+124	# DOSBox's frame in our Xephyr's 1280x960
 HD=$LBA2TMP/dos/run/LBA2	# the install tools/dosrun makes
 
 usage() {
-	echo "usage: sweep saves | dos [-c cpu] [scene...] | port [-c cpu] [-x exe] [scene...]" >&2
-	echo "       sweep compare [-c cpu] [-x exe] [scene...] | check [-c cpu] [-x exe] [scene...]" >&2
+	echo "usage: sweep saves | dos [-c cpu] [scene...] | port [-c cpu] [-s WxH] [-x exe] [scene...]" >&2
+	echo "       sweep compare [-c cpu] [-x exe] [scene...] | check [-c cpu] [-s WxH] [-x exe] [scene...]" >&2
 	exit 2
 }
 
@@ -97,13 +101,16 @@ cmd=$1
 shift
 exe=$REPO/build/linux-amd64-gcc/lba2
 cpu=mmx
-while [[ ${1:-} == -[cx] ]]; do
+disp=
+while [[ ${1:-} == -[csx] ]]; do
 	case $1 in
 	-c) [[ -n ${2:-} ]] || usage; cpu=$2 ;;
+	-s) [[ -n ${2:-} ]] || usage; disp=$2 ;;
 	-x) exe=$(cd -- "$(dirname -- "${2:?}")" && pwd)/$(basename -- "$2") ;;
 	esac
 	shift 2
 done
+[[ -z $disp || ($disp =~ ^[1-9][0-9]*x[1-9][0-9]*$ && ($cmd == port || $cmd == check)) ]] || usage
 # the parameters after the save's, and the results' suffix
 case $cpu in
 mmx) params=() sfx= ;;
@@ -111,7 +118,7 @@ fpu) params=(/CpuMMX=0) sfx=-fpu ;;
 int) params=(/CpuFPU=0) sfx=-int ;;
 *) usage ;;
 esac
-D=dos$sfx P=port$sfx REVIEW=review$sfx REPORT=report$sfx
+D=dos$sfx P=port$sfx${disp:+-$disp} REVIEW=review$sfx REPORT=report$sfx
 [[ $exe != *.exe ]] || { echo "sweep: $exe: the replays run a Linux build alone" >&2; exit 1; }
 [[ $cmd == saves || $cmd == dos || -x $exe ]] || { echo "sweep: no $exe: make it or give -x" >&2; exit 1; }
 [[ -d $CD/LBA2 ]] || { echo "sweep: no $CD/LBA2" >&2; exit 1; }
@@ -139,12 +146,13 @@ saves() {
 }
 
 # pref dir scene: the port's preferences for a scene's save, the keys
-# of the play at 1997's values
+# of the screen and the play at 1997's values, WideScreen at 1 with -s
 pref() {
 	rm -rf -- "$1"
 	mkdir -p "$1/SAVE"
 	cp "$SW/saves/lba2.cfg" "$1/"
-	printf 'GamePad: 0\r\nAutoCameraCenter: 0\r\nSeamlessCubeChange: 0\r\nRaiseMagicAddPenguins: 0\r\n' >> "$1/lba2.cfg"
+	printf 'WideScreen: %d\r\nGamePad: 0\r\nAutoCameraCenter: 0\r\nSeamlessCubeChange: 0\r\nRaiseMagicAddPenguins: 0\r\n' \
+		"$((${#disp} > 0))" >> "$1/lba2.cfg"
 	cp "$SW/saves/$2.LBA" "$1/SAVE/SCENE.LBA"
 }
 
@@ -159,7 +167,7 @@ screens() {
 play() {
 	pref "$RUN/pref" "$1"
 	SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$exe" -g "$CD/LBA2" -c "$CD" -p "$RUN/pref" \
-		-i "$SW/port.in" -s "$2" ${3:+-S "$3"} SCENE.LBA "${params[@]}" > "$RUN/log" 2>&1
+		${disp:+-D "$disp"} -i "$SW/port.in" -s "$2" ${3:+-S "$3"} SCENE.LBA "${params[@]}" > "$RUN/log" 2>&1
 }
 
 # dosplay scene dir keys: the scene's save on LBA2.DOS in the kept

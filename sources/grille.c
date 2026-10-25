@@ -20,7 +20,7 @@ extern	S32	XS0,YS0,XS1,YS1,XS2,YS2,XS3,YS3 ;	// bezier.c
 S32	XpOrgw ;
 S32	YpOrgw ;
 
-#define	NB_COLON	28
+#define	NB_COLON	(MAX_SCREEN_X/24+2)
 #define	MAX_BRICK	150
 
 S16	NbBrickColon[NB_COLON] ;
@@ -569,14 +569,14 @@ void	DrawOverBrick( S32 xm, S32 ym, S32 zm )
 	S32		xw, yw, zw ;
 	S32		recouvre ;
 
-	startcol = (ClipXMin+24)/24-1 ;
-	endcol = (ClipXMax+24)/24 ;
+	startcol = (BRICKX(ClipXMin)+24)/24-1 ;
+	endcol = (BRICKX(ClipXMax)+24)/24 ;
 
 	for( col = startcol; col <= endcol; col++ )
 	{
 		ptrlbc = &ListBrickColon[col][0] ;
 
-		colscreen = col*24-24 ;
+		colscreen = col*24-24+COLONNE_X ;
 
 		for( i=0; i<NbBrickColon[col]; i++ )
 		{
@@ -635,14 +635,14 @@ void	DrawOverBrick3( S32 xm, S32 ym, S32 zm, S32 ymax )
 	S32		col, i ;
 	S32		startcol, endcol ;
 
-	startcol = (ClipXMin+24)/24-1 ;
-	endcol = (ClipXMax+24)/24 ;
+	startcol = (BRICKX(ClipXMin)+24)/24-1 ;
+	endcol = (BRICKX(ClipXMax)+24)/24 ;
 
 	for( col = startcol; col <= endcol; col++ )
 	{
 		ptrlbc = &ListBrickColon[col][0] ;
 
-		colscreen = col*24-24 ;
+		colscreen = col*24-24+COLONNE_X ;
 
 		for( i=0; i<NbBrickColon[col]; i++, ptrlbc++ )
 		{
@@ -689,14 +689,14 @@ void	DrawOverBrickCage( S32 xm, S32 ym, S32 zm )
 	S32		col, i ;
 	S32		startcol, endcol ;
 
-	startcol = (ClipXMin+24)/24-1 ;
-	endcol = (ClipXMax+24)/24 ;
+	startcol = (BRICKX(ClipXMin)+24)/24-1 ;
+	endcol = (BRICKX(ClipXMax)+24)/24 ;
 
 	for( col = startcol; col <= endcol; col++ )
 	{
 		ptrlbc = &ListBrickColon[col][0] ;
 
-		colscreen = col*24-24 ;
+		colscreen = col*24-24+COLONNE_X ;
 
 		for( i=0; i<NbBrickColon[col]; i++, ptrlbc++ )
 		{
@@ -749,14 +749,14 @@ void	AffBrickBlock( S32 block, S32 brick, S16 x, S16 y, S16 z )
 	{
 		Map2Screen( x-StartXCube, y-StartYCube, z-StartZCube )	;
 
-		if( XScreen >= -24
-		AND XScreen < 640
+		if( XScreen >= COLONNE_X-24
+		AND XScreen < LARGEUR_ECRAN
 		AND YScreen >= -38
 		AND YScreen < 480 )
 		{
 			AffGraph( numbrick-1, XScreen, YScreen, BufferBrick ) ;
 
-			col = (XScreen+24)/24 ; /* 48 / 2 colonne intercalée */
+			col = (BRICKX(XScreen)+24)/24 ; /* 48 / 2 colonne intercalée */
 
 			nb = NbBrickColon[col] ;
 
@@ -842,12 +842,12 @@ void	AffBrickBlockColon( S32 block, S32 brick, S16 x, S16 y, S16 z )
 	{
 		Map2Screen( x-StartXCube, y-StartYCube, z-StartZCube )	;
 
-		if( XScreen >= -24
-		AND XScreen < 640
+		if( XScreen >= COLONNE_X-24
+		AND XScreen < LARGEUR_ECRAN
 		AND YScreen >= -38
 		AND YScreen < 480 )
 		{
-			col = (XScreen+24)/24 ; /* 48 / 2 colonne intercalée */
+			col = (BRICKX(XScreen)+24)/24 ; /* 48 / 2 colonne intercalée */
 
 			nb = NbBrickColon[col] ;
 
@@ -935,8 +935,8 @@ void	AffBrickBlockOnly( S32 block, S32 brick, S16 x, S16 y, S16 z )
 	{
 		Map2Screen( x-StartXCube, y-StartYCube, z-StartZCube )	;
 
-		if( XScreen >= -24
-		AND XScreen < 640
+		if( XScreen >= COLONNE_X-24
+		AND XScreen < LARGEUR_ECRAN
 		AND YScreen >= -38
 		AND YScreen < 480 )
 		{
@@ -999,7 +999,7 @@ void	AffOneBrick( S32 x, S32 y, S32 z )
 	S16	zdeb ;
 	U8	codejeu	;
 
-	xmin = 639 ;
+	xmin = LARGEUR_ECRAN-1 ;
 	ymin = 479 ;
 	xmax = 0 ;
 	ymax = 0 ;

@@ -10,6 +10,13 @@
 
 #define	SIZE_Z_BUFFER	(640*480*2)
 
+#ifdef	__WATCOMC__
+#define	SIZE_Z_SCREEN	SIZE_Z_BUFFER
+#else
+// FEATURE: the z-buffer's bytes for the wide screen's lines, its buffer made for the widest (mem.c). The port's own.
+#define	SIZE_Z_SCREEN	(Screen_X*480*2)
+#endif
+
 
 #ifdef __cplusplus
 extern "C" {

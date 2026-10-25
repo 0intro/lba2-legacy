@@ -431,6 +431,7 @@ void	InitHoloPlan(void)
 	else	id = HQR_BEGIN_MAP+(2*ZoomedIsland)	;
 
 	Load_HQR( HOLO_HQR_NAME, Log, id )	;
+	windowpicture( Log ) ;
 
 	Load_HQR( HOLO_HQR_NAME, buffer, id+1 )	;
 

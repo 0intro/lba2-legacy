@@ -1029,7 +1029,7 @@ void	HoloGlobe(S32 planet)
 		// Clear une bande du ZBuffer
 		memset( (PtrZBuffer+TabOffLine[ZBufYMin]),// PtrZBuffer est un (U16 *)
 			255,
-			(ZBufYMax-ZBufYMin+1)*640*2 );	// Clear ZBuffer
+			(ZBufYMax-ZBufYMin+1)*LARGEUR_ECRAN*2 );	// Clear ZBuffer
 
 		ClearZBufMinMax() ;
 

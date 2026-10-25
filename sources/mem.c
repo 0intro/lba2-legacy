@@ -126,6 +126,17 @@ void   InitMainBuffer( void )
 
 	AdjustLba2Mem() ;
 
+#ifndef	__WATCOMC__
+	/*
+	 * FEATURE: the screens and the z-buffer made for the widest screen
+	 * of the run, LARGEUR_MAX wide. The port's own.
+	 */
+	ListMem[MEM_SCREEN_AUX].Size = LARGEUR_MAX*480+RECOVER_AREA ;
+	ListMem[MEM_BUFSPEAK].Size = LARGEUR_MAX*480+RECOVER_AREA ;
+	ListMem[MEM_SCREEN].Size = LARGEUR_MAX*480+RECOVER_AREA ;
+	ListMem[MEM_PTR_ZBUFFER].Size = __max( ListMem[MEM_PTR_ZBUFFER].Size, LARGEUR_MAX*480*2 ) ;
+#endif
+
 	// Calcule mémoire nécessaire pour tous les buffers
 
 	SizeOfMemAllocated = 0 ;

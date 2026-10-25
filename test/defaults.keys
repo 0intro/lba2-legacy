@@ -1,0 +1,47 @@
+# The defaults, sys/lba2.cfg's values where lba2.cfg leaves the port's
+# keys out, recorded with -D 1920x1080 and -f holding sys/lba2.cfg's
+# 1997 keys alone as lba2.cfg and a save of scene 56, Desert Island's
+# sand. The main menu's Load lists the save, which loads on the wide
+# screen of 848x480 (WideScreen), the arrows through the Classic's
+# bindings (GamePad). Twinsen walks across the border of scene 57 to
+# the foot of its cliff, crossing 16 units from the edge
+# (SeamlessCubeChange), the camera gliding behind him
+# (AutoCameraCenter), turns and walks back into scene 56. Alt+F4 leaves
+# the game going (DisableAltF4), and F4 then opens the Classic's option
+# pages (AdvancedOptions), which Escape shuts. shipped derives from
+# this record with each of the port's keys set as sys/lba2.cfg sets
+# it, the same screens.
+
+sleep 20
+shot menu
+key Down
+sleep 1
+key Return
+sleep 3
+shot list
+key Return
+sleep 10
+shot scene
+down Up
+sleep 4
+up Up
+sleep 1
+shot cliff
+down Left
+sleep 2.1
+up Left
+sleep 0.5
+down Up
+sleep 4
+up Up
+sleep 2
+shot back
+key alt+F4
+sleep 3
+shot altf4
+key F4
+sleep 3
+shot options
+key Escape
+sleep 3
+shot resumed

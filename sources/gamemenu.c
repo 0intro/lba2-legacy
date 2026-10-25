@@ -3,8 +3,22 @@
 /*══════════════════════════════════════════════════════════════════════════*
  *══════════════════════════════════════════════════════════════════════════*/
 
+#ifdef	__WATCOMC__
 #define HAUTEUR_STANDARD        50
 #define MENU_SPACE              6
+#else
+/*
+ * FEATURE: a menu's entries 50 lines high and 6 apart, or 46 and 4 on
+ * a page of nine, the Advanced options with the wide screen's switch
+ * and Display text, which the screen's 480 lines hold (DrawGameMenu).
+ * The port's own.
+ */
+#define HAUTEUR_STANDARD        MenuHeight
+#define MENU_SPACE              MenuSpace
+
+static  S32     MenuHeight = 50 ;
+static  S32     MenuSpace = 6 ;
+#endif
 
 #define COUL_TEXT_MENU          LBAWHITE        // trouver blanc palette jeu
 #define COUL_LETTER_INPUT       LBAWHITE
@@ -123,17 +137,28 @@ U16     GameControlsMenu[] = {
 #define MENU_ADV_CENTER         4
 #define MENU_ADV_VIDEO          5
 #define MENU_ADV_FULL_SCREEN    6
-#define MENU_ADV_DISPLAY_TEXT   7
+#define MENU_ADV_WIDE_SCREEN    7
+#define MENU_ADV_DISPLAY_TEXT   (AdvancedEntries-1)
+
+/*
+ * FEATURE: the Advanced options' entries, Display text the last: 9 with
+ * Widescreen display, 8 where the display is 4:3 or narrower and
+ * InitAdvancedMenu takes it out. The port's own.
+ */
+static  S32     AdvancedEntries = 9 ;
 
 /*
  * FEATURE: the Advanced options with AdvancedOptions, TLBA2C.exe
  * 0x8556f0: the switches of 1997's option menu, with the camera's
  * centring, the Classic's texts 11 and 12, and the whole display, its
  * texts 13 and 14. Taken from the Classic 3.2.4.
+ *
+ * FEATURE: Widescreen display after Fullscreen display, the port's own
+ * texts 0x2000 and 0x2001. The port's own.
  */
 U16     GameAdvancedMenu[] = {
 			0,      // selected
-			8,      // nb entries
+			9,      // nb entries
 			260,    // y center
 			0,      // .dia num
 
@@ -144,8 +169,24 @@ U16     GameAdvancedMenu[] = {
 			0, 0x100B,	// Camera centering manual/auto
 			0, 27,	// Video FullScreen ON/OFF
 			0, 0x100D,	// Fullscreen display ON/OFF
+			0, 0x2001,	// Widescreen display ON/OFF
 			0, 16,  // Afficher les Textes ON/OFF
 				} ;
+
+/*
+ * InitAdvancedMenu: Widescreen display out of the Advanced options where
+ * the display is 4:3 or narrower, which gives the screen 640x480 at
+ * either choice, Display text taking its place.
+ */
+void    InitAdvancedMenu( void )
+{
+        if( Wide_X==640 )
+        {
+                GameAdvancedMenu[4+MENU_ADV_WIDE_SCREEN*2] = GameAdvancedMenu[4+MENU_ADV_WIDE_SCREEN*2+2] ;
+                GameAdvancedMenu[4+MENU_ADV_WIDE_SCREEN*2+1] = GameAdvancedMenu[4+MENU_ADV_WIDE_SCREEN*2+3] ;
+                AdvancedEntries = 8 ;
+        }
+}
 #endif
 
 U16     SavedConfirmMenu[] = {
@@ -252,7 +293,7 @@ S32     SelectPlayer = 0 ;
 
 void    Init3DView( void )
 {
-        SetIsoProjection( 320-8-1, 240 )                ;
+        SetIsoProjection( CENTRE_ECRAN_X-8-1, 240 )     ;
         SetPosCamera( 0,0,0 )                           ;
         SetAngleCamera( 0,0,0 )                         ;
         SetLightVector( AlphaLight, BetaLight, 0 )      ;
@@ -1113,7 +1154,7 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
 
         CopyScreen( Screen, Log ) ;
 
-        if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+        if( FlagShadeMenu )     shadescreen( SCREEN_SHADE_LVL ) ;
 
 #ifdef  DEBUG_TOOLS
         if( mess&0x80000000 )   // chargement d'un bug
@@ -1439,7 +1480,7 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
 #endif
                 {
                         CopyScreen( Screen, Log ) ;
-                        if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                        if( FlagShadeMenu )     shadescreen( SCREEN_SHADE_LVL ) ;
                         BoxStaticFullflip() ;
 
                         if( DeleteSavedGame() )
@@ -1468,7 +1509,7 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
                         }
 
                         CopyScreen( Screen, Log ) ;
-                        if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                        if( FlagShadeMenu )     shadescreen( SCREEN_SHADE_LVL ) ;
                         BoxStaticFullflip() ;
 
                         flag = 1 ;      // redraw menu
@@ -1595,7 +1636,7 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
         if( flagflip )
         {
                 CopyScreen( Screen, Log ) ;
-                if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                if( FlagShadeMenu )     shadescreen( SCREEN_SHADE_LVL ) ;
                 BoxStaticFullflip() ;
         }
 
@@ -1832,7 +1873,7 @@ void    DrawOneChoice( S32 x, S32 y, S32 type, S32 num, S32 select )
          * Spanish in English beside the others' own names. The page names
          * them by TabLanguage, Español among them.
          */
-        if( num & 0x1000 )
+        if( num & 0x3000 )
         {
                 if( type==8 )
                 {
@@ -1903,6 +1944,12 @@ void    DrawGameMenu( U16 *ptrmenu, S32 justone )
 
         nb = *ptrmenu++ ;
 
+#ifndef	__WATCOMC__
+        // FEATURE: a page of nine 46 lines high and 4 apart, which 480 lines hold. The port's own.
+        MenuHeight = nb>8 ? 46 : 50 ;
+        MenuSpace = nb>8 ? 4 : 6 ;
+#endif
+
         y = *ptrmenu++ ;
 
         ptrmenu++ ;     // dial num
@@ -1949,6 +1996,11 @@ void    DrawGameMenu( U16 *ptrmenu, S32 justone )
 
 #ifdef  DEMO
         if( mainmenu )  CoulTextMenu = COUL_TEXT_MENU ;
+#endif
+
+#ifndef	__WATCOMC__
+        MenuHeight = 50 ;
+        MenuSpace = 6 ;
 #endif
 
         BoxUpdate() ;
@@ -2414,7 +2466,7 @@ S32     GereVolumeMenu( void )
 
         if( FlagShadeMenu )
         {
-                ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                shadescreen( SCREEN_SHADE_LVL ) ;
         }
 
 #ifdef  CDROM
@@ -2465,7 +2517,7 @@ S32     GereVolumeMenu( void )
  */
 
 // the page's background, which ChangeLanguageCD puts back after a transfer of voices
-static  U8      LanguageBack[640*480] ;
+static  U8      LanguageBack[MAX_SCREEN_X*480] ;
 
 /*──────────────────────────────────────────────────────────────────────────*/
 
@@ -2554,7 +2606,7 @@ void    ChangeLanguageCD( S32 n )
                 CopyScreen( LanguageBack, Screen ) ;
                 CopyScreen( Screen, Log ) ;
                 BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
-                if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                if( FlagShadeMenu )     shadescreen( SCREEN_SHADE_LVL ) ;
                 DrawGameMenu( GameLanguageMenu, FALSE ) ;
                 FadeToPal( PtrPalNormal ) ;
         }
@@ -2581,7 +2633,7 @@ S32     LanguageMenu( void )
 
         if( FlagShadeMenu )
         {
-                ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                shadescreen( SCREEN_SHADE_LVL ) ;
         }
 
 #ifdef  CDROM
@@ -2670,13 +2722,14 @@ S32     DoAdvancedOptions( void )
 {
         S32 select ;
         S32 flag = 0 ;
+        S32 centre ;
 
         CopyScreen( Screen, Log ) ;
         BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
 
         if( FlagShadeMenu )
         {
-                ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                shadescreen( SCREEN_SHADE_LVL ) ;
         }
 
 #ifdef  CDROM
@@ -2684,11 +2737,12 @@ S32     DoAdvancedOptions( void )
         PlayMusic( CD_TRACK_MENU, TRUE ) ;
 #endif
 
-	if( FlagSpeak )	GameAdvancedMenu[1] = 8 ;
-	else 		GameAdvancedMenu[1] = 7 ;
+	if( FlagSpeak )	GameAdvancedMenu[1] = (U16)AdvancedEntries ;
+	else 		GameAdvancedMenu[1] = (U16)(AdvancedEntries-1) ;
 
         while( !flag )
         {
+                if( AdvancedEntries==9 )        GameAdvancedMenu[4+0+MENU_ADV_WIDE_SCREEN*2+1] = (S16)(0x2000+(WideScreen==0)) ;
                 GameAdvancedMenu[4+0+MENU_ADV_CAMERA*2+1] = (S16)(46+AllCameras) ;
                 GameAdvancedMenu[4+0+MENU_ADV_CENTER*2+1] = (S16)(0x100B+AutoCameraCenter) ;
                 GameAdvancedMenu[4+0+MENU_ADV_STEREO*2+1] = (S16)(12+ReverseStereo) ;
@@ -2736,6 +2790,33 @@ S32     DoAdvancedOptions( void )
                         case 0x100E:    // Fullscreen display: OFF
                                 ToggleFullScreen() ;
                                 break ;
+
+                        /*
+                         * FEATURE: Widescreen display's choice: the screen's
+                         * width moved, and the scene's centre with the
+                         * screen's middle, which keeps a projection, iso or
+                         * 3D. Over a scene in play, F4's options (Return to
+                         * the game) or the main menu over a game Escape left
+                         * (EscTimer), the scene is drawn again at the new
+                         * width under the menu, its decors kept for
+                         * RestoreScreen, and over the main menu alone its
+                         * picture stays, laid out again, black around. The
+                         * port's own.
+                         */
+                        case 0x2000:    // Widescreen display: ON
+                        case 0x2001:    // Widescreen display: OFF
+                                centre = CubeMode==CUBE_EXTERIEUR ? LARGEUR_ECRAN/2 : CENTRE_ECRAN_X ;
+                                ToggleWideScreen() ;
+                                XCentre += (CubeMode==CUBE_EXTERIEUR ? LARGEUR_ECRAN/2 : CENTRE_ECRAN_X) - centre ;
+                                if( GameOptionMenu[5]==15 OR EscTimer )
+                                {
+                                        RedrawScene() ;
+                                        BackupScreen( TRUE ) ;
+                                }
+                                CopyScreen( Screen, Log ) ;
+                                BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
+                                if( FlagShadeMenu )     shadescreen( SCREEN_SHADE_LVL ) ;
+                                break ;
 		}
         }
 
@@ -2767,7 +2848,7 @@ S32     OptionsMenu( S32 flagflip )
 */
         if( FlagShadeMenu )
         {
-                ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                shadescreen( SCREEN_SHADE_LVL ) ;
                 BoxStaticFullflip() ;
                 PaletteSync( PtrPalNormal ) ;
         }
@@ -2948,6 +3029,12 @@ void    ZoomSavedGame( S32 x, S32 y )
         S32     time, savetimer ;
         S32     flag = FALSE ;
 
+#ifndef	__WATCOMC__
+        // FEATURE: the whole wide screen grown out of the save's picture, from its place in the window. The port's own.
+        pushscreen() ;
+        x += FENETRE_X ;
+#endif
+
         ManageTime() ;
         savetimer = TimerRefHR ;
 
@@ -2959,17 +3046,17 @@ void    ZoomSavedGame( S32 x, S32 y )
                 time = TimerRefHR-savetimer ;
 
                 x0 = RegleTrois( x,       0, TIME_ZOOM_SAVE, time ) ;
-                x1 = RegleTrois( x+SCREEN_SAVE_WIDTH-1, 639, TIME_ZOOM_SAVE, time ) ;
+                x1 = RegleTrois( x+SCREEN_SAVE_WIDTH-1, LARGEUR_ECRAN-1, TIME_ZOOM_SAVE, time ) ;
                 y0 = RegleTrois( y,       0, TIME_ZOOM_SAVE, time ) ;
                 y1 = RegleTrois( y+SCREEN_SAVE_HEIGHT-1, 479, TIME_ZOOM_SAVE, time ) ;
 
-                if( x0<=0 OR y0<=0 OR x1>=639 OR y1>=479 )
+                if( x0<=0 OR y0<=0 OR x1>=LARGEUR_ECRAN-1 OR y1>=479 )
                 {
                         flag = TRUE ;
                 }
                 else
                 {
-                        ScaleBox( 0, 0, 639, 479, Screen, x0, y0, x1, y1, Log ) ;
+                        ScaleBox( 0, 0, LARGEUR_ECRAN-1, 479, Screen, x0, y0, x1, y1, Log ) ;
                         BoxStaticAdd( x0,y0, x1,y1 ) ;
                         BoxUpdate() ;
                 }
@@ -2978,6 +3065,8 @@ void    ZoomSavedGame( S32 x, S32 y )
         CopyScreen( Screen, Log ) ;
         PaletteSync( PtrPal ) ;
         BoxStaticFullflip() ;
+
+        poparea() ;
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/
@@ -3173,6 +3262,7 @@ S32     MainGameMenu( S32 load )
 #endif
 
         Load_HQR( SCREEN_HQR_NAME, Screen, PCR_MENU ) ;
+        windowpicture( Screen ) ;
         CopyScreen( Screen, Log ) ;
         BoxStaticFullflip() ;
         FadeToPal( PtrPalNormal ) ;
@@ -3233,6 +3323,7 @@ S32     MainGameMenu( S32 load )
 					Credits( TRUE ) ;
 					PlayAcf( "BABY" ) ;
 					Load_HQR( SCREEN_HQR_NAME, Screen, PCR_MENU ) ;
+					windowpicture( Screen ) ;
 					CopyScreen( Screen, Log ) ;
 					BoxStaticFullflip() ;
 					EscTimer = 0 ;
@@ -3253,7 +3344,7 @@ S32     MainGameMenu( S32 load )
                         MemoClipWindow() ;
                         UnsetClipWindow() ;
 
-                        ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                        shadescreen( SCREEN_SHADE_LVL ) ;
                         BoxStaticFullflip() ;
 
                         if( !FadeMenu ) PaletteSync( PtrPalNormal ) ;
@@ -3407,7 +3498,7 @@ new_game:
                                 {
                                         case 0:
                                                 CopyScreen( Screen, Log ) ;
-                                                if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                                                if( FlagShadeMenu )     shadescreen( SCREEN_SHADE_LVL ) ;
                                                 BoxStaticFullflip() ;
                                                 break ;
 
@@ -3482,7 +3573,7 @@ load_game:                                      firstloop = FALSE ;
 
                                         CopyScreen( Screen, Log ) ;
 
-                                        ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                                        shadescreen( SCREEN_SHADE_LVL ) ;
                                         NewCube = savenewcube ;
                                         BoxStaticFullflip() ;
                                         RestoreTimer() ;
@@ -3511,7 +3602,7 @@ load_game:                                      firstloop = FALSE ;
                                 {
                                         case 0:
                                                 CopyScreen( Screen, Log ) ;
-                                                if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                                                if( FlagShadeMenu )     shadescreen( SCREEN_SHADE_LVL ) ;
                                                 BoxStaticFullflip() ;
                                                 break ;
 
@@ -3568,7 +3659,7 @@ load_game:                                      firstloop = FALSE ;
 
                                         CopyScreen( Screen, Log ) ;
 
-                                        ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                                        shadescreen( SCREEN_SHADE_LVL ) ;
                                         NewCube = savenewcube ;
                                         BoxStaticFullflip() ;
                                         RestoreTimer() ;
@@ -3803,7 +3894,7 @@ void    Help( U8 flaggame )
                 WaitInput()     ;
                 FadeToBlack( PalettePcx ) ;
                 CopyScreen( Screen, Log ) ;
-                if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                if( FlagShadeMenu )     shadescreen( SCREEN_SHADE_LVL ) ;
                 BoxStaticFullflip() ;
                 FadeMenu = TRUE ;
                 RestoreTimer()  ;
@@ -3829,7 +3920,10 @@ void    Credits( S32 mode )
 
         SaveCamera() ;
 
+        // FEATURE: the credits across the wide screen, about its middle. The port's own.
+        pushscreen() ;
         GamePlayCredits( CREDITS_HQR_NAME, mode ) ;
+        poparea() ;
 
         RestoreCamera() ;
 
@@ -3838,6 +3932,7 @@ void    Credits( S32 mode )
 	if( !mode )
 	{
 		Load_HQR( SCREEN_HQR_NAME, Screen, PCR_MENU ) ;
+		windowpicture( Screen ) ;
 		CopyScreen( Screen, Log ) ;
 		BoxStaticFullflip() ;
 	}
@@ -3902,6 +3997,7 @@ S32     SlideShow( void )
 
 		// charge image
 		Load_HQR( SCRSHOT_HQR_NAME, Log, (n*2) ) ;
+		windowpicture( Log ) ;
 
 		// on peut pas afficher le logo LBA2 car il est dans la palette
 		// du jeu
@@ -4024,6 +4120,7 @@ S32     AdelineLogo( void )
 
         if( !Load_HQR( SCREEN_HQR_NAME, Log, PCR_LOGO ) )
                 TheEndCheckFile( SCREEN_HQR_NAME ) ;
+        windowpicture( Log ) ;
 
         if( !Load_HQR( SCREEN_HQR_NAME, PalettePcx, PCR_LOGO+1 ) )
                 TheEndCheckFile( SCREEN_HQR_NAME ) ;
@@ -4104,6 +4201,7 @@ S32     ShowLogo( S32 numscr, S32 nsec )
 	if( Load_HQR( SCREEN_HQR_NAME, Log, numscr )
 	AND Load_HQR( SCREEN_HQR_NAME, PalettePcx, numscr+1) )
 	{
+		windowpicture( Log ) ;
 		WaitNoInput() ;
 
 		PtrPal = PalettePcx ;
@@ -4309,6 +4407,7 @@ void    EffectPcx( U8 numpcx, U8 *screen, U8 effect, U8 flagbcl )
                 case PCX_FADE:
                         if( !Load_HQR( SCREEN_HQR_NAME, Log, numpcx ) )
                                 TheEndCheckFile( SCREEN_HQR_NAME ) ;
+                        windowpicture( Log ) ;
 
                         BoxStaticFullflip() ;
                         FadeToPal( PalettePcx ) ;
@@ -4321,6 +4420,7 @@ void    EffectPcx( U8 numpcx, U8 *screen, U8 effect, U8 flagbcl )
 
                         if( !Load_HQR( SCREEN_HQR_NAME, screen, numpcx ) )
                                 TheEndCheckFile( SCREEN_HQR_NAME ) ;
+                        windowpicture( screen ) ;
 
                         PaletteSync( PalettePcx ) ;
 

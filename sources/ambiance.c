@@ -183,11 +183,17 @@ S32     GiveBalance( S32 xp, S32 yp, S32 distance, U32 *pan, S32 *vol )
         OR  (yp < -480) )       return FALSE ;
 
         if( (xp < -320)
-        OR  (xp >= 640+320) )   return FALSE ;
+        OR  (xp >= LARGEUR_ECRAN+320) ) return FALSE ;
 
+#ifdef	FIXES
+        if( xp<LARGEUR_ECRAN/4 )                *pan = RegleTrois( 0,  32, LARGEUR_ECRAN/4+319, xp+320 ) ;
+        else if( xp>LARGEUR_ECRAN*3/4 )         *pan = RegleTrois( 96,127, LARGEUR_ECRAN+319-LARGEUR_ECRAN*3/4, xp-LARGEUR_ECRAN*3/4 ) ;
+        else                                    *pan = RegleTrois( 32, 96, LARGEUR_ECRAN*3/4-LARGEUR_ECRAN/4, xp-LARGEUR_ECRAN/4 ) ;
+#else
         if( xp<160 )            *pan = RegleTrois( 0,  32, 160+319, xp+320 ) ;
         else if( xp>480 )       *pan = RegleTrois( 96,127, 640+319-480, xp-480 ) ;
         else                    *pan = RegleTrois( 32, 96, 480-160, xp-160 ) ;
+#endif
 
         if( CubeMode==CUBE_INTERIEUR )
                 if( distance>DISTANCE_SAMPLE_MAX )      *vol = 0 ;
@@ -221,7 +227,7 @@ U32     HQ_3D_MixSample(        S32 numsample, S32 frequence, S32 decalage,
                 PtrProjectPoint( x, y,  z ) ;
 
                 if( CubeMode==CUBE_INTERIEUR )
-                        distance = Distance2D( 320, 240, Xp, Yp ) ;
+                        distance = Distance2D( CENTRE_ECRAN_X, 240, Xp, Yp ) ;
                 else    distance = Distance3D( x, y, z, CameraX, CameraY, CameraZ ) ;
 
 //              if( distance<DISTANCE_SAMPLE_MAX_EXT )
@@ -276,7 +282,7 @@ void    HQ_3D_ChangePanSample(  S32 numsample, S32 x, S32 y, S32 z )
                 PtrProjectPoint( x, y,  z ) ;
 
                 if( CubeMode==CUBE_INTERIEUR )
-                        distance = Distance2D( 320, 240, Xp, Yp ) ;
+                        distance = Distance2D( CENTRE_ECRAN_X, 240, Xp, Yp ) ;
                 else    distance = Distance3D( x, y, z, CameraX, CameraY, CameraZ ) ;
 
                 volume = 0 ;

@@ -37,6 +37,11 @@ extern	S32	MagicBallFlags ;
 
 S32	BetaUsedObj = 0 ;
 
+#ifndef	__WATCOMC__
+// FEATURE: the clock of AffScene's last frame, which RedrawScene draws the scene at again. The port's own.
+static	U32	AffTimerRef ;
+#endif
+
 S32	PersoFlashTimer = 0 ;
 
 S32	ShadowYHero ;
@@ -5305,6 +5310,9 @@ void	ResetCinemaMode( void )
 /*──────────────────────────────────────────────────────────────────────────*/
 void	FixeCinemaMode( S32 flagflip )
 {
+	// FEATURE: the bands across the wide screen. The port's own.
+	pushscreen() ;
+
 	if( CinemaMode )
 	{
 		if( ClipWindowYMin<40 )
@@ -5325,13 +5333,13 @@ void	FixeCinemaMode( S32 flagflip )
 				MemoClipWindow() ;
 				UnsetClipWindow() ;
 
-				Box( 0, 0, 639, MemoClipWindowYMin-1, COUL_CINEMA ) ;
-				Box( 0, MemoClipWindowYMax+1, 639, 479, COUL_CINEMA ) ;
+				Box( 0, 0, LARGEUR_ECRAN-1, MemoClipWindowYMin-1, COUL_CINEMA ) ;
+				Box( 0, MemoClipWindowYMax+1, LARGEUR_ECRAN-1, 479, COUL_CINEMA ) ;
 
 				if( flagflip  )
 				{
-					BoxStaticAdd( 0, 0, 639, MemoClipWindowYMin-1 ) ;
-					BoxStaticAdd( 0, MemoClipWindowYMax+1, 639, 479 ) ;
+					BoxStaticAdd( 0, 0, LARGEUR_ECRAN-1, MemoClipWindowYMin-1 ) ;
+					BoxStaticAdd( 0, MemoClipWindowYMax+1, LARGEUR_ECRAN-1, 479 ) ;
 				}
 
 				RestoreClipWindow() ;
@@ -5342,8 +5350,8 @@ void	FixeCinemaMode( S32 flagflip )
 			MemoClipWindow() ;
 			UnsetClipWindow() ;
 
-			Box( 0, 0, 639, MemoClipWindowYMin-1, COUL_CINEMA ) ;
-			Box( 0, MemoClipWindowYMax+1, 639, 479, COUL_CINEMA ) ;
+			Box( 0, 0, LARGEUR_ECRAN-1, MemoClipWindowYMin-1, COUL_CINEMA ) ;
+			Box( 0, MemoClipWindowYMax+1, LARGEUR_ECRAN-1, 479, COUL_CINEMA ) ;
 
 			RestoreClipWindow() ;
 		}
@@ -5370,14 +5378,14 @@ void	FixeCinemaMode( S32 flagflip )
 
 			if( MemoClipWindowYMin>0 )
 			{
-				Box( 0, 0, 639, MemoClipWindowYMin-1, COUL_CINEMA ) ;
-				Box( 0, MemoClipWindowYMax+1, 639, 479, COUL_CINEMA ) ;
+				Box( 0, 0, LARGEUR_ECRAN-1, MemoClipWindowYMin-1, COUL_CINEMA ) ;
+				Box( 0, MemoClipWindowYMax+1, LARGEUR_ECRAN-1, 479, COUL_CINEMA ) ;
 			}
 
 			if( flagflip )
 			{
-				BoxStaticAdd( 0, 0, 639, 39 ) ;
-				BoxStaticAdd( 0, 439, 639, 479 ) ;
+				BoxStaticAdd( 0, 0, LARGEUR_ECRAN-1, 39 ) ;
+				BoxStaticAdd( 0, 439, LARGEUR_ECRAN-1, 479 ) ;
 			}
 
 			RestoreClipWindow() ;
@@ -5390,8 +5398,8 @@ void	FixeCinemaMode( S32 flagflip )
 				MemoClipWindow() ;
 				UnsetClipWindow() ;
 
-				BoxStaticAdd( 0, 0, 639, 39 ) ;
-				BoxStaticAdd( 0, 439, 639, 479 ) ;
+				BoxStaticAdd( 0, 0, LARGEUR_ECRAN-1, 39 ) ;
+				BoxStaticAdd( 0, 439, LARGEUR_ECRAN-1, 479 ) ;
 
 				RestoreClipWindow() ;
 			}
@@ -5399,18 +5407,25 @@ void	FixeCinemaMode( S32 flagflip )
 			LastYCinema = ClipWindowYMin ;
 		}
 	}
+
+	poparea() ;
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/
 void	RestoreCinemaMode( void )
 {
+	// FEATURE: the bands across the wide screen. The port's own.
+	pushscreen() ;
+
 	if( !CinemaMode
 	AND (ClipWindowYMin>0 OR ClipWindowYMin!=LastYCinema) )
 	{
 		// restore Log
-		CopyBlock( 0, ClipWindowYMin, 639, 39, Screen, 0, ClipWindowYMin, Log ) ;
-		CopyBlock( 0, 439, 639, ClipWindowYMax, Screen, 0, 439, Log ) ;
+		CopyBlock( 0, ClipWindowYMin, LARGEUR_ECRAN-1, 39, Screen, 0, ClipWindowYMin, Log ) ;
+		CopyBlock( 0, 439, LARGEUR_ECRAN-1, ClipWindowYMax, Screen, 0, 439, Log ) ;
 	}
+
+	poparea() ;
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/
@@ -6952,6 +6967,12 @@ void	AffScene( S32 flagflip )
 
 	char	string[256] ;
 /*------------------------------------------------------------------------*/
+	// FEATURE: the scene drawn across the wide screen, the incrusts at the window's places in the window. The port's own.
+	pushscreen() ;
+#ifndef	__WATCOMC__
+	// FEATURE: the frame's clock, which RedrawScene draws the scene at again. The port's own.
+	AffTimerRef = TimerRefHR ;
+#endif
 startaffscene:
 
 	FlagFlip = flagflip	;//	Beurk, cf AffOneObject()
@@ -7568,6 +7589,7 @@ startaffscene:
 
 	case INCRUST_SYS_TEXT:	// Changement de Comportement
 
+		pushwindow() ;
 		strcpy( string, DefSysText[ptrdisp->Num] ) ;
 		dx = SizeFont( string ) + 1 ;	// because /2
 		dy = 48 ;
@@ -7593,9 +7615,11 @@ startaffscene:
 			Font( x, y, string ) ;
 			BoxMovingAdd( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
 		}
+		poparea() ;
 		break ;
 
 	case INCRUST_SPRITE:
+		pushwindow() ;
 		if( ptrdisp->Num>=100 )
 		{
 			SpriteX = ptrdisp->X + PtrZvExtra[ ptrdisp->Num*8 + 0 ] ;
@@ -7621,9 +7645,11 @@ startaffscene:
 		{
 			BoxMovingAdd( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
 		}
+		poparea() ;
 		break ;
 
 	case INCRUST_CMPT:
+		pushwindow() ;
 		// pas de gestion pendant un message
 		if( !FlagAnimWhoSpeak )
 		{
@@ -7661,6 +7687,7 @@ startaffscene:
 		{
 			BoxMovingAdd( ClipXMin, ClipYMin, ClipXMax, ClipYMax ) ;
 		}
+		poparea() ;
 		break ;
 
 	case INCRUST_INVENTORY:
@@ -7668,6 +7695,7 @@ startaffscene:
 		{
 		U8	*ptr3do ;
 
+		pushwindow() ;
 		ScreenXMin = ptrdisp->X ;
 		ScreenYMin = ptrdisp->Y ;
 
@@ -7705,6 +7733,7 @@ startaffscene:
 
 		RestoreCamera() ;
 		SetLightVector( AlphaLight, BetaLight, 0 ) 	;
+		poparea() ;
 		}
 		break ;
 
@@ -7753,6 +7782,8 @@ startaffscene:
 		S32	num = 11 ;
 		S32	x = 639-103 ;
 
+		pushwindow() ;
+
 #ifndef	DEMO
 		switch( DistribVersion )
 		{
@@ -7785,6 +7816,7 @@ startaffscene:
 
 
 		RestoreClipWindow() ;
+		poparea() ;
 	}
 
 /*-------------------------------------------------------------------------*/
@@ -7833,6 +7865,8 @@ startaffscene:
 #endif
 	}
 
+	poparea() ;
+
 	if( FlagChgCube )
 	{
 		if( NumCube!=NUM_CUBE_PHANTOM )
@@ -7878,6 +7912,28 @@ startaffscene:
 				break ;
 		}
 	}
+}
+#endif
+
+#ifndef	__WATCOMC__
+/*──────────────────────────────────────────────────────────────────────────*/
+/*
+ * FEATURE: the scene drawn again as AffScene drew its last frame, for
+ * Widescreen display's choice in play: at that frame's clock, with the
+ * island's texts for the texts over the actors, the menu's bank put
+ * back after, the decors in Screen and the scene in Log, the screen
+ * left as it was. The port's own.
+ */
+void	RedrawScene( void )
+{
+	U32	timer ;
+
+	timer = TimerRefHR ;
+	InitDial( START_FILE_ISLAND+Island ) ;
+	TimerRefHR = AffTimerRef ;
+	AffScene( AFF_ALL_NO_FLIP ) ;
+	TimerRefHR = timer ;
+	InitDial( 0 ) ;
 }
 #endif
 /*══════════════════════════════════════════════════════════════════════════*

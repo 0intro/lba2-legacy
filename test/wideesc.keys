@@ -1,0 +1,58 @@
+# Widescreen display from the main menu over a game, recorded with -D
+# 1920x1080 and lba2.cfg with WideScreen: 0, the screen 640x480: the
+# first new game's introduction skipped and Zoe's first words passed,
+# Escape leaves the game for the main menu, Resume game its first
+# entry, whose Options Up reaches twice, past Quit. Up reaches the
+# page's Advanced options and then Widescreen display, the last entry
+# while the voices are off, and Return puts the screen at 848x480, the
+# scene drawn again under the page. Escape leaves both pages for the
+# main menu over the scene, and Resume game takes Twinsen back to his
+# house across the wide screen.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key Escape
+sleep 3
+shot main
+key Up
+sleep 1
+key Up
+sleep 1
+shot optionssel
+key Return
+sleep 3
+shot options
+key Up
+sleep 1
+key Return
+sleep 2
+shot advanced
+key Up
+sleep 1
+key Return
+sleep 3
+shot wideon
+key Escape
+sleep 2
+shot options2
+key Escape
+sleep 3
+shot main2
+key Return
+sleep 6
+shot resumed
+down Up
+sleep 2
+up Up
+sleep 2
+shot end

@@ -70,7 +70,7 @@ void	ClsTerrainZBuf(void)
 	Cls()				;
 	SetClearColor( 0 ) 		;
 
-	memset(PtrZBuffer, 255, SIZE_Z_BUFFER );	// Clear ZBuffer
+	memset(PtrZBuffer, 255, SIZE_Z_SCREEN );	// Clear ZBuffer
 }
 
 /*──────────────────────────────────────────────────────────────────────────*/
