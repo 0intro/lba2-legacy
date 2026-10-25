@@ -20,8 +20,10 @@
  * sys/compat.h's names), the environment, the time, and IRQ 0 with the
  * interrupt flag on the port's clock (sys/timer.c). MSS reads its
  * driver from DIG.INI and the .DIG it names: every .DIG is the port's
- * driver (sys/dig.c), and where C:\LBA2 holds no DIG.INI, the port's
- * names it, as SETSOUND.EXE wrote one at the install.
+ * driver (sys/dig.c), and where C:\LBA2 holds no DIG.INI, or one that
+ * names no driver or device, which MSS refuses (the US CD's, as no
+ * SETSOUND.EXE wrote it), the port's names it, as SETSOUND.EXE wrote one
+ * at the install.
  */
 
 enum
@@ -73,6 +75,45 @@ isnamed(const char *name, const char *want)
 	return watcomstricmp(p, want) == 0;
 }
 
+/*
+ * Whether the DIG.INI open as fd names a driver and a device, each a line
+ * of its key and a value after blanks, as MSS's readini reads them, fd
+ * left back at its start.
+ */
+static int
+namesdriver(int fd)
+{
+	char buf[4096], *line, *next, *key, *end, *p;
+	int n, driver, device;
+
+	n = read(fd, buf, sizeof buf - 1);
+	lseek(fd, 0, SEEK_SET);
+	if (n <= 0)
+		return 0;
+	buf[n] = '\0';
+	driver = device = 0;
+	for (line = buf; *line != '\0'; line = next) {
+		for (next = line; *next != '\0' && *next != '\r' && *next != '\n'; next++)
+			;
+		if (*next != '\0')
+			*next++ = '\0';
+		for (key = line; *key == ' '; key++)
+			;
+		for (end = key; *end != '\0' && *end != ' '; end++)
+			;
+		for (p = end; *p == ' '; p++)
+			;
+		if (*p == '\0' || *key == ';')
+			continue;
+		*end = '\0';
+		if (watcomstricmp(key, "DRIVER") == 0)
+			driver = 1;
+		else if (watcomstricmp(key, "DEVICE") == 0)
+			device = 1;
+	}
+	return driver && device;
+}
+
 /* A handle of the port's to n bytes at data, -1 when all are open. */
 static S32
 vopen(const void *data, uint32_t n)
@@ -111,8 +152,11 @@ mssopen(char *name, S32 mode)
 		return vopen(image, n);
 	}
 	fd = open(name, mode == 0 ? O_RDONLY : O_WRONLY);
-	if (fd < 0 && mode == 0 && isnamed(name, "DIG.INI"))
+	if (mode == 0 && isnamed(name, "DIG.INI") && (fd < 0 || !namesdriver(fd))) {
+		if (fd >= 0)
+			close(fd);
 		return vopen(digini, sizeof digini - 1);
+	}
 	return fd;
 }
 
