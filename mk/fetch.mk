@@ -9,9 +9,11 @@
 # DirectDraw's, MASM 6.11, which assembled LBA2.DOS's cpu.asm, and its
 # level d, which assembled the rest: 6.11 patched by ML611D.EXE, which
 # WinWorld's archive of the 6.14 update carries. Then OpenWatcom 2 by
-# the date of its snapshot, whose C compiler make c99 runs. WinWorld's
-# mirror serves an archive to a client once the site's download link has
-# sent it there: its URLs are those links.
+# the date of its snapshot, whose C compiler make c99 runs, and SDL3 for
+# mingw-w64, which a Windows target of the port links (a Linux target
+# takes the system's). WinWorld's mirror serves an archive to a client
+# once the site's download link has sent it there: its URLs are those
+# links.
 W106_VERSION=10.6
 W106_URL=https://winworldpc.com/download/0ec3ab5b-c5a1-3fc3-8811-c3a5c290c2a8/from/c39ac2af-c381-c2bf-1b25-11c3a4e284a2
 W106_SHA256=74309ccf508f015c46c9ff47a16915c155a3b131037350448ec088ce4ab44742
@@ -31,11 +33,15 @@ OW2_VERSION=2026-10-01
 OW2_URL=https://github.com/open-watcom/open-watcom-v2/releases/download/$(OW2_VERSION)-Build/ow-snapshot.tar.xz
 OW2_SHA256=e6aa1b1e40ac8bbf97658d2c70fff8a4242d6ca4a1c60806f2baa5317083d4fe
 
+SDL_VERSION=3.4.20
+SDL_URL=https://github.com/libsdl-org/SDL/releases/download/release-$(SDL_VERSION)/SDL3-devel-$(SDL_VERSION)-mingw.tar.gz
+SDL_SHA256=d2d3bf3fb97a90b22e908a306d7362631ef1bab229d988fe6669595dc29cd9ed
+
 # DL holds the downloads, each named by its version, and TOOLS the
 # tools: Watcom C/C++ 10.6's CD in W106 and its headers in H106, every
 # name in lower case, as OpenWatcom reads them, 11.0's CD in W110, MASM
 # 6.11 in ML611 and 6.11d beside it, where tools/toolchain installs
-# them, OpenWatcom 2 in OW2 and its C compiler OW.
+# them, OpenWatcom 2 in OW2 and its C compiler OW, SDL3 in SDLDIR.
 DL=$(LBA2TMP)/downloads
 TOOLS=$(LBA2TMP)/tools
 W106_7Z=$(DL)/watcom-$(W106_VERSION).7z
@@ -43,12 +49,14 @@ W110_7Z=$(DL)/watcom-$(W110_VERSION).7z
 ML_7Z=$(DL)/masm-$(ML_VERSION).7z
 ML_PATCH_7Z=$(DL)/masm-$(ML_VERSION)$(ML_PATCH).7z
 OW2_TXZ=$(DL)/ow-snapshot-$(OW2_VERSION).tar.xz
+SDL_TGZ=$(DL)/sdl3-devel-$(SDL_VERSION)-mingw.tar.gz
 W106=$(TOOLS)/watcom/w106/cd
 H106=$(TOOLS)/watcom/w106/hl
 W110=$(TOOLS)/watcom/w110/cd
 ML611=$(TOOLS)/masm/611/bin
 OW2=$(TOOLS)/ow2
 OW=$(OW2)/binl64/wcc386
+SDLDIR=$(TOOLS)/sdl
 
 # Each tool's stamp, named by its version, which make fetch writes once
 # the tool is installed. The rules that run a tool name its stamp, so
@@ -58,20 +66,25 @@ W106_OK=$(TOOLS)/w106-$(W106_VERSION).ok
 W110_OK=$(TOOLS)/w110-$(W110_VERSION).ok
 ML_OK=$(TOOLS)/masm-$(ML_VERSION)$(ML_PATCH).ok
 OW2_OK=$(TOOLS)/ow2-$(OW2_VERSION).ok
+SDL_OK=$(TOOLS)/sdl-$(SDL_VERSION).ok
 
 # fetch installs what the target needs: for the 1997 programs Watcom
-# C/C++ 10.6 and 11.0, MASM 6.11 and 6.11d and OpenWatcom 2.
+# C/C++ 10.6 and 11.0, MASM 6.11 and 6.11d and OpenWatcom 2, and for the
+# port on Windows SDL3.
 FETCH_watcom=\
 	$(W106_OK)\
 	$(W110_OK)\
 	$(ML_OK)\
 	$(OW2_OK)\
 
-fetch: $(FETCH_$(OS)) $(FETCH_$(CC))
+FETCH_windows_gcc=\
+	$(SDL_OK)\
+
+fetch: $(FETCH_$(OS)) $(FETCH_$(CC)) $(FETCH_$(OS)_$(CC))
 
 ifeq ($(filter fetch,$(MAKECMDGOALS)),)
 # Outside make fetch a stamp that is missing stops the build.
-$(W106_OK) $(W110_OK) $(ML_OK) $(OW2_OK):
+$(W106_OK) $(W110_OK) $(ML_OK) $(OW2_OK) $(SDL_OK):
 	@echo "no $@: run make fetch OS=$(OS) ARCH=$(ARCH) CC=$(CC)" >&2; exit 1
 else
 # CURL downloads a URL, and tries again when the network or the server
@@ -100,6 +113,8 @@ $(ML_PATCH_7Z):
 	$(call FETCH,$(ML_PATCH_URL),$(ML_PATCH_SHA256))
 $(OW2_TXZ):
 	$(call FETCH,$(OW2_URL),$(OW2_SHA256))
+$(SDL_TGZ):
+	$(call FETCH,$(SDL_URL),$(SDL_SHA256))
 
 # Watcom C/C++ 10.6 and 11.0 copied from their CDs' images, and MASM
 # 6.11's ML expanded from its first floppy by its own DECOMP.EXE, then
@@ -124,4 +139,10 @@ $(OW2_OK): $(OW2_TXZ)
 	rm -rf $(OW2) && mkdir -p $(OW2)
 	tar -xJf $< -C $(OW2) ./binl64/wcc386
 	rm -f $(TOOLS)/ow2-*.ok && touch $@
+
+# SDL3 for mingw-w64, each architecture under mingw-w64's name for it.
+$(SDL_OK): $(SDL_TGZ)
+	$(call CHECK,$(SDL_SHA256))
+	rm -rf $(SDLDIR) && mkdir -p $(SDLDIR) && tar -xzf $< -C $(SDLDIR) --strip-components=1
+	rm -f $(TOOLS)/sdl-*.ok && touch $@
 endif

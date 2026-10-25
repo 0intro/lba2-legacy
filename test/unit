@@ -4,16 +4,19 @@
 #
 #     test/unit dir
 #
-# dir holds a build's programs: a build's directory, which make replay
-# fills, or the folder CI's Windows runner downloads. Each test of the
-# table below runs from the tree's root with its arguments, DIR among
-# them standing for dir/run/NAME, made empty first: the oracle's tests
-# without LBA2.DOS's image held to the vectors (asmreplay). A Windows
-# build's tests (NAME.exe) run natively under Git Bash or MSYS2, and on
-# Linux under tools/winerun, which starts this script again in its Wine
-# prefix on the project's Xephyr. The paths given to a test are relative
-# to the root, which a Windows test reads as they are, natively and
-# under Wine.
+# dir holds a build's programs: a build's directory, which make all and
+# make replay fill, or the folder CI's Windows runner downloads. Each
+# test of the table below runs from the tree's root with its arguments,
+# DIR among them standing for dir/run/NAME, made empty first, and GAME
+# for dir/run/NAME.game, a game's directory holding test/nodata.cfg as
+# its LBA2.CFG: the clock's retraces and ticks (clocktest), lba2.cfg
+# read and written through the port's files (cfgtest), the preferences'
+# files and their writer (filestest) and the oracle's tests without
+# LBA2.DOS's image held to the vectors (asmreplay). A Windows build's
+# tests (NAME.exe) run natively under Git Bash or MSYS2, and on Linux
+# under tools/winerun, which starts this script again in its Wine prefix
+# on the project's Xephyr. The paths given to a test are relative to the
+# root, which a Windows test reads as they are, natively and under Wine.
 
 set -Eeuo pipefail
 
@@ -22,8 +25,13 @@ REPO=$(cd -- "$TEST/.." && pwd)
 
 # a test a line, its name and its arguments
 tests=(
+	'clocktest'
+	'cfgtest DIR GAME'
+	'filestest DIR'
 	'asmreplay tools/oracle/vectors'
 )
+# the game's file of settings, which GAME holds
+gamecfg=LBA2.CFG
 
 usage() {
 	echo "usage: unit dir" >&2
@@ -51,10 +59,19 @@ for t in "${tests[@]}"; do
 	prog=$dir/$name$exe
 	[[ -x $prog ]] || { echo "unit: no $prog (make test builds it)" >&2; exit 1; }
 	run=$dir/run/$name
-	rm -rf -- "$run"
+	rm -rf -- "$run" "$run.game"
 	mkdir -p -- "$run"
 	for i in "${!args[@]}"; do
-		[[ ${args[i]} == DIR ]] && args[i]=$run
+		case ${args[i]} in
+		DIR)
+			args[i]=$run
+			;;
+		GAME)
+			mkdir -p -- "$run.game"
+			cp test/nodata.cfg "$run.game/$gamecfg"
+			args[i]=$run.game
+			;;
+		esac
 	done
 	"./$prog" "${args[@]:1}" || { echo "unit: $name failed" >&2; exit 1; }
 done

@@ -59,3 +59,27 @@ lowalloc(size_t n)
 	return p;
 }
 #endif
+
+/*
+ * portfopen, portfclose and portexit are sys/compat.h's names for
+ * fopen, fclose and exit, which the tests and the translations compiled
+ * with it call: the C library's here, on the host's paths, where the
+ * port's files and its program are absent.
+ */
+FILE*
+portfopen(const char *name, const char *mode)
+{
+	return fopen(name, mode);
+}
+
+int
+portfclose(FILE *f)
+{
+	return fclose(f);
+}
+
+void
+portexit(int status)
+{
+	exit(status);
+}

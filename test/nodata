@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+#
+# nodata: a build run without the game's files, as CI runs it.
+#
+#     test/nodata [-k] [-x exe]
+#
+# The port runs on empty directories for the game and the CD, copied
+# alone into a directory of its own, without a window or a sound device
+# (SDL's dummy drivers), the game's named données and the preferences
+# préfs, whose paths SDL gives a Windows build in UTF-8, the code page
+# its manifest sets. From empty preferences, the game reads lba2.cfg
+# from the program's own text of sys/lba2.cfg, starts its sound on the
+# port's driver, Smacker and the screen, finds no samples.hqr, the first
+# of its files it opens, says so in ADELINE.LOG and exits 0, having
+# shown no screen, and the lba2.cfg it leaves must be test/nodata.empty.
+# With test/nodata.cfg as the preferences' lba2.cfg, the keys the game
+# reads at its start with values of our own, and a DIG.INI beside it
+# naming NODRIVER.386, a file missing from every directory, its sound
+# fails to start before the game reads its settings: it says so and
+# exits 1, lba2.cfg the same bytes. With test/nodata.cfg alone, it goes
+# to samples.hqr's error as from empty preferences, and the lba2.cfg it
+# leaves must be test/nodata.out. With test/nodata.cfg's LastSave 200
+# characters long, past a player's 100, the run passes it by and leaves
+# test/nodata.out too. Each lba2.cfg left is the same on every build and
+# system: -k keeps them there instead.
+#
+# exe is build/linux-amd64-gcc/lba2 by default. A Windows exe runs as it
+# is on Windows (Git Bash, MSYS2) and on Linux under Wine
+# (tools/winerun), the SDL3.dll beside it, which make puts there, copied
+# with it where it runs. The runs go in $LBA2TMP/nodata.
+
+set -Eeuo pipefail
+
+TEST=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+REPO=$(cd -- "$TEST/.." && pwd)
+LBA2TMP=${LBA2TMP:-$(cd -- "$REPO/.." && pwd)/lba2-tmp}
+export LBA2TMP
+RUN=$LBA2TMP/nodata
+GAME=$RUN/données
+PREF=$RUN/préfs
+
+usage() {
+	echo "usage: nodata [-k] [-x exe]" >&2
+	exit 2
+}
+
+keep=
+exe=$REPO/build/linux-amd64-gcc/lba2
+while (( $# )); do
+	case $1 in
+	-k) keep=1; shift ;;
+	-x) exe=$(cd -- "$(dirname -- "${2:?}")" && pwd)/$(basename -- "$2"); shift 2 ;;
+	*) usage ;;
+	esac
+done
+[[ -x $exe ]] || { echo "nodata: no $exe; build it first" >&2; exit 1; }
+dll=$(dirname -- "$exe")/SDL3.dll
+
+# winpath path: path as Wine's Z: drive names it
+winpath() {
+	printf 'Z:%s' "${1//\//\\}"
+}
+
+# run: the port, copied alone into $RUN/bin, on empty game and CD
+# directories, the preferences $PREF, its output in $RUN/out and its
+# screens' sums in $RUN/sums: the port's status
+run() {
+	local w=$RUN/bin
+	mkdir -p "$GAME" "$RUN/cd" "$w"
+	: > "$RUN/sums"
+	cp -- "$exe" "$w/"
+	[[ ! -f $dll ]] || cp -- "$dll" "$w/"
+	if [[ $exe == *.exe && $(uname -s) != MINGW* && $(uname -s) != MSYS* ]]; then
+		SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$REPO/tools/winerun" -q "$w/$(basename -- "$exe")" \
+			-g "$(winpath "$GAME")" -c "$(winpath "$RUN/cd")" -p "$(winpath "$PREF")" \
+			-s "$(winpath "$RUN/sums")" > "$RUN/out" 2>&1
+	else
+		(cd -- "$RUN" && SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy "$w/$(basename -- "$exe")" \
+			-g "$GAME" -c "$RUN/cd" -p "$PREF" -s "$RUN/sums" > "$RUN/out" 2>&1)
+	fi
+}
+
+# fail message: say so and stop
+fail() {
+	echo "nodata: $*" >&2
+	exit 1
+}
+
+mkdir -p "$RUN"
+rm -rf -- "${PREF:?}"
+mkdir -p "$PREF"
+status=0
+run || status=$?
+(( status == 0 )) || fail "from empty preferences the run exits $status, not 0"
+[[ ! -s $RUN/sums ]] || fail "from empty preferences the run shows $(wc -l < "$RUN/sums") screens, not none"
+last=$(tr -d '\r' < "$PREF/ADELINE.LOG" | grep -v '^$' | tail -n 1)
+[[ $last == '*** ERROR-> File not found: samples.hqr' ]] ||
+	fail "from empty preferences ADELINE.LOG ends with \"$last\", not samples.hqr's error"
+if [[ -n $keep ]]; then
+	cp -- "$PREF/lba2.cfg" "$TEST/nodata.empty"
+	echo "nodata: kept the lba2.cfg the run from empty preferences leaves as test/nodata.empty"
+else
+	cmp -s "$PREF/lba2.cfg" "$TEST/nodata.empty" ||
+		fail "the lba2.cfg the run from empty preferences leaves differs from test/nodata.empty"
+fi
+
+rm -rf -- "${PREF:?}"
+mkdir -p "$PREF"
+cp -- "$TEST/nodata.cfg" "$PREF/lba2.cfg"
+printf 'DEVICE      None\r\nDRIVER      NODRIVER.386\r\n' > "$PREF/DIG.INI"
+status=0
+run || status=$?
+(( status == 1 )) || fail "with a missing driver the run exits $status, not 1"
+tr -d '\r' < "$RUN/out" | grep -qF 'Driver file not found' ||
+	fail "with a missing driver the run never says it finds none"
+cmp -s "$PREF/lba2.cfg" "$TEST/nodata.cfg" ||
+	fail "with a missing driver the run changes lba2.cfg"
+
+rm -rf -- "${PREF:?}"
+mkdir -p "$PREF"
+cp -- "$TEST/nodata.cfg" "$PREF/lba2.cfg"
+status=0
+run || status=$?
+(( status == 0 )) || fail "with test/nodata.cfg the run exits $status, not 0"
+[[ ! -s $RUN/sums ]] || fail "the run shows $(wc -l < "$RUN/sums") screens, not none"
+last=$(tr -d '\r' < "$PREF/ADELINE.LOG" | grep -v '^$' | tail -n 1)
+[[ $last == '*** ERROR-> File not found: samples.hqr' ]] ||
+	fail "ADELINE.LOG ends with \"$last\", not samples.hqr's error"
+if [[ -n $keep ]]; then
+	cp -- "$PREF/lba2.cfg" "$TEST/nodata.out"
+	echo "nodata: kept the lba2.cfg the run leaves as test/nodata.out"
+else
+	cmp -s "$PREF/lba2.cfg" "$TEST/nodata.out" ||
+		fail "the lba2.cfg the run leaves differs from test/nodata.out"
+fi
+
+rm -rf -- "${PREF:?}"
+mkdir -p "$PREF"
+long=$(printf '%0200d' 0 | tr 0 x)
+sed "s/^LastSave:.*/LastSave: $long/" "$TEST/nodata.cfg" > "$PREF/lba2.cfg"
+status=0
+run || status=$?
+(( status == 0 )) || fail "with a LastSave of 200 characters the run exits $status, not 0"
+cmp -s "$PREF/lba2.cfg" "$TEST/nodata.out" ||
+	fail "with a LastSave of 200 characters the lba2.cfg the run leaves differs from test/nodata.out"
+
+echo "nodata: $(basename -- "$exe"): ok"

@@ -1,0 +1,48 @@
+/*
+ * The port's data, shared by sdl.c, which reads SDL's headers alone, and
+ * the files that stand for DOS, which read the game's (sys/compat.h
+ * first). <stdint.h> before it.
+ */
+
+#define USED(x)		((void)(x))
+#define nelem(a)	(sizeof(a)/sizeof((a)[0]))
+
+enum
+{
+	Ahead = 8,	/* the CD's frames handed on before the clock passes them */
+	Vgaw = 640,	/* VESA mode 101h's lines and their bytes */
+	Vgah = 480,
+	Ngame = 8,	/* the game's directories, at most */
+	Ncd = 8,	/* the CDs */
+};
+
+typedef struct Vga Vga;
+
+/* the video card as VESA's mode 101h shows it: its linear frame buffer, its DAC of 6-bit values */
+struct Vga
+{
+	uint8_t	vram[Vgaw*Vgah];
+	uint8_t	dac[256][3];
+};
+
+/* The calls files.c's writer makes of its lock, sdl.c's (setwriter) */
+enum
+{
+	Wlock,
+	Wunlock,
+	Wwait,		/* the lock given up until a wake, then taken back */
+	Wwake,		/* every waiter woken */
+};
+
+/* sys/lba2.cfg's bytes and a 0, made by the Makefile: the program's own text of lba2.cfg (sdl.c) */
+extern uint8_t	lba2cfg[];
+
+/* sys/icon/lba2.bmp's nlba2bmp bytes and a 0, made by the Makefile: the window's icon (sdl.c) */
+extern uint8_t	lba2bmp[];
+extern uint32_t	nlba2bmp;
+
+extern Vga	vga;	/* the video card (video.c) */
+extern int32_t	AsciiMode;	/* keyb.c's: the keys passed to the BIOS's buffer too, for GetAscii */
+extern volatile uint32_t	TimerSystemHR;	/* timerdos.c's: the game's clock in ms, always running */
+extern volatile uint32_t	TimerRefHR;	/* timerdos.c's: the game's clock in ms, but while TimerLock is set */
+extern volatile int32_t	TimerLock;	/* timerdos.c's: TimerRefHR held */

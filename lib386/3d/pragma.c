@@ -28,10 +28,10 @@ GetDeltaAccMove(S32 *acc)
 {
 	S32 a;
 
-	a = *acc;
+	a = PeekS32(acc);
 	if (a < 1000 && a > -1000)
 		return 0;
-	*acc = a % 1000;
+	PokeS32(acc, a % 1000);
 	return a / 1000;
 }
 

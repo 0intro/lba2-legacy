@@ -79,6 +79,33 @@ void	AddTri( S32 type, S32 num )
 
 #define	PtrCredits	((U8*)ScreenAux)
 
+#ifndef	__WATCOMC__
+/*
+ * The n objects at p, which lba2.hqr's first entry holds in the DOS
+ * build's layout, their T_OBJ_3D's pointers in 32 bits, 420 bytes each,
+ * copied into the host's, or NULL.
+ */
+static S_CRED_OBJ_2	*GetCredObjs( U8 *p, S32 n )
+{
+	S_CRED_OBJ_2	*objs, *o ;
+	size_t		rest ;
+
+	objs = (S_CRED_OBJ_2*)HostMalloc( n*sizeof(S_CRED_OBJ_2) ) ;
+	if( !objs )	return NULL ;
+
+	rest = sizeof(S_CRED_OBJ_2)-offsetof(S_CRED_OBJ_2,RealAngle) ;
+
+	for( o=objs; n>0; n--, o++ )
+	{
+		p = dosget( p, &o->Obj, offsetof(T_OBJ_3D,Body), 5, sizeof(T_OBJ_3D) ) ;
+		memcpy( &o->RealAngle, p, rest ) ;
+		p += rest ;
+	}
+
+	return objs ;
+}
+#endif
+
 S32     GamePlayCredits( char *file_name, S32 mode )
 {
 	S32     flagexit = FALSE ;
@@ -144,7 +171,12 @@ S32     GamePlayCredits( char *file_name, S32 mode )
 
 	NbObjects = ptrinfos->NbObjects ;
 
+#ifdef	__WATCOMC__
 	ptrcrdobj = (S_CRED_OBJ_2*)ptr ;
+#else
+	ptrcrdobj = GetCredObjs( ptr, NbObjects ) ;
+	if( !ptrcrdobj )	return FALSE ;
+#endif
 	ptr += sizeof( S_CRED_OBJ_2 ) * NbObjects ;
 
 	InitObjects( BufferAnim, SIZE_BUFFER_ANIM, NULL, NULL ) ;
@@ -636,6 +668,9 @@ end_credits:
 	SetCLUT( PalLevel ) ;
 	Switch_Fillers( FILL_POLY_TEXTURES ) ;
 
+#ifndef	__WATCOMC__
+	Free( ptrcrdobj ) ;
+#endif
 	return( !player_stop ) ;
 }
 

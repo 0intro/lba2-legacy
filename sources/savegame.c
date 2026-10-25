@@ -81,9 +81,52 @@ char	*ListDemoSave[NB_DEMOSAVE] = {
 #define	LbaWriteLong(val)	PokeS32(PtrSave, val) ;\
 				PtrSave += 4 ;
 
+//-------- Structures aux pointeurs
+#ifdef	__WATCOMC__
+#define	LbaWriteObj3D(obj)	LbaWrite( obj, sizeof(*(obj))-sizeof((obj)->CurrentFrame) )
+#define	LbaReadObj3D(obj)	LbaRead( obj, sizeof(*(obj))-sizeof((obj)->CurrentFrame) )
+#define	LbaWriteExtra(ext)	LbaWrite( ext, sizeof(T_EXTRA) )
+#define	LbaReadExtras(ext,n)	LbaRead( ext, sizeof(T_EXTRA)*(n) )
+#define	LbaWriteFlow(flow)	LbaWrite( flow, sizeof(S_PART_FLOW) )
+#define	LbaReadFlow(flow)	LbaRead( flow, sizeof(S_PART_FLOW) )
+
 #define	SIZE_SAVE_OBJ3D		(sizeof(T_OBJ_3D)-sizeof(((T_OBJ_3D*)0)->CurrentFrame))
 #define	SIZE_SAVE_EXTRA		sizeof(T_EXTRA)
 #define	SIZE_SAVE_FLOW		sizeof(S_PART_FLOW)
+#else
+#define	OBJ3D_DOS	offsetof(T_OBJ_3D,Body), 5, offsetof(T_OBJ_3D,CurrentFrame)
+#define	EXTRA_DOS	offsetof(T_EXTRA,PtrBody), 1, sizeof(T_EXTRA)
+#define	FLOW_DOS	offsetof(S_PART_FLOW,PtrListDot), 1, sizeof(S_PART_FLOW)
+
+#define	LbaWriteObj3D(obj)	(PtrSave = dosput( PtrSave, obj, OBJ3D_DOS ))
+#define	LbaReadObj3D(obj)	(PtrSave = dosget( PtrSave, obj, OBJ3D_DOS ))
+#define	LbaWriteExtra(ext)	(PtrSave = dosput( PtrSave, ext, EXTRA_DOS ))
+#define	LbaReadExtras(ext,n)	(PtrSave = GetExtras( PtrSave, ext, n ))
+#define	LbaWriteFlow(flow)	(PtrSave = dosput( PtrSave, flow, FLOW_DOS ))
+#define	LbaReadFlow(flow)	(PtrSave = dosget( PtrSave, flow, FLOW_DOS ))
+
+// a structure's bytes in the DOS build's layout, its pointers 32 bits
+#define	DOSSIZE(d)		DOSSIZE3(d)
+#define	DOSSIZE3(ptr,n,end)	((end)-(n)*(sizeof(void*)-4))
+#define	SIZE_SAVE_OBJ3D		DOSSIZE( OBJ3D_DOS )
+#define	SIZE_SAVE_EXTRA		DOSSIZE( EXTRA_DOS )
+#define	SIZE_SAVE_FLOW		DOSSIZE( FLOW_DOS )
+
+/*
+ * A save holds an object's T_OBJ_3D but its frame, each extra and each
+ * flow in the DOS build's layout, so that it has that layout on every
+ * host: the pointers' fields (Body, NextBody and Anim, which hold a
+ * number or a pointer, Texture and NextTexture, an extra's PtrBody and
+ * a flow's PtrListDot) go as 32 bits.
+ */
+static U8	*GetExtras( U8 *p, T_EXTRA *ext, S32 n )
+{
+	for( ; n>0; n--, ext++ )
+		p = dosget( p, ext, EXTRA_DOS ) ;
+
+	return p ;
+}
+#endif
 
 /*──────────────────────────────────────────────────────────────────────────*/
 // Resultat pas terrible
@@ -1536,7 +1579,7 @@ void	SaveContexte( S32 savetimerrefhr )
 //	T_ZONE	*PtrZoneRail ;
 
 		// on ne veut pas sauver le champ CurrentFrame
-		LbaWrite( &(ptrobj->Obj), sizeof(ptrobj->Obj)-sizeof(ptrobj->Obj.CurrentFrame) ) ;
+		LbaWriteObj3D( &(ptrobj->Obj) ) ;
 	}
 
 	//------------- PATCHES -------------
@@ -1589,7 +1632,7 @@ void	SaveContexte( S32 savetimerrefhr )
 	{
 		if( ptre->Sprite!=-1 )
 		{
-			LbaWrite( ptre, sizeof(T_EXTRA) ) ;
+			LbaWriteExtra( ptre ) ;
 			wbyte++ ;
 		}
 	}
@@ -1642,7 +1685,7 @@ void	SaveContexte( S32 savetimerrefhr )
 	{
 		if( ptrf->NbDot>0 )
 		{
-			LbaWrite( ptrf, sizeof(S_PART_FLOW) ) ;
+			LbaWriteFlow( ptrf ) ;
 
 			ptrpt  = ptrf->PtrListDot ;
 			wbyte2 = 0 ;
@@ -2003,7 +2046,7 @@ S32	LoadContexte( S32 *savetimerrefhr )
 //	T_ZONE	*PtrZoneRail ;
 
 		// on ne veut pas sauver le champ CurrentFrame
-		LbaRead( &(ptrobj->Obj), sizeof(ptrobj->Obj)-sizeof(ptrobj->Obj.CurrentFrame) ) ;
+		LbaReadObj3D( &(ptrobj->Obj) ) ;
 	}
 
 	//------------- PATCHES -------------
@@ -2048,7 +2091,7 @@ S32	LoadContexte( S32 *savetimerrefhr )
 	NbExtras = wbyte ;
 #endif
 
-	LbaRead( ListExtra, sizeof(T_EXTRA)*wbyte ) ;
+	LbaReadExtras( ListExtra, wbyte ) ;
 
 #ifndef	EDITLBA2
 	// Magouille pour éviter de changer le format des sauvegardes
@@ -2141,7 +2184,7 @@ S32	LoadContexte( S32 *savetimerrefhr )
 		LbaRead( ListPtrListDot[n], sizeof(S_ONE_DOT)*NbDots[n] );
 #else
 		ptrdot = ptrf->PtrListDot ;
-		LbaRead( ptrf, sizeof(S_PART_FLOW) ) ;
+		LbaReadFlow( ptrf ) ;
 		ptrf->PtrListDot = ptrdot ;
 		LbaReadByte( wbyte2 ) ;
 		LbaRead( ptrf->PtrListDot, sizeof(S_ONE_DOT)*wbyte2 ) ;
