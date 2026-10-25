@@ -1053,6 +1053,11 @@ void	MenuInventory( U32 tempo )
 	S32	flagproto = FALSE ;
 	U8	memobulle	;
 
+#ifndef	__WATCOMC__
+	// FEATURE: the gamepad's menus' table while the inventory shows, with EnableGamepad. Taken from the Classic 3.2.4.
+	SetPadMenuMode( TRUE ) ;
+#endif
+
 	// au cas ou l'on soit appelé pendant un eclair
 	Palette( PtrPal ) ;
 
@@ -1364,6 +1369,11 @@ void	MenuInventory( U32 tempo )
 		ObjectSetFrame( &(ListObjet[NUM_PERSO].Obj), 5 ) ;
 		TimerProto = TimerRefHR+TEMPO_PROTO_AUTO ;// 1/2 s
 	}
+
+#ifndef	__WATCOMC__
+	// FEATURE: the gamepad's game table again, with EnableGamepad. Taken from the Classic 3.2.4.
+	SetPadMenuMode( FALSE ) ;
+#endif
 
 	InitWaitNoInput( I_INVENTORY|I_RETURN|I_MENUS ) ;// fait dans la boucle du jeu
 	InitWaitNoKey() ;

@@ -50,6 +50,13 @@
 #define	I_FOUDRE		(1<<3)	// 'F'		Sort de Foudre
 
 #define	MAX_INPUT	36
+#ifndef	__WATCOMC__
+// FEATURE: the Classic's 39 inputs, the last three in the high word, with ExtendedInputs. Taken from the Classic 3.2.4.
+#define	MAX_INPUT_EXTENDED	39
+#define	I_PREVIOUS		(1<<4)	// '9'		Comportement précédent
+#define	I_NEXT			(1<<5)	// '0'		Comportement suivant
+#define	I_DELETE		(1<<6)	// 'SUPPR' et 'D'	Effacement d'une sauvegarde
+#endif
 
 #define	I_JOY		(I_UP|I_DOWN|I_LEFT|I_RIGHT)
 #define	I_FIRE		(I_ACTION_M|I_INVENTORY|I_RETURN|I_THROW|I_COMPORTEMENT)
@@ -77,11 +84,30 @@ typedef struct {
 	U32	Key2 ;
 	} T_DEF_KEY ;
 
+#ifndef	__WATCOMC__
+// FEATURE: the gamepad's map, a button's code PAD_KEY plus its number, with EnableGamepad. Taken from the Classic 3.2.4.
+#define	PAD_KEY		0x200
+
+extern	T_DEF_KEY	PadKeys[MAX_INPUT_EXTENDED+1] ;
+
+extern	void	InitPadKeys( void ) ;
+extern	void	RestoreGamepad( void ) ;
+extern	void	SetPadMenuMode( S32 mode ) ;
+#endif
+
+#ifdef	__WATCOMC__
 extern	T_DEF_KEY      	DefKeys[MAX_INPUT+1] ;
 extern	T_DEF_KEY      	MemoDefKeys[MAX_INPUT+1] ;
 
 // tableau de configuration des touches utilisé au cours du jeu
 extern	U32		TabInputBit[MAX_INPUT*2+1]  ;
+#else
+// FEATURE: room for the Classic's 39 inputs, each mask a low and a high word. Taken from the Classic 3.2.4.
+extern	T_DEF_KEY      	DefKeys[MAX_INPUT_EXTENDED+1] ;
+extern	T_DEF_KEY      	MemoDefKeys[MAX_INPUT_EXTENDED+1] ;
+
+extern	U32		TabInputBit[MAX_INPUT_EXTENDED*2*2]  ;
+#endif
 
 
 

@@ -19,6 +19,19 @@ extern	void    GetInput(U32 norepeat)	;
 //──────────────────────────────────────────────────────────────────────────
 extern	void    ClearNoRepeatInput( void ) ;
 
+#ifndef	__WATCOMC__
+//──────────────────────────────────────────────────────────────────────────
+// FEATURE: inputs 32 to 63, the high word of the inputs, with the game's ExtendedInputs. Taken from the Classic 3.2.4.
+extern	U32	InputHigh ;
+
+//──────────────────────────────────────────────────────────────────────────
+extern	void    GetInput64(U32 norepeat, U32 norepeathigh) ;
+
+//──────────────────────────────────────────────────────────────────────────
+// FEATURE: the keys, the gamepad's buttons and the inputs let go, with the game's EnableGamepad. Taken from the Classic 3.2.4.
+extern	void    ClearInput( void ) ;
+#endif
+
 //──────────────────────────────────────────────────────────────────────────
 #ifdef	__cplusplus
 }

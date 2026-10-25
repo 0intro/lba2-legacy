@@ -20,11 +20,12 @@
  * as a BMP, to compare two runs, or two builds, frame by frame.
  *
  * A record is text, a line per input: the pump in decimal, then k and
- * the byte or b and the word, in hex, each written as it comes, as are
- * the sums, so that a run killed keeps its lines whole. Its last line
- * holds the pump the run ended at and e. The sums are a line per screen
- * shown that differs from the one before: its number, the clock in ns,
- * the sum. When the samples play, MSS's mix adds a line per half of it
+ * the byte or b and the word, or p and a gamepad's code (padin), 0x80
+ * added at its release, in hex, each written as it comes, as are the
+ * sums, so that a run killed keeps its lines whole. Its last line holds
+ * the pump the run ended at and e. The sums are a line per screen shown
+ * that differs from the one before: its number, the clock in ns, the
+ * sum. When the samples play, MSS's mix adds a line per half of it
  * played: w, its number, the sum of its frames. When the CD plays, it
  * adds a line per chunk of its audio handed on: c, its number, its sum.
  * The halves can be written too (waveto), raw, 16-bit stereo at their
@@ -93,7 +94,9 @@ next(void)
 			continue;
 		v = 0;
 		n = sscanf(line, "%" SCNu64 " %c %x", &p, &kind, &v);
-		if (n < 2 || (kind != 'e' && n < 3) || strchr("kbe", kind) == NULL)
+		if (n < 2 || (kind != 'e' && n < 3) || strchr("kbpe", kind) == NULL)
+			fatal("bad input line: %s", line);
+		if (kind == 'p' && ((v & 0x7F) >= 31 || v > 0xFF))
 			fatal("bad input line: %s", line);
 		due = p;
 		duekind = kind;
@@ -146,6 +149,21 @@ wordin(int w)
 		biosword(w);
 }
 
+/*
+ * FEATURE: a gamepad's code n down or up, with GamePad, as the Classic
+ * 3.2.4 takes it: recorded as the number with 0x80 for up, which the
+ * replay gives keyb.c's PadButton as the system's.
+ */
+void
+padin(int n, int down)
+{
+	if (play != NULL)
+		return;
+	if (rec != NULL)
+		fprintf(rec, "%" PRIu64 " p %x\n", pumps(), (unsigned)(n | (down ? 0 : 0x80)));
+	PadButton(n, down);
+}
+
 /* The inputs played at this pump, and at the record's end, the run's. */
 void
 replay(uint64_t pump)
@@ -159,6 +177,10 @@ replay(uint64_t pump)
 		case 'b':
 			if (!altf4word((int)dueval))
 				biosword((int)dueval);
+			break;
+		case 'p':
+			if (EnableGamepad)
+				PadButton((int)(dueval & 0x7F), (dueval & 0x80) == 0);
 			break;
 		default:
 			portexit(0);

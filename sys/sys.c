@@ -40,6 +40,7 @@ struct Gamekey
  * (cfgtest holds the two to each other)
  */
 static Gamekey	gamekeys[] = {
+	{"GamePad", 1},
 	{"AutoCameraCenter", 1},
 	{"SeamlessCubeChange", 1},
 	{"RaiseMagicAddPenguins", 1},

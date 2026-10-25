@@ -61,6 +61,29 @@ extern	S32	ClearAsciiBuffer(void)	;
 
 #pragma	aux	ClearAsciiBuffer	"*"
 
+#ifndef	__WATCOMC__
+//──────────────────────────────────────────────────────────────────────────
+// FEATURE: the gamepad, with the game's EnableGamepad: 31 buttons, the sticks' directions and the triggers 21 to 30, as keys through three tables, the game's, the menus' and the typing's. Taken from the Classic 3.2.4.
+#define	MAX_PAD_BUTTONS	31
+
+extern	U32	PadKeyMap[MAX_PAD_BUTTONS]	;
+extern	U32	PadKeyMapMenu[MAX_PAD_BUTTONS]	;
+extern	U32	PadKeyMapAscii[MAX_PAD_BUTTONS]	;
+extern	S32	PadMenuMode	;
+
+//──────────────────────────────────────────────────────────────────────────
+extern	void	InitGamepad(void)	;
+
+//──────────────────────────────────────────────────────────────────────────
+extern	void	ClearPadButtons(void)	;
+//──────────────────────────────────────────────────────────────────────────
+// FEATURE: the buttons down, the last pressed, and the code a Controls page binds. Taken from the Classic 3.2.4.
+extern	U32	PadButtons	;
+extern	S32	LastPadButton	;
+extern	S32	GetBindInput(S32 pad)	;
+
+#endif
+
 //──────────────────────────────────────────────────────────────────────────
 #define KeyIndex(x)     ((x)/32)
 #define KeyBit(x)       (1<<((x)&31))

@@ -1,0 +1,57 @@
+# The Classic's Controls page and the fix of its fault, recorded with
+# -k 'GamePad: 1': F1 opens the Controls menu as controls.keys opens
+# it, whose Keyboard controls opens the keys' page. Behavior menu's
+# first binding is cleared and its second refused, the gamepad's left
+# shoulder holding Behavior menu, the status saying so. Pause's second
+# binding takes the keypad's point, the page's own Delete, which it
+# keeps. Accept configuration writes the bindings into lba2.cfg, and
+# Return to previous menu gives the game back.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+key F1
+sleep 3
+shot controls
+key Down
+sleep 1
+key Return
+sleep 3
+shot keys
+key Down Down Down Down Down
+sleep 1
+key Delete
+sleep 1
+shot cleared
+key Right
+sleep 1
+key Delete
+sleep 1
+shot refused
+key Down Down Down Down Down Down Down
+sleep 1
+key Return
+sleep 2
+shot capture
+key KP_Delete
+sleep 2
+shot point
+key End
+sleep 1
+key Return
+sleep 3
+shot leftkeys
+key Up
+sleep 1
+key Return
+sleep 3
+shot back

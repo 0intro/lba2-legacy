@@ -20,6 +20,8 @@ enum
 	Ext = 0x100,	/* an extended key: E0 before its code */
 	Up = 0x80,	/* a key's release, its code's top bit */
 	Drift = 5000,	/* the most steer nudges a stream's rate, in millionths */
+	Deadzone = 10000,	/* a stick's or a trigger's, the Classic's */
+	Firstaxis = 21,	/* the code of the left stick's left, the axes' first */
 };
 
 static SDL_Window	*window;
@@ -32,6 +34,7 @@ static int	stale = 1;
 static int	dummy;	/* SDL's dummy video, where nothing shows */
 static int	lastscan;	/* the last key pressed, for its text */
 static int	textinput;	/* SDL's text input on */
+static uint32_t	padcodes;	/* the gamepad's codes down, a bit each */
 static SDL_AtomicInt	polled;	/* SDL's ticks at the last poll */
 static SDL_AtomicInt	ending;	/* the program's end begun */
 static SDL_TimerID	watchid;	/* the watchdog's timer */
@@ -719,9 +722,142 @@ text(const char *s)
 }
 
 /*
+ * FEATURE: the gamepads, with GamePad, as the Classic's SDL driver takes
+ * them from SDL 2's GameController: every gamepad opened as it comes
+ * (sdlgamepad), its buttons 0 to 20 and, past a dead zone of 10000, the
+ * sticks' directions and the triggers, codes 21 to 30, each handed on
+ * (padin) as it goes down or up. SDL 3 numbers the buttons as SDL 2 but
+ * the face buttons, by their places where SDL 2 numbers a Nintendo
+ * pad's by their labels (padbutton), and adds five past the touchpad,
+ * which the port drops. Taken from the Classic 3.2.4.
+ */
+
+/* sdlgamepad: SDL's gamepads, whose events then come, an added one first for each there. */
+void
+sdlgamepad(void)
+{
+	if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+		fprintf(stderr, "lba2: no gamepad: %s\n", SDL_GetError());
+}
+
+/* sdlpadclear: the codes down forgotten, as keyb.c's ClearPadButtons forgets its buttons. */
+void
+sdlpadclear(void)
+{
+	padcodes = 0;
+}
+
+/* code down or up where it changes, as the Classic's PadButton's state says it */
+static void
+padpress(int code, int down)
+{
+	uint32_t bit;
+
+	bit = (uint32_t)1 << code;
+	if (down == ((padcodes & bit) != 0))
+		return;
+	if (down)
+		padcodes |= bit;
+	else
+		padcodes &= ~bit;
+	padin(code, down);
+}
+
+/*
+ * padaxis is TLBA2C.exe 0x49e2b0 PadStick and 0x49e340 PadTrigger: a
+ * stick's axis past the dead zone either way presses its direction and
+ * lets the other go, within it lets both go, and a trigger past it
+ * presses its code.
+ *
+ * FIXED: the Classic presses the direction again at each motion of the
+ * stick past the dead zone, which in AsciiMode types its key again at
+ * each, a burst of them. A direction is pressed as the stick crosses
+ * into it.
+ */
+static void
+padaxis(int axis, int value)
+{
+	int neg, pos;
+
+	if (axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
+		padpress(Firstaxis + 8 + (axis - SDL_GAMEPAD_AXIS_LEFT_TRIGGER), value > Deadzone);
+		return;
+	}
+	if (axis < SDL_GAMEPAD_AXIS_LEFTX || axis > SDL_GAMEPAD_AXIS_RIGHTY)
+		return;
+	neg = Firstaxis + 2*axis;
+	pos = neg + 1;
+	if (value > Deadzone) {
+		padpress(neg, 0);
+		padpress(pos, 1);
+	} else if (value < -Deadzone) {
+		padpress(pos, 0);
+		padpress(neg, 1);
+	} else {
+		padpress(neg, 0);
+		padpress(pos, 0);
+	}
+}
+
+/*
+ * The Classic's code of SDL's button b on the gamepad which: SDL 3
+ * numbers the face buttons by their places, where the Classic's SDL 2
+ * numbers a Nintendo pad's by their labels, A, B, X and Y its codes 0
+ * to 3, which their labels give back here. A face button of another
+ * label, and every other button, keeps its place's number.
+ */
+static int
+padbutton(SDL_JoystickID which, int b)
+{
+	SDL_Gamepad *g;
+
+	if (b > SDL_GAMEPAD_BUTTON_NORTH)
+		return b;
+	g = SDL_GetGamepadFromID(which);
+	if (g == NULL)
+		return b;
+	switch (SDL_GetGamepadButtonLabel(g, (SDL_GamepadButton)b)) {
+	case SDL_GAMEPAD_BUTTON_LABEL_A:
+		return SDL_GAMEPAD_BUTTON_SOUTH;
+	case SDL_GAMEPAD_BUTTON_LABEL_B:
+		return SDL_GAMEPAD_BUTTON_EAST;
+	case SDL_GAMEPAD_BUTTON_LABEL_X:
+		return SDL_GAMEPAD_BUTTON_WEST;
+	case SDL_GAMEPAD_BUTTON_LABEL_Y:
+		return SDL_GAMEPAD_BUTTON_NORTH;
+	default:
+		return b;
+	}
+}
+
+/*
+ * A gamepad come or gone, as TLBA2C.exe 0x49e4c0, ManageEvents, opens
+ * the one come. SDL lets the buttons and the axes of one gone go before
+ * it says so.
+ *
+ * FIXED: the Classic leaves the handle of a gamepad gone open. It is
+ * closed.
+ */
+static void
+padplug(SDL_JoystickID id, int added)
+{
+	SDL_Gamepad *g;
+
+	if (added) {
+		if (SDL_OpenGamepad(id) == NULL)
+			fprintf(stderr, "lba2: gamepad %u: %s\n", (unsigned)id, SDL_GetError());
+		return;
+	}
+	g = SDL_GetGamepadFromID(id);
+	if (g != NULL)
+		SDL_CloseGamepad(g);
+}
+
+/*
  * The window's events: the keys, typed text while the game asks for it
- * (AsciiMode), the mouse, the window's changes, the focus, which puts
- * syskeys.c's hook in place and takes it away, the window's end.
+ * (AsciiMode), the mouse, the gamepads, the window's changes, the focus,
+ * which puts syskeys.c's hook in place and takes it away, the window's
+ * end.
  */
 void
 sdlpoll(void)
@@ -766,6 +902,18 @@ sdlpoll(void)
 		case SDL_EVENT_WINDOW_EXPOSED:
 		case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
 			stale = 1;
+			break;
+		case SDL_EVENT_GAMEPAD_ADDED:
+		case SDL_EVENT_GAMEPAD_REMOVED:
+			padplug(e.gdevice.which, e.type == SDL_EVENT_GAMEPAD_ADDED);
+			break;
+		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+		case SDL_EVENT_GAMEPAD_BUTTON_UP:
+			if (e.gbutton.button <= SDL_GAMEPAD_BUTTON_TOUCHPAD)
+				padpress(padbutton(e.gbutton.which, e.gbutton.button), e.gbutton.down);
+			break;
+		case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+			padaxis(e.gaxis.axis, e.gaxis.value);
 			break;
 		default:
 			break;

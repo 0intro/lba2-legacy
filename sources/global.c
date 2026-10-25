@@ -218,11 +218,24 @@ S32	SeamlessCubeChange = TRUE ;
  */
 S32	RaiseMagicAddPenguins = TRUE ;
 /*
+ * FEATURE: the Classic's 39 inputs of 64 bits, the four specials
+ * read as inputs, the previous and next behaviour and a save's
+ * deletion, where lba2.cfg's GamePad is 1, the default, and 1997's
+ * 36 with 0. Taken from the Classic 3.2.4.
+ */
+S32	ExtendedInputs = TRUE ;
+/*
  * FEATURE: the option menu in the Classic's pages where lba2.cfg's
  * AdvancedOptions is 1, the default, as the Classic always shows them,
  * and 1997's option menu with 0. Taken from the Classic 3.2.4.
  */
 S32	AdvancedOptions = TRUE ;
+/*
+ * FEATURE: the gamepad, SDL's, its buttons, sticks and triggers as
+ * keys, where lba2.cfg's GamePad is 1, the default, and the keyboard
+ * alone with 0. Taken from the Classic 3.2.4.
+ */
+S32	EnableGamepad = TRUE ;
 #endif
 S32	Island = 0	;
 S32	Planet = 0	;

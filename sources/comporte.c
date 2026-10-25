@@ -408,6 +408,11 @@ void	MenuComportement( S32 affone )
 	T_MENU_COMP *ptrmcomp	;
 	S32	flagproto = FALSE ;
 
+#ifndef	__WATCOMC__
+	// FEATURE: the gamepad's menus' table while the behaviours' menu shows, with EnableGamepad. Taken from the Classic 3.2.4.
+	SetPadMenuMode( TRUE ) ;
+#endif
+
 	SaveTimer() ;
 
 	UnsetClip() ;
@@ -631,6 +636,11 @@ void	MenuComportement( S32 affone )
 		}
 		DrawComportement( IndexComportement, Comportement, -1, TRUE ) ;
 	}
+
+#ifndef	__WATCOMC__
+	// FEATURE: the gamepad's game table again, with EnableGamepad. Taken from the Classic 3.2.4.
+	SetPadMenuMode( FALSE ) ;
+#endif
 
 	InitWaitNoInput( I_COMPORTEMENT|I_RETURN|I_MENUS ) ;// fait dans la boucle du jeu
 	InitWaitNoKey() ;

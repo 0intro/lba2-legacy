@@ -1,0 +1,49 @@
+# The gamepad's buttons as the keys they give, recorded with -k
+# 'GamePad: 1' as gamepadkeys, whose input tools/padin.py makes the
+# gamepad's, the record gamepad, each key pressed here one the gamepad's
+# default map gives: Escape B and space A in the menus' table, the
+# arrows up and down the triggers, left and right the left stick, Ctrl
+# the left shoulder and F10 Start in the game's table. The first new
+# game's introduction is skipped and Zoe's first words passed, Twinsen
+# walks and turns in his house, the behaviour menu turns him Sportif,
+# and F10 opens the main menu, whose first entry, which space takes,
+# gives the game back.
+
+sleep 41
+shot movie
+key Escape
+sleep 5
+key space
+sleep 2
+key space
+sleep 8
+shot words
+key Escape
+sleep 10
+shot house
+down Up
+sleep 2
+up Up
+sleep 1
+down Left
+sleep 1
+up Left
+sleep 1
+down Up
+sleep 1.5
+up Up
+sleep 1
+down Control_L
+sleep 1
+key Right
+sleep 1
+shot behaviour
+up Control_L
+sleep 2
+shot sporty
+key F10
+sleep 3
+shot menu
+key space
+sleep 3
+shot end
