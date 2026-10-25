@@ -908,6 +908,10 @@ void	DoLife( U8 numobj )
 
 //---------------------------------------------------------------------------
 			case LM_CAM_FOLLOW:
+#ifndef	__WATCOMC__
+				// FEATURE: the camera's centring drops its forced camera and the one kept across a change of cube. Taken from the Classic 3.2.4.
+				ResetCamera() ;
+#endif
 				NumObjFollow = *PtrPrg++ ;
 				FirstTime = AFF_ALL_FLIP ;
 				StartXCube = ((ListObjet[NumObjFollow].Obj.X)/SIZE_BRICK_XZ) ;

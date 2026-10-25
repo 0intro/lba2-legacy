@@ -1469,6 +1469,12 @@ void	ChangeCube(void)
 		PtrZoneClimb = NULL  ;
 	}
 
+#ifndef	__WATCOMC__
+	// FEATURE: the camera's centring starts anew in each cube, with AutoCameraCenter. Taken from the Classic 3.2.4.
+	AutoCameraZone = NULL ;
+	LastCameraCenter = 0 ;
+#endif
+
 	SetLightVector( AlphaLight, BetaLight, 0 ) ;
 
 	SaveComportement = Comportement ;
@@ -1536,7 +1542,19 @@ void	ChangeCube(void)
 	if( FlagChgCube == 2
 	OR  FlagChgCube == 0 )
 	{
+#ifdef	__WATCOMC__
 		CameraCenter( 1 ) ;
+#else
+		/*
+		 * FEATURE: with AutoCameraCenter, from an exterior to an
+		 * exterior the camera is centred keeping its turn, and into
+		 * an exterior from an interior, through a zone too, it is
+		 * centred behind Twinsen. Taken from the Classic 3.2.4.
+		 */
+		if( AutoCameraCenter AND CubeMode==CUBE_EXTERIEUR AND LastCubeMode==CUBE_EXTERIEUR )
+			CameraCenter( 2 ) ;
+		else	CameraCenter( 1 ) ;
+#endif
 	}
 	else
 	{
@@ -1544,7 +1562,13 @@ void	ChangeCube(void)
 		StartYCube = (ListObjet[NumObjFollow].Obj.Y+SIZE_BRICK_Y)/SIZE_BRICK_Y ;
 		StartZCube = ListObjet[NumObjFollow].Obj.Z/SIZE_BRICK_XZ ;
 
+#ifdef	__WATCOMC__
 		CameraCenter( 0 ) ;
+#else
+		if( AutoCameraCenter AND CubeMode==CUBE_EXTERIEUR AND LastCubeMode!=CUBE_EXTERIEUR )
+			CameraCenter( 1 ) ;
+		else	CameraCenter( 0 ) ;
+#endif
 	}
 
 
@@ -6966,7 +6990,16 @@ startaffscene:
 			ClearImpactRain()  ;
 
 		case AFF_ALL_NO_FLIP:
+#ifdef	__WATCOMC__
 			LockTimer() ;
+#else
+			/*
+			 * FEATURE: with AutoCameraCenter the exteriors' full
+			 * redraws, which its camera asks at each frame, leave
+			 * the clock running. Taken from the Classic 3.2.4.
+			 */
+			if( !AutoCameraCenter OR CubeMode!=CUBE_EXTERIEUR )	LockTimer() ;
+#endif
 			BoxReset() ;
 			Cls() ;
 
@@ -7358,7 +7391,12 @@ startaffscene:
 		OR  flagflip==AFF_ALL_NO_FLIP )
 		{
 			// Car il y a un LockTimer() just après
+#ifdef	__WATCOMC__
 			UnlockTimer() ;
+#else
+			// FEATURE: the clock left running, with AutoCameraCenter in an exterior. Taken from the Classic 3.2.4.
+			if( !AutoCameraCenter OR CubeMode!=CUBE_EXTERIEUR )	UnlockTimer() ;
+#endif
 		}
 
 		flagflip = AFF_ALL_FLIP ;
@@ -7761,6 +7799,7 @@ startaffscene:
 			BoxBlit() ;
 			break ;
 
+#ifdef	__WATCOMC__
 		case AFF_ALL_FLIP:
 			FixeCinemaMode(FALSE) ;	// Scrolle les bandes noires
 			AffNbFps() ;
@@ -7772,6 +7811,26 @@ startaffscene:
 			AffNbFps() ;
 			UnlockTimer() ;
 			break ;
+#else
+		/*
+		 * FEATURE: with AutoCameraCenter in an exterior, the clock left
+		 * running, and under the player's hand the cinema's bands
+		 * scrolling on through the full redraws as through the
+		 * objects' ones. Taken from the Classic 3.2.4.
+		 */
+		case AFF_ALL_FLIP:
+			FixeCinemaMode( AutoCameraCenter AND CubeMode==CUBE_EXTERIEUR
+					AND ListObjet[NumObjFollow].Move==MOVE_MANUAL ) ;	// Scrolle les bandes noires
+			AffNbFps() ;
+			BoxBlit() ;
+			if( !AutoCameraCenter OR CubeMode!=CUBE_EXTERIEUR )	UnlockTimer() ;
+			break ;
+
+		case AFF_ALL_NO_FLIP:
+			AffNbFps() ;
+			if( !AutoCameraCenter OR CubeMode!=CUBE_EXTERIEUR )	UnlockTimer() ;
+			break ;
+#endif
 	}
 
 	if( FlagChgCube )
@@ -7858,6 +7917,16 @@ void	SetZoneCamera( T_ZONE *ptrz )
 	}
 	else
 	{
+#ifndef	__WATCOMC__
+		/*
+		 * FEATURE: with AutoCameraCenter, a zone's camera that is not
+		 * obligatory becomes the target the exteriors' camera glides
+		 * to, its place and angles kept by SaveCamera, and the zone
+		 * keeps it while Twinsen stays in it. Taken from the Classic
+		 * 3.2.4.
+		 */
+		if( ptrz==AutoCameraZone )	return ;
+#endif
 		if( StartXCube != info0
 		OR  StartYCube != info1
 		OR  StartZCube != info2
@@ -7875,9 +7944,35 @@ void	SetZoneCamera( T_ZONE *ptrz )
 			GammaCam = ptrz->Info5 ;
 			VueDistance = ptrz->Info6 ;
 
+#ifdef	__WATCOMC__
 			SaveCamera() ;
 
 			CameraCenter( 0 ) ;
+#else
+			if( AutoCameraCenter AND !(ptrz->Info7&ZONE_OBLIGATOIRE) )
+			{
+				VueOffsetX = info0*SIZE_BRICK_XZ ;
+				VueOffsetY = info1*SIZE_BRICK_Y ;
+				VueOffsetZ = info2*SIZE_BRICK_XZ ;
+				AutoCameraZone = ptrz ;
+
+				SaveCamera() ;
+
+				CameraCenter( 2 ) ;
+			}
+			else if( AutoCameraCenter )
+			{
+				CameraCenter( 0 ) ;
+
+				SaveCamera() ;
+			}
+			else
+			{
+				SaveCamera() ;
+
+				CameraCenter( 0 ) ;
+			}
+#endif
 			FirstTime = AFF_ALL_FLIP ;
 		}
 	}
@@ -7982,6 +8077,9 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 			S32	flagx = TRUE ;
 			S32	flagz = TRUE ;
 			S32	x, y, z ;
+#ifndef	__WATCOMC__
+			S32	dx = 0, dz = 0 ;
+#endif
 
 			x = ptrobj->Obj.X ;
 			y = ptrobj->Obj.Y ;
@@ -8014,6 +8112,9 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 				{
 					if( !FlagHeroOutZ )	return FALSE ;
 					NewPosZ = 32768-DEMI_BRICK_XZ ;
+#ifndef	__WATCOMC__
+					dz = z-(NewPosZ-32768) ;
+#endif
 					flagz = FALSE ;
 					FlagHeroOutZ = FALSE ;
 				}
@@ -8022,6 +8123,9 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 				{
 					if( !FlagHeroOutZ )	return FALSE ;
 					NewPosZ = DEMI_BRICK_XZ ;
+#ifndef	__WATCOMC__
+					dz = z-(NewPosZ+32768) ;
+#endif
 					flagz = FALSE ;
 					FlagHeroOutZ = FALSE ;
 				}
@@ -8030,6 +8134,9 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 				{
 					if( !FlagHeroOutX )	return FALSE ;
 					NewPosX = 32768-DEMI_BRICK_XZ ;
+#ifndef	__WATCOMC__
+					dx = x-(NewPosX-32768) ;
+#endif
 					flagx = FALSE ;
 					FlagHeroOutX = FALSE ;
 				}
@@ -8038,9 +8145,23 @@ S32	GereZoneChangeCube( T_OBJET *ptrobj, T_ZONE *ptrz )
 				{
 					if( !FlagHeroOutX )	return FALSE ;
 					NewPosX = DEMI_BRICK_XZ ;
+#ifndef	__WATCOMC__
+					dx = x-(NewPosX+32768) ;
+#endif
 					flagx = FALSE ;
 					FlagHeroOutX = FALSE ;
 				}
+#ifndef	__WATCOMC__
+
+				/*
+				 * FEATURE: with AutoCameraCenter the camera is kept across
+				 * the change of cube, shifted with Twinsen into the next
+				 * cube by the border's dx or dz. Taken from the Classic
+				 * 3.2.4, whose shifts hold its own landing, 16 units into
+				 * the cube: the port's follow where Twinsen lands.
+				 */
+				if( AutoCameraCenter )	CameraChangeCube( dx, dz ) ;
+#endif
 			}
 
 			NewCube = ptrz->Num ;
@@ -8147,9 +8268,23 @@ void	CheckZoneSce( T_OBJET *ptrobj, U8 numobj )
 					if( (numobj == NumObjFollow)
 					AND (ptrz->Info7&ZONE_ON) )
 					{
+#ifdef	__WATCOMC__
 						if( ((ptrz->Info7&ZONE_OBLIGATOIRE)
 						OR (CubeMode==CUBE_INTERIEUR)
 						OR (!(ptrz->Info7&ZONE_ACTIVE) AND AllCameras)) )
+#else
+						/*
+						 * FEATURE: with AutoCameraCenter, in
+						 * an exterior under the player's
+						 * hand, an obligatory zone alone sets
+						 * its camera. Taken from the Classic
+						 * 3.2.4.
+						 */
+						if( ((ptrz->Info7&ZONE_OBLIGATOIRE)
+						OR (CubeMode==CUBE_INTERIEUR)
+						OR ((!AutoCameraCenter OR CubeMode!=CUBE_EXTERIEUR OR ptrobj->Move!=MOVE_MANUAL)
+						    AND !(ptrz->Info7&ZONE_ACTIVE) AND AllCameras)) )
+#endif
 						{
 							SetZoneCamera( ptrz ) ;
 							ptrz->Info7 |= ZONE_ACTIVE ;
@@ -8366,6 +8501,10 @@ void	CheckZoneSce( T_OBJET *ptrobj, U8 numobj )
 					if( numobj==NumObjFollow )
 					{
 						ptrz->Info7 &= ~(ZONE_ACTIVE) ;
+#ifndef	__WATCOMC__
+						// FEATURE: the zone left, its camera no more the glide's, with AutoCameraCenter. Taken from the Classic 3.2.4.
+						if( ptrz==AutoCameraZone )	AutoCameraZone = NULL ;
+#endif
 					}
 					break ;
 			}

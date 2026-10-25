@@ -150,6 +150,9 @@ long	portlseek(int, long, int);
 void	framesync(void);
 void	pump(void);
 
+/* The game's own keys of lba2.cfg, each its default where the file leaves it out (sys/sys.c). */
+int32_t	gamekey(char*);
+
 /*
  * A structure with pointers as the DOS build laid it out, for the old
  * files that write and read it whole: sys/mem.c's.

@@ -1,0 +1,33 @@
+# The camera's centring in the exteriors, recorded with -f holding a
+# save of scene 56, Desert Island's sand, and -k 'AutoCameraCenter: 1':
+# the main menu's Load takes the save, then Twinsen walks on the sand,
+# turning left and later right, the camera gliding behind him.
+
+sleep 20
+shot menu
+key Down
+sleep 1
+key Return
+sleep 3
+shot list
+key Return
+sleep 10
+shot scene
+down Up
+sleep 2
+down Left
+sleep 1.5
+up Left
+sleep 2
+shot left
+up Up
+sleep 2
+shot stopped
+down Up
+down Right
+sleep 2
+up Right
+sleep 2
+up Up
+sleep 2
+shot right

@@ -13,12 +13,17 @@
  *
  *	cfgtest prefdir gamedir
  *
- * Files of its own, written in prefdir: a key's value read whatever its
- * case and the blanks around it, = for :, the first of two lines of a
- * key, a missing or empty key's default, numbers as Watcom's atoi reads
- * them and in hexadecimal when ended by H, and a value written over a
- * key's first line, the lines around it kept but the file's last line
- * end, or added after its last line.
+ * First, the game's own keys, the Classic's features, as gamekey reads
+ * them for sources/perso.c, from sys/lba2.cfg, shipped beside the
+ * program and held as its text, each named there, and from the CD's
+ * LBA2.CFG in gamedir, which leaves them out: the same values, the
+ * code's defaults being the shipped file's. Then files of its own,
+ * written in prefdir: a key's value read whatever its case and the
+ * blanks around it, = for :, the first of two lines of a key, a missing
+ * or empty key's default, numbers as Watcom's atoi reads them and in
+ * hexadecimal when ended by H, and a value written over a key's first
+ * line, the lines around it kept but the file's last line end, or added
+ * after its last line.
  */
 
 /* deffile.c's, which the old code reaches through lib386/h/system/deffile.h */
@@ -131,6 +136,43 @@ text(char *name, char *want)
 	}
 }
 
+/* key named in sys/lba2.cfg, the buffer's, and its value a where the CD's LBA2.CFG leaves it out the same as b, sys/lba2.cfg's */
+static void
+shipped(char *key, int32_t a, int32_t b)
+{
+	if (DefFileBufferReadString(key) == NULL) {
+		fprintf(stderr, "cfgtest: sys/lba2.cfg leaves %s out\n", key);
+		fails++;
+	}
+	if (a != b) {
+		fprintf(stderr, "cfgtest: %s left out: %ld where sys/lba2.cfg gives %ld\n", key, (long)a, (long)b);
+		fails++;
+	}
+}
+
+/*
+ * The game's own keys (gamekeys) of sys/lba2.cfg, the program's text of
+ * it (lba2cfg), and of the CD's LBA2.CFG, which leaves them out, as the
+ * game reads them: each named in sys/lba2.cfg, and the same in both.
+ */
+static void
+defaults(void)
+{
+	char err[256];
+	int32_t v;
+	char *key;
+	int i;
+
+	if (bindtext(0, "SHIPPED.CFG", (char*)lba2cfg, err, sizeof err) < 0)
+		fatal("SHIPPED.CFG: %s", err);
+	for (i = 0; (key = gamekeyname(i)) != NULL; i++) {
+		use("LBA2.CFG");
+		v = gamekey(key);
+		use("SHIPPED.CFG");
+		shipped(key, v, gamekey(key));
+	}
+}
+
 int
 main(int argc, char **argv)
 {
@@ -141,6 +183,7 @@ main(int argc, char **argv)
 	pref = argv[1];
 	meminit();
 	setdirs(argv[1], &argv[2], 1, &argv[2], 1);
+	defaults();
 
 	put("T.CFG",
 		"; a comment\r\n"

@@ -364,6 +364,10 @@ void    InitGame( int argc )
         NbCloverBox = NB_CLOVER_BOX_DEFAULT ;
         FlagWater = FALSE ;
         NumObjFollow = NUM_PERSO ;
+#ifndef	__WATCOMC__
+        // FEATURE: the camera's centring, its forced camera and its camera kept across a change of cube dropped. Taken from the Classic 3.2.4.
+        ResetCamera() ;
+#endif
         SaveComportement = Comportement = C_NORMAL ;
 
         // Mettre a jour ici pour commencer le jeu directement en mode cinema
@@ -1570,6 +1574,7 @@ startloop:
 			RestoreTimer() ;
 		}
 
+#ifdef	__WATCOMC__
 		if( Input & I_RETURN )  /* recentre sur perso */
                 {
                         if( !CameraZone /* si pas camera forcée */
@@ -1594,6 +1599,47 @@ startloop:
 #endif
                         }
                 }
+#else
+                /*
+                 * FEATURE: with AutoCameraCenter the exteriors' camera is
+                 * centred at each frame, gliding behind Twinsen or to a
+                 * zone's camera, and Return centres it at once behind him,
+                 * leaving a zone's camera that is not obligatory. Taken
+                 * from the Classic 3.2.4.
+                 */
+                if( ((AutoCameraCenter AND CubeMode==CUBE_EXTERIEUR) OR (Input & I_RETURN))
+                AND !CameraZone /* si pas camera forcée */
+                AND !CinemaMode )
+                {
+                        if( !AutoCameraCenter OR CubeMode!=CUBE_EXTERIEUR )     SaveTimer() ;
+
+                        if( (Input & I_RETURN)
+                        AND AutoCameraZone
+                        AND !(AutoCameraZone->Info7&ZONE_OBLIGATOIRE) )
+                        {
+                                AutoCameraZone = NULL ;
+                        }
+
+                        Rotate( 0, DISTANCE_VISEE, ListObjet[NumObjFollow].Obj.Beta ) ;
+
+                        StartXCube = (ListObjet[NumObjFollow].Obj.X+X0)/SIZE_BRICK_XZ ;
+                        StartYCube = ((ListObjet[NumObjFollow].Obj.Y+SIZE_BRICK_Y)/SIZE_BRICK_Y) ;
+                        StartZCube = (ListObjet[NumObjFollow].Obj.Z+Z0)/SIZE_BRICK_XZ ;
+
+                        if( AutoCameraCenter AND CubeMode==CUBE_EXTERIEUR AND !(Input & I_RETURN) )
+                                CameraCenter( 2 ) ;
+                        else    CameraCenter( 1 ) ;
+                        FirstTime = AFF_ALL_FLIP ;
+
+                        if( !AutoCameraCenter OR CubeMode!=CUBE_EXTERIEUR )
+                        {
+                                RestoreTimer() ;
+
+                                // faut-il le laisser ?
+                                InitWaitNoInput( I_RETURN ) ;
+                        }
+                }
+#endif
 
 #ifdef  DEBUG_TOOLS
                 if( MyKey == K_B )
@@ -1951,6 +1997,14 @@ void    ReadConfigFile( void )
 
         Shadow = DefFileBufferReadValueDefault( "Shadow", 3 ) ;
         AllCameras = DefFileBufferReadValueDefault( "AllCameras", TRUE ) ;
+#ifndef	__WATCOMC__
+        /*
+         * FEATURE: the camera's centring in the exteriors where
+         * AutoCameraCenter is 1, the default and the Classic's, 1997's
+         * camera with 0. Taken from the Classic 3.2.4.
+         */
+        AutoCameraCenter = gamekey( "AutoCameraCenter" ) ;
+#endif
         ReverseStereo = DefFileBufferReadValueDefault( "ReverseStereo", FALSE ) ;
 
         InverseStereoSample( ReverseStereo ) ;
