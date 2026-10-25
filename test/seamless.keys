@@ -1,0 +1,30 @@
+# The cubes' crossing, recorded with -f holding a save of scene 56,
+# Desert Island's sand, and -k 'SeamlessCubeChange: 1': the main
+# menu's Load takes the save, then Twinsen walks across the border of
+# scene 57 to the foot of its cliff, turns and walks back into scene
+# 56, each crossing 16 units from the edge.
+
+sleep 20
+shot menu
+key Down
+sleep 1
+key Return
+sleep 3
+shot list
+key Return
+sleep 10
+shot scene
+down Up
+sleep 4
+up Up
+sleep 1
+shot cliff
+down Left
+sleep 2.1
+up Left
+sleep 0.5
+down Up
+sleep 4
+up Up
+sleep 2
+shot back
