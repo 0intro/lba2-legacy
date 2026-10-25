@@ -4,19 +4,21 @@ name: C
 # (make test): asmreplay (test/unit), the oracle's tests without
 # LBA2.DOS's image held to their vectors, for Linux 32 and 64 bits with
 # gcc and clang, and for Windows with mingw, run natively. The 1997
-# programs, the CD's LBA2.DOS and LBA2.EXE (CC=watcom), by Watcom C/C++
-# 10.6 and 11.0 and MASM 6.11 with its 6.11d patch as they were built,
-# each tool as make fetch installs it (mk/fetch.mk), run under Wine and,
-# for the steps that write the time, in DOSBox, against their sums
-# (dos/lba2.sums and win/lba2.sums), and for DOS asmoracle, the assembly
-# against its translations into C, held to its vectors
-# (tools/oracle/vectors). The C held to C99 (make c99) by OpenWatcom 2's
-# C compiler and by gcc, clang and mingw in each 386 port's
-# configuration, the tree's rules (make lint), and the workflows read by
-# actionlint and zizmor. On a pushed tag v*, once every other job has
-# passed, the release job publishes the tag's GitHub release, named by
-# its tag and without notes: make dist's archives. make check reads the
-# game's files in $LBA2TMP, the EU CD's (cd/eu): it runs where they are.
+# programs, the CD's LBA2.DOS and LBA2.EXE (CC=watcom, the CD's code,
+# and with FIXES=1 its fixes), by Watcom C/C++ 10.6 and 11.0 and MASM
+# 6.11 with its 6.11d patch as they were built, each tool as make fetch
+# installs it (mk/fetch.mk), run under Wine and, for the steps that
+# write the time, in DOSBox, against their sums (dos/lba2.sums and
+# win/lba2.sums, dos/lba2-fixes.sums and win/lba2-fixes.sums), and for
+# DOS with the fixes asmoracle, the assembly against its translations
+# into C, held to its vectors (tools/oracle/vectors). The C held to C99
+# (make c99) by OpenWatcom 2's C compiler and by gcc, clang and mingw in
+# each 386 port's configuration, the tree's rules (make lint), and the
+# workflows read by actionlint and zizmor. On a pushed tag v*, once
+# every other job has passed, the release job publishes the tag's GitHub
+# release, named by its tag and without notes: make dist's archives.
+# make check reads the game's files in $LBA2TMP, the EU CD's (cd/eu): it
+# runs where they are.
 
 on:
   push:
@@ -146,10 +148,19 @@ jobs:
         include:
         - name: dos-386-watcom
           os: dos
+          fixes: ''
+        - name: dos-386-watcom-fixes
+          os: dos
+          fixes: '1'
         - name: windows-386-watcom
           os: windows
+          fixes: ''
+        - name: windows-386-watcom-fixes
+          os: windows
+          fixes: '1'
     env:
       OS: ${{ matrix.os }}
+      FIXES: ${{ matrix.fixes }}
     steps:
     - name: dnf install
       run: dnf -y install --setopt=install_weak_deps=False make gcc glibc-devel.i686 libgcc.i686 libatomic.i686 diffutils findutils gawk python3 curl tar xz 7zip wine-core wine-common dosbox-staging mesa-libEGL mesa-dri-drivers
@@ -159,13 +170,13 @@ jobs:
     - name: make fetch
       run: make fetch OS="$OS" ARCH=386 CC=watcom
     - name: make
-      run: make -j"$(nproc)" all OS="$OS" ARCH=386 CC=watcom
+      run: make -j"$(nproc)" all OS="$OS" ARCH=386 CC=watcom FIXES="$FIXES"
     - name: make test
-      run: make test OS="$OS" ARCH=386 CC=watcom
+      run: make test OS="$OS" ARCH=386 CC=watcom FIXES="$FIXES"
     - name: make c99
-      run: make -j"$(nproc)" c99 OS="$OS" ARCH=386 CC=watcom
+      run: make -j"$(nproc)" c99 OS="$OS" ARCH=386 CC=watcom FIXES="$FIXES"
     - name: make dist
-      run: make dist OS="$OS" ARCH=386 CC=watcom
+      run: make dist OS="$OS" ARCH=386 CC=watcom FIXES="$FIXES"
     - uses: actions/upload-artifact@v7
       with:
         path: dist/lba2-${{ matrix.name }}.zip

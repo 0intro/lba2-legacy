@@ -422,6 +422,7 @@ S32     FindPlayerFile(void)
                 strcpy( playername, PlayerName ) ;
 
                 strcpy( GamePathname, AUTOSAVE_FILENAME ) ;
+
                 LoadGamePlayerName() ;
 
                 if( !stricmp( PlayerName, playername ) )
@@ -616,6 +617,15 @@ S32     InputPlayerName( S32 choice, char *name )
 
 	strcpy( memoplayername, name ) ;
         strcpy( PlayerName, name ) ;
+
+        /*
+         * FIXED: LBA2.DOS and LBA2.EXE draw the first frame's cursor at
+         * x before they set it. x starts at the name's end, as the loop
+         * sets it. Taken from the Classic 3.2.4.
+         */
+#ifdef	FIXES
+        x = 320+SizeFont(PlayerName)/2 ;
+#endif
 
 #ifdef	_WIN32
 	FindPlayerFile() ;
@@ -1141,8 +1151,18 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
                                 {
                                         if( select==nb-1 )
                                         {
+						/*
+						 * FIXED: LBA2.EXE builds the same name again
+						 * while a file of that name exists, an endless
+						 * loop. Windows builds the name once, and the
+						 * save writes over the file. DOS draws names
+						 * until one is free. Taken from the Classic
+						 * 3.2.4.
+						 */
+#if	!defined(_WIN32)||!defined(FIXES)
                                                 do
                                                 {
+#endif
                                                         strcpy( GamePathname, PathSave ) ;
 
 #ifdef  _WIN32  // Gestion des noms longs
@@ -1152,8 +1172,10 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
                                                         strcat( GamePathname, Itoa( MyRnd(10000) ) ) ;
 #endif
 							AddExt( GamePathname, ".LBA" ) ;
+#if	!defined(_WIN32)||!defined(FIXES)
                                                 }
                                                 while( FileSize( GamePathname ) != 0 ) ;
+#endif
                                         }
                                         else    // renommer une sauvegarde
 					{
@@ -2447,6 +2469,17 @@ S32     MainGameMenu( S32 load )
                 }
 
                 BuildGameMainMenu( firstloop ) ;
+
+                /*
+                 * FIXED: LBA2.DOS and LBA2.EXE keep firstloop at 2 after an
+                 * Escape on the first menu, so that each return from a
+                 * submenu puts the cursor on Quit again. It goes back to TRUE
+                 * once the menu is built, the cursor put on Quit once. Taken
+                 * from the Classic 3.2.4.
+                 */
+#ifdef	FIXES
+                if( firstloop==2 )      firstloop = TRUE ;
+#endif
 
                 InitDial( 0 )           ;//     SYS
 
