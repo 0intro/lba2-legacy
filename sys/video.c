@@ -286,6 +286,19 @@ SetFullScreen(int32_t flag)
 }
 
 /*
+ * FEATURE: SetSmoothScaling, lba2.cfg's SmoothScaling, 1 where the key
+ * is missing (sys.c's readplatform): the screen scaled bilinearly
+ * where flag is set and in pixel art otherwise (sdlfilter), the flag
+ * given back. Taken from the Classic 3.2.4.
+ */
+int32_t
+SetSmoothScaling(int32_t flag)
+{
+	sdlfilter(flag != 0);
+	return flag;
+}
+
+/*
  * FEATURE: the wide screen, lba2.cfg's WideScreen: the screen 480
  * lines high and Screen_X wide, 640 or Wide_X, the display's shape, the
  * scene across it and the interface in a window of 640x480 in its
@@ -310,6 +323,14 @@ int32_t	Screen_X = Vgaw;
  * 640x480 with 0 (sys.c's readplatform)
  */
 int32_t	WideScreen;
+int32_t	FlagIntegerScaling;	/* lba2.cfg's IntegerScaling: the screen scaled by whole multiples */
+
+/*
+ * DesiredDisplayNum is TLBA2C.exe 0x8ba4b8: the display the window
+ * opens on, the nth of SDL's from 0, 0 when the key is missing, as the
+ * Classic's ReadVideoSettings takes it.
+ */
+int32_t	DesiredDisplayNum;
 static int32_t	areax;	/* the area's place on the screen: 0, or the window's */
 static int32_t	areas[Nareas];	/* the places pushed */
 static int	nareas;

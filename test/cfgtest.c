@@ -13,18 +13,18 @@
  *
  *	cfgtest prefdir gamedir
  *
- * First, the port's keys as readplatform reads them, and the game's
- * own, GamePad and the Classic's other features, as gamekey reads them
- * for sources/perso.c, from sys/lba2.cfg, shipped beside the program
- * and held as its text, each named there, and from the CD's LBA2.CFG in
- * gamedir, which leaves them out: the same values, the code's defaults
- * being the shipped file's. Then files of its own, written in prefdir:
- * a key's value read whatever its case and the blanks around it,
- * = for :, the first of two lines of a key, a missing or empty key's
- * default, numbers as Watcom's atoi reads them and in hexadecimal when
- * ended by H, and a value written over a key's first line, the lines
- * around it kept but the file's last line end, or added after its last
- * line.
+ * First, the port's keys as readplatform and readdisplaynum read them,
+ * and the game's own, GamePad and the Classic's other features, as
+ * gamekey reads them for sources/perso.c, from sys/lba2.cfg, shipped
+ * beside the program and held as its text, each named there, and from
+ * the CD's LBA2.CFG in gamedir, which leaves them out: the same values,
+ * the code's defaults being the shipped file's. Then files of its own,
+ * written in prefdir: a key's value read whatever its case and the
+ * blanks around it, = for :, the first of two lines of a key, a missing
+ * or empty key's default, numbers as Watcom's atoi reads them and in
+ * hexadecimal when ended by H, and a value written over a key's first
+ * line, the lines around it kept but the file's last line end, or added
+ * after its last line.
  */
 
 /* deffile.c's, which the old code reaches through lib386/h/system/deffile.h */
@@ -37,13 +37,27 @@ int32_t	DefFileBufferWriteString(char*, char*);
 void	readplatform(void);
 
 int32_t	DisableAltF4, DisableWindowsKeys;	/* sys/syskeys.c's */
-int32_t	WideScreen;	/* sys/video.c's */
+int32_t	FlagIntegerScaling, WideScreen;	/* sys/video.c's */
 int32_t	FullScreen;	/* initmode.c's */
-static int32_t	wide, full;	/* as readplatform gave them */
+static int32_t	smooth, sync, wide, full;	/* as readplatform gave them */
 static char	*pref;
 static int	fails;
 
 /* The calls readplatform makes beside its reads, here the values kept. */
+int32_t
+SetSmoothScaling(int32_t flag)
+{
+	smooth = flag;
+	return flag;
+}
+
+int32_t
+SetDisplaySync(int32_t flag)
+{
+	sync = flag;
+	return flag;
+}
+
 int32_t
 SetWideScreen(int32_t flag)
 {
@@ -158,9 +172,10 @@ text(char *name, char *want)
 	}
 }
 
-/* The port's keys, in readplatform's order */
+/* The port's keys, in readplatform's order, then readdisplaynum's */
 static char *names[] = {
-	"DisableAltF4", "DisableWindowsKeys", "WideScreen", "FullScreen",
+	"DisableAltF4", "DisableWindowsKeys", "SmoothScaling", "IntegerScaling",
+	"DisplaySync", "WideScreen", "FullScreen", "DesiredDisplayNum",
 };
 
 /* readplatform's values for the game's file name into v, in names' order */
@@ -171,8 +186,11 @@ platform(char *name, int32_t *v)
 	readplatform();
 	v[0] = DisableAltF4;
 	v[1] = DisableWindowsKeys;
-	v[2] = wide;
-	v[3] = full;
+	v[2] = smooth;
+	v[3] = FlagIntegerScaling;
+	v[4] = sync;
+	v[5] = wide;
+	v[6] = full;
 }
 
 /* key named in sys/lba2.cfg, the buffer's, and its value a where the CD's LBA2.CFG leaves it out the same as b, sys/lba2.cfg's */
@@ -191,9 +209,10 @@ shipped(char *key, int32_t a, int32_t b)
 
 /*
  * The port's keys of sys/lba2.cfg, the program's text of it (lba2cfg),
- * and of the CD's LBA2.CFG, which leaves them out, then the game's own
- * keys (gamekeys) as the game reads them: each named in sys/lba2.cfg,
- * and the same in both.
+ * and of the CD's LBA2.CFG, which leaves them out, DesiredDisplayNum as
+ * readdisplaynum reads LBA2.CFG, then the game's own keys (gamekeys) as
+ * the game reads them: each named in sys/lba2.cfg, and the same in
+ * both.
  */
 static void
 defaults(void)
@@ -204,9 +223,11 @@ defaults(void)
 	int i;
 
 	platform("LBA2.CFG", a);
+	a[7] = readdisplaynum();
 	if (bindtext(0, "SHIPPED.CFG", (char*)lba2cfg, err, sizeof err) < 0)
 		fatal("SHIPPED.CFG: %s", err);
 	platform("SHIPPED.CFG", b);
+	b[7] = DefFileBufferReadValueDefault("DesiredDisplayNum", -1);
 	for (i = 0; i < (int)nelem(names); i++)
 		shipped(names[i], a[i], b[i]);
 	for (i = 0; (key = gamekeyname(i)) != NULL; i++) {
