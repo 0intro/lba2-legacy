@@ -1230,6 +1230,49 @@ S32     ConfirmMenu( char *ask, char *ok, char *cancel )
 }
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+#if LBA2BUILD == 970625
+S32     AskForCD( void )
+{
+        S32     ret             ;
+        char    ask_txt[255]    ;
+        char    ok_txt[20]      ;
+        char    cancel_txt[20]  ;
+
+        // ATTENTION: pour entrer là, le InitDial(0) doit etre fait avant !
+
+#ifndef _WIN32
+        Load_HQR( SCREEN_HQR_NAME, Log, PCR_CDROM ) ;
+        BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
+#endif
+
+        InitPlasmaMenu() ;
+
+	switch( DistribVersion )
+	{
+		case ACTIVISION_VERSION:
+		case ACTIVISION_SUD_VERSION:
+			GetMultiText( 6, ask_txt ) ;
+			break ;
+
+		default:
+			GetMultiText( 7, ask_txt ) ;
+	}
+
+	GetMultiText( 8, ok_txt ) ;
+        GetMultiText( 9, cancel_txt ) ;
+
+        ret = ConfirmMenu( ask_txt, ok_txt, cancel_txt ) ;
+
+#ifdef  _WIN32
+        Load_HQR( SCREEN_HQR_NAME, Log, PCR_CDROM ) ;
+        BoxStaticFullflip() ;
+#else
+        FadeToBlack( PtrPalNormal ) ;
+#endif
+
+        return ret ;
+}
+#else
 S32     AskForCD( void )
 {
         S32     ret             ;
@@ -1271,3 +1314,4 @@ S32     AskForCD( void )
 
         return ret ;
 }
+#endif

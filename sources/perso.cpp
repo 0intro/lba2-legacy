@@ -86,6 +86,59 @@ void    GetNumPcxSave()
         }
 }
 
+#if LBA2BUILD == 970625
+void    CheckSavePcx()
+{
+        if( Key == K_F9 )
+        {
+                S32     saveflagfade    ;
+
+		SaveTimer() ;
+		MemoClipWindow()	;
+		UnsetClipWindow()	;
+
+		BackupScreen( FALSE ) 	;
+		CopyScreen( Log, Screen ) ;
+
+                GetNumPcxSave() ;
+
+		strcpy( NamePcxSave, PATH_PCX_SAVE ) ;
+		strcat( NamePcxSave, "LBA" ) ;
+		strcat( NamePcxSave, itoa( NumPcxSave,"          ",10 ) ) ;
+		AddExt( NamePcxSave, ".PCX" ) ;
+
+                CoulText( LBAWHITE, 0 ) ;
+                GraphPrintf( TRUE, 50, 0, "Saving Screen into %s", NamePcxSave ) ;
+
+                SavePCX( NamePcxSave, Screen, ModeDesiredX, ModeDesiredY, PtrPal ) ;
+
+                WaitNoInput() ;
+
+                // RestoreScreen without BoxUpdate()
+                CopyScreen( ScreenAux, Screen ) ;
+                CopyScreen( ScreenAux, Log )    ;
+
+                RestoreTimer()                  ;
+                SaveTimer()                     ;
+
+                saveflagfade = FlagFade         ;
+                FlagFade = FALSE                ;
+
+		RestoreClipWindow() 		;
+
+		BoxReset() ;
+		BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
+
+		AffScene( AFF_OBJETS_NO_FLIP )  ;
+		FixeCinemaMode( FALSE )		;
+
+                FlagFade = saveflagfade         ;
+                GraphPrintf( FALSE, 50, 0, "Saving Screen into %s", NamePcxSave ) ;
+                BoxBlit()       ;
+                RestoreTimer()  ;
+        }
+}
+#else
 void    CheckSavePcx()
 {
         if( Key == K_F9 )
@@ -139,7 +192,33 @@ void    CheckSavePcx()
                 RestoreTimer()  ;
         }
 }
+#endif
 
+#if LBA2BUILD == 970625
+void    CheckSaveLogPcx( U8 *pal )
+{
+        if( Key == K_F9 )
+        {
+                SaveTimer() ;
+
+                GetNumPcxSave() ;
+
+                strcpy( NamePcxSave, PATH_PCX_SAVE ) ;
+		strcat( NamePcxSave, "LBA" ) ;
+		strcat( NamePcxSave, itoa( NumPcxSave,"          ",10 ) ) ;
+		AddExt( NamePcxSave, ".PCX" ) ;
+
+                SavePCX( NamePcxSave, Log, ModeDesiredX, ModeDesiredY, pal ) ;
+
+                CoulText( LBAWHITE, 0 ) ;
+                GraphPrintf( TRUE, 50, 0, "Saving Screen into %s", NamePcxSave ) ;
+
+                WaitNoInput() ;
+
+                RestoreTimer()                  ;
+        }
+}
+#else
 void    CheckSaveLogPcx( U8 *pal )
 {
         if( Key == K_F9 )
@@ -165,6 +244,7 @@ void    CheckSaveLogPcx( U8 *pal )
                 RestoreTimer()                  ;
         }
 }
+#endif
 
 //****************************************************************************
 /*══════════════════════════════════════════════════════════════════════════*
@@ -453,7 +533,7 @@ startloop:
                 if( ptrobj->Obj.Alpha!=0
                 OR  ptrobj->Obj.Gamma!=0 )
                 {
-                        Message( "STOP: 'j'ai trouv\202 le Patch_Alpha' !", TRUE ) ;
+                        Message( "STOP: Dis \205 Seb 'j'ai trouv\202 le Patch_Alpha' !", TRUE ) ;
                 }
 
 /*-------------------------------------------------------------------------*/
@@ -2087,6 +2167,33 @@ void    Message(  char *mess, S32 flag )
 
 #ifdef  _WIN32
 
+#if LBA2BUILD == 970625
+void    ChangeProgDir()
+{
+        unsigned        nb                      ;
+        char            name[_MAX_PATH]         ;
+
+        GetModuleFileName(NULL, name, _MAX_PATH);
+
+        for(nb=strlen(name); (name[nb]!='\\')&&(name[nb]!='/'); nb--)  ;
+
+        name[nb+1]=0  ;
+
+	if(!SetCurrentDirectory(name))
+	{
+		switch( DistribVersion )
+		{
+			case ACTIVISION_VERSION:
+			case ACTIVISION_SUD_VERSION:
+				TheEnd( ERROR_NOT_FOUND_FILE, "Twinsen" ) ;
+				break ;
+
+			default:
+				TheEnd( ERROR_NOT_FOUND_FILE, "lba2" ) ;
+		}
+	}
+}
+#else
 void    ChangeProgDir()
 {
         unsigned        nb                      ;
@@ -2112,6 +2219,7 @@ void    ChangeProgDir()
 		}
 	}
 }
+#endif
 #else
 void    ChangeProgDir( char *path )
 {
@@ -2138,6 +2246,428 @@ void    ChangeProgDir( char *path )
 /*══════════════════════════════════════════════════════════════════════════*/
 /*══════════════════════════════════════════════════════════════════════════*/
 
+#if LBA2BUILD == 970625
+#ifdef  _WIN32
+int PASCAL WinMain(     HINSTANCE hInstance, HINSTANCE hPrevInstance,
+                        LPSTR lpCmdLine, int nCmdShow                   )
+{
+        S32     load = FALSE ;
+
+        hInstance = hInstance ;
+        hPrevInstance = hPrevInstance ;
+        lpCmdLine = lpCmdLine ;
+        nCmdShow = nCmdShow ;
+
+#else //_WIN32
+int main(S32 argc, char *argv[])
+{
+        S32     load = FALSE ;
+        U8      *ptrdos4gw ;
+
+        // protect DOS4GW car il a besoin d'un peu de mémoire pour ses transferts fichiers
+        ptrdos4gw = (U8*)DosMalloc( 256*256L ) ;
+#endif//_WIN32
+
+#ifdef  DEBUG_TOOLS
+        MemoMemory = AvailableMem() ;  // memory at start
+        MemoDosMemory = DosAvailableMem() ;// Dos memory at start
+#endif
+
+#ifndef _WIN32
+	atexit(TheEndInfo)      ;
+	ChangeProgDir( argv[0] ) ;
+#else
+	ChangeProgDir() ;
+#endif
+
+	HQRGetErrorFunc = ErrorHQRGet ;
+
+	InitMainBuffer()    ;       // Alloue gros buffer pour tous les pointeurs
+
+	End_Error = PathConfigFile ;
+
+#ifdef  DEMO
+	#define APPNAME "LBA2 Twinsen's Odyssey Demo"
+#else //DEMO
+	#define APPNAME "LBA2"
+#endif//DEMO
+	#define ibuffer ScreenAux
+	#define ibuffersize     (640*480+RECOVER_AREA)
+	#define lname   "lba2.cfg"
+	#define inits   INIT_DEFFILE|INIT_LOG|INIT_TIMER|INIT_SVGA|INIT_KEYB|INIT_SAMPLE|INIT_SMACKER
+	#include <initadel.c>
+
+#ifdef	_WIN32
+	atexit(TheEndInfo)      ;
+#endif
+
+	End_Error = ""  ;
+
+	// Passe en clavier "Splitté" (différenciation de chaque touche)
+	AllowExtendedKeyb() ;
+
+	InitProgram()   ;
+	InitMemory()    ;       // Alloue petits buffers
+
+#ifdef  ONE_GAME_DIRECTORY
+	CreateLbaDirectories() ;
+#endif
+
+#ifndef _WIN32
+	InstallCriticalErrorHandler() ;
+#endif
+
+//-------------------   buffer samples
+
+	if( Sample_Driver_Enabled )
+	{
+		// déclare ressource samples buffer
+		HQR_Samples = HQR_Init_Ressource(
+				PATH_RESSOURCE"samples.hqr",
+				SampleMem,
+				SampleMem/5000 ) ;
+
+		SamplesEnable = TRUE ;
+
+		if( !HQR_Samples )      TheEndCheckFile( PATH_RESSOURCE"samples.hqr" ) ;
+
+		// pour Windows
+                HQR_Lock_Ressource( HQR_Samples ) ;
+        }
+
+//-------------------
+
+        InitLanguage()  ;       // multilangue
+
+        BufText = (U8 *)SmartMalloc( BIG_FILE_DIA ) ;
+        if( !BufText )  TheEnd( NOT_ENOUGH_MEM, "BufText" ) ;
+
+        BufOrder = (U16 *)SmartMalloc( BIG_FILE_ORD ) ;
+        if( !BufOrder ) TheEnd( NOT_ENOUGH_MEM, "BufOrder" ) ;
+
+        InitDial( 0 ) ;
+	GetMultiText( 49, PleaseWait ) ;
+	GetMultiText( 71, NewGameTxt ) ;
+
+	// chargement palettes ici car le InitDial(2) ou le AskForCD()
+        // peuvent en avoir besoin...
+        InitPalette() ;
+        ChoicePalette() ;
+
+#ifdef  CDROM
+#if defined(DEBUG_TOOLS)||defined(TEST_TOOLS)
+        InitCD( "" )    ;
+#else
+        SetBlackPal() ;// pour etre sur ...
+
+	{
+	char	volname[10] ;
+        S32     cd = TRUE ;
+
+
+	switch( DistribVersion )
+	{
+		case ACTIVISION_VERSION:
+		case ACTIVISION_SUD_VERSION:
+			strcpy( volname, "TWINSEN" ) ;
+			strcpy( MessageNoCD, MESSAGE_NO_CD_US ) ;
+			break ;
+
+		default:
+			strcpy( volname, "LBA2" ) ;
+			strcpy( MessageNoCD, MESSAGE_NO_CD ) ;
+			break ;
+	}
+
+	do
+	{
+#ifdef  _WIN32
+		// pour Windows car ca prend du temps a scaner le CD
+		Load_HQR( SCREEN_HQR_NAME, Log, PCR_CDROM ) ;
+		BoxStaticFullflip() ;
+
+		// premiere fois
+		if( cd )        FadeToPal( PtrPalNormal ) ;
+#endif
+
+		if( !InitCD( volname ) )
+                {
+                        // premiere fois
+                        if( cd )        PlayErrorSample() ;
+
+                        if( !AskForCD() )
+                        {
+			     TheEnd( PROGRAM_OK, MessageNoCD ) ;
+                        }
+
+                        cd = FALSE ;
+                }
+                else    cd = TRUE  ;
+        }
+        while( !cd ) ;
+        }
+#ifdef  _WIN32
+        FadeToBlack( PtrPalNormal ) ;
+#endif
+
+#endif
+
+//-------------------   divers malloc
+        BufMemoSeek = (U32 *)SmartMalloc( 2048L ) ;
+        if( !BufMemoSeek )      TheEnd( NOT_ENOUGH_MEM, "BufMemoSeek" ) ;
+#endif
+
+        InitJingle() ;
+
+        BufferAnim = (U8 *)SmartMalloc( SIZE_BUFFER_ANIM ) ;
+        if( !BufferAnim ) TheEnd( NOT_ENOUGH_MEM, "Buffer Anim" ) ;
+//-------------------
+
+#ifndef _WIN32
+#ifdef  DEBUG_TOOLS
+        TestHercule() ;
+
+        if( ModeHercule )
+        {
+                HCls() ;
+                HBox( 10, 10, 70, 14, HINV, HBOX_DOUBLE ) ;
+                HCentre( 10, "\271 LBA2 GAME INTEGRATED HERCULE DEBUGGER \314" ) ;
+                HCentreC( 12, HINV|HBLIND, "Please Wait while Initialising LBA2 ..." ) ;
+        }
+#endif
+#endif
+
+        LbaFont = (U8 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_FONT_GPM ) ;
+        if( !LbaFont )  TheEndCheckFile( RESS_HQR_NAME ) ;
+
+        SetFont( LbaFont, 2, 8 )        ;
+        ColorFont( 14 )                 ;
+
+        InitAcf()       ;
+
+#ifndef DEBUG_TOOLS
+//-------------------   logo adeline (affiche)
+
+        DistribLogo() ;
+
+        Cls() ;
+        BoxUpdate() ;
+
+        if( !IsFirstGameLaunched() )
+        {
+                AdelineLogo() ;
+
+                Cls() ;
+                BoxUpdate() ;
+        }
+
+#ifdef  DEMO
+        DemoBumper() ;
+
+        Cls() ;
+        BoxUpdate() ;
+#endif
+#else
+        Cls() ;
+#endif
+
+        InitDial( 2 ) ; // on s'assure que FR_GAM.VOX soit sur le Disque Dur
+
+        Init3DExt() ;
+
+        // a Faire Imperativement avant LoadFicPerso() !!!!!!!!
+        if( !Load_HQR( RESS_HQR_NAME, BufferFile3D, RESS_FILE3D ) )
+                TheEndCheckFile( RESS_HQR_NAME ) ;
+
+        LoadFicPerso()          ;
+        InitObjects( BufferAnim, SIZE_BUFFER_ANIM, GivePtrBody, GivePtrAnim )   ;
+
+//-------------------   load ressources diverses
+
+        // Textures inventaire, médaillon, etc... (256x256)
+        BufferTexture = (U8 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_TEXTURES ) ;
+        if( !BufferTexture )    TheEndCheckFile( RESS_HQR_NAME ) ;
+
+        ScanTextureAnimation( BufferTexture, 256 ) ;
+        InitTextureAnimation() ;        // pour initialiser l'affaire
+
+        PtrZvExtra = (S16 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_GOODIES_GPC ) ;
+        if( !PtrZvExtra )       TheEndCheckFile( RESS_HQR_NAME ) ;
+
+        PtrZvExtraRaw   = (S16 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_GOODRAW_GPC ) ;
+        if( !PtrZvExtraRaw )    TheEndCheckFile( RESS_HQR_NAME ) ;
+
+#ifndef DEMO
+        PtrZvAnim3DS    = (S16 *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_ANIM3DS_GPC ) ;
+        if( !PtrZvAnim3DS )     TheEndCheckFile( RESS_HQR_NAME ) ;
+#endif
+
+//-------------------   buffer sprites
+
+        HQRPtrSprite =  HQR_Init_Ressource(
+                                PATH_RESSOURCE"sprites.hqr",
+                                SpriteMem,
+                                SpriteMem/1000 ) ;
+
+        if( !HQRPtrSprite ) TheEndCheckFile( PATH_RESSOURCE"sprites.hqr" ) ;
+
+        HQRPtrSpriteRaw =       HQR_Init_Ressource(
+                                PATH_RESSOURCE"spriraw.hqr",
+                                SpriteRawMem,
+                                SpriteRawMem/100 ) ;
+
+        if( !HQRPtrSpriteRaw ) TheEndCheckFile( PATH_RESSOURCE"spriraw.hqr" ) ;
+
+//-------------------   Anims 3DS
+#ifndef DEMO
+        HQRPtrAnim3DS = HQR_Init_Ressource(
+                                PATH_RESSOURCE"anim3ds.hqr",
+                                Anim3DSMem,
+                                100 ) ;
+
+        if( !HQRPtrAnim3DS )    TheEndCheckFile( PATH_RESSOURCE"anim3ds.hqr" ) ;
+
+        LoadListAnim3DS() ;
+#endif
+//-------------------   Pof
+        Load_HQR( RESS_HQR_NAME, BufferPof, RESS_POF ) ;
+
+//-------------------   buffer Impacts
+        Load_HQR( RESS_HQR_NAME, BufferImpact, RESS_IMPACT ) ;
+
+//-------------------   buffer animations
+
+        HQR_Anims =     HQR_Init_Ressource(
+                        PATH_RESSOURCE"Anim.hqr",
+                        AnimMem,
+                        AnimMem/800 ) ;
+
+        if( !HQR_Anims )        TheEndCheckFile( PATH_RESSOURCE"Anim.hqr" ) ;
+
+//-------------------   buffer bodys
+
+        HQR_Bodys =     HQR_Init_Ressource(
+                        PATH_RESSOURCE"Body.hqr",
+                        BodyMem,
+                        BodyMem/1000 ) ;
+
+        if( !HQR_Bodys )        TheEndCheckFile( PATH_RESSOURCE"Body.hqr" ) ;
+
+        HQR_ObjFix =    HQR_Init_Ressource(
+                        PATH_RESSOURCE"ObjFix.hqr",
+                        ObjFixMem,
+                        ObjFixMem/1000 ) ;
+
+        if( !HQR_ObjFix )       TheEndCheckFile( PATH_RESSOURCE"ObjFix.hqr" ) ;
+
+//-------------------   buffer flows de particules
+
+        InitPartFlow()  ;
+        InitDarts()     ;
+        InitRain()      ;
+        InitSysText()   ;
+
+        // doit etre la derniere allocation faite
+        PtrPolySea = (S_ANI_POLY*)Malloc( SIZE_BUFFER_POLY_SEA ) ;
+        if( !PtrPolySea )       MaxPolySea = 0 ;// Animation de l'eau non dispo
+
+#ifndef _WIN32
+        // on redonne un peu de mémoire à DOS4GW avant de lancer l'usine
+        if( ptrdos4gw ) Free( ptrdos4gw ) ;
+#endif
+
+#ifdef  DEBUG_TOOLS
+        MemoMinDosMemory = DosAvailableMem() ;// Dos memory after inits
+        MemEnd = AvailableMem() ; // Extend memory at the end
+#endif
+
+#ifndef DEBUG_TOOLS
+        // Pour virer warning !!!!!!
+        ArgC = ArgC ;
+#else
+        // temporaire pour virer Warning
+        ArgC = ArgC ;
+
+        Palette( PtrPalBlack ) ;
+#endif
+
+//-------------------   main game menu
+
+        FadeToBlack( PalettePcx ) ;
+
+        // Pour un SlideShow sur un salon, il ne faut pas que les p'tits gars
+        // puissent jouer avec le clavier !!!!!
+/*      if( ArgC==2 AND !stricmp(ArgV[1],"/NOKEY") )
+        {
+                KeyOff = TRUE ;
+                Key = Joy = Fire = Input = 0 ;
+        }
+
+//      SlideDemo(ArgC,ArgV) ;
+
+*/
+        if( ArgC>1 )
+        {
+#ifdef  DEMO
+#ifdef  DEBUG_TOOLS
+                load = atoi( ArgV[1] ) ;
+#endif
+#else
+		LogPrintf( "\nTry to load %s\n", ArgV[1] ) ;
+
+		if( FileSize(ArgV[1]) )
+		{
+			strcpy( GamePathname, ArgV[1] ) ;
+			load = TRUE ;
+		}
+		else
+		{
+			strcpy( GamePathname, PathSave ) ;
+			strcat( GamePathname, ArgV[1] ) ;
+
+			if( FileSize(GamePathname) )
+			{
+				load = TRUE ;
+			}
+			else
+			{
+				strcat( GamePathname, ".LBA" ) ;
+
+				if( FileSize(GamePathname) )
+				{
+					load = TRUE ;
+				}
+				else	strcpy( GamePathname, "" ) ;
+			}
+		}
+
+		if( load )
+		{
+			Palette( PtrPal ) ;
+		}
+#endif
+	}
+
+#ifdef  DEBUG_TOOLS
+	HERCULE( HCls() ) ;
+#endif
+
+        MainGameMenu( load ) ;
+
+#ifdef  DEMO
+        if( !FlagShowEndDemo )
+        {
+                SlideShow() ;
+        }
+
+        DemoBumper() ;
+#endif
+
+        TheEnd( PROGRAM_OK, "" ) ;
+
+        return 0 ;
+}
+#else
 #ifdef  _WIN32
 int PASCAL WinMain(     HINSTANCE hInstance, HINSTANCE hPrevInstance,
                         LPSTR lpCmdLine, int nCmdShow                   )
@@ -2558,5 +3088,6 @@ int main(S32 argc, char *argv[])
 
         return 0 ;
 }
+#endif
 
 /*══════════════════════════════════════════════════════════════════════════*/

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+#
+# wtool: run a tool of the 1997 builds under Wine.
+#
+#     wtool tool [args...]
+#
+# tool is a program of Watcom C/C++ 10.6 (wpp386, wcc386, wasm, wlib,
+# wlink, wrc, wstrip), run from its BINNT directory, or ml, MASM 6.11d.
+# Wine runs it in its own prefix, $LBA2TMP/wine-tools, on no display,
+# with only what it needs of the environment, in the current directory.
+# Every / of the arguments becomes a \, as the tools read a / as the
+# start of an option: give the options with -, and the files by paths
+# relative to the current directory or absolute, which Wine finds on Z:.
+#
+# WTOOL_INCLUDE, a list of directories separated by colons, becomes
+# INCLUDE, after Watcom's own headers (H and H/NT). WATCOM names the
+# install. WTOOL_TZ, if set, becomes TZ. WTOOL_WATCOM, if set, names
+# another install of Watcom, laid out as its CD lays it out, in place of
+# 10.6's, and WTOOL_MASM another MASM's directory of ML.EXE, in place of
+# 6.11d's.
+#
+# make fetch installs the tools in $LBA2TMP/tools (tools/toolchain):
+# Watcom's from its CD in tools/watcom/w106/cd, MASM 6.11 from its
+# floppies in tools/masm/611/bin and 6.11d, 6.11 patched, in
+# tools/masm/611d/bin. LBA2TMP is ../lba2-tmp beside the tree unless set.
+
+set -Eeuo pipefail
+
+TOOLS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+TOP=$(cd -- "$TOOLS/../.." && pwd)
+LBA2TMP=$(cd -- "${LBA2TMP:-$TOP/lba2-tmp}" && pwd)
+WATCOM=${WTOOL_WATCOM:-$LBA2TMP/tools/watcom/w106/cd}
+MASM=${WTOOL_MASM:-$LBA2TMP/tools/masm/611d/bin}
+
+(( $# )) || { echo "usage: wtool tool [args...]" >&2; exit 2; }
+tool=$1
+shift
+case $tool in
+ml) exe=$MASM/ML.EXE ;;
+wpp386|wcc386|wasm|wlib|wlink|wrc|wstrip) exe=$WATCOM/BINNT/${tool^^}.EXE ;;
+*) echo "wtool: no tool $tool" >&2; exit 2 ;;
+esac
+[[ -f $exe ]] || { echo "wtool: no $exe: run make fetch" >&2; exit 1; }
+
+# winpath dir: dir as Wine names it, on Z:
+winpath() { printf 'Z:%s' "${1//\//\\}"; }
+
+inc=
+if [[ -n ${WTOOL_INCLUDE:-} ]]; then
+	IFS=: read -r -a dirs <<<"$WTOOL_INCLUDE"
+	for d in "${dirs[@]}"; do
+		inc+="$(winpath "$(cd -- "$d" && pwd)");"
+	done
+fi
+inc+="$(winpath "$WATCOM/H");$(winpath "$WATCOM/H/NT")"
+env=(HOME="$HOME" PATH=/usr/bin:/bin USER="${USER:-}" LANG=C
+	WINEPREFIX="$LBA2TMP/wine-tools" WINEDEBUG=-all
+	WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree=;mshtml="
+	WATCOM="$(winpath "$WATCOM")" INCLUDE="$inc")
+# the prefix, made once: the first runs of a parallel build would each
+# start making it
+if [[ ! -f $LBA2TMP/wine-tools/system.reg ]]; then
+	exec 9> "$LBA2TMP/wine-tools.lock"
+	flock 9
+	if [[ ! -f $LBA2TMP/wine-tools/system.reg ]]; then
+		env -i "${env[@]}" wine wineboot -i > /dev/null 2>&1
+		env -i "${env[@]}" wineserver -w
+	fi
+	exec 9>&-
+fi
+# W: is Watcom 10.6's install, as link files name it: wlink overruns a
+# buffer on long paths
+ln -sfn "$LBA2TMP/tools/watcom/w106/cd" "$LBA2TMP/wine-tools/dosdevices/w:"
+[[ -n ${WTOOL_TZ:-} ]] && env+=(TZ="$WTOOL_TZ")
+exec env -i "${env[@]}" wine "$exe" "${@//\//\\}" 2> >(grep -v 'XDG_RUNTIME_DIR' >&2)

@@ -21,6 +21,70 @@ U8  	*BufferSmack ;// initialisé dans MEM.CPP
 \***************************************************************************/
 
 //---------------------------------------------------------------------------
+#if LBA2BUILD == 970625
+void	InitAcf( void )
+{
+#if defined(DEBUG_TOOLS)||defined(TEST_TOOLS)
+	char    *path ;
+
+	path = DefFileBufferReadString( "PathAcf" ) ;
+
+	if( path AND strcmp(path,"") )
+	{
+		strcpy( PathAcf, path ) ;
+		if( PathAcf[strlen(PathAcf)-1]!='\\'
+		AND PathAcf[strlen(PathAcf)-1]!=':' )
+			strcat( PathAcf, "\\" ) ;
+	}
+	else
+#endif
+	{
+#if defined(ONE_GAME_DIRECTORY)&&defined(CDROM)
+
+#if defined(DEBUG_TOOLS)||defined(TEST_TOOLS)
+		if( !CDDrive )
+		{
+			strcpy( PathAcf, PATH_ACF ) ;
+		}
+		else	sprintf( PathAcf, "%c:\\LBA2\\VIDEO\\VIDEO.HQR", CDDrive ) ;
+#else
+		switch( DistribVersion )
+		{
+			case ACTIVISION_VERSION:
+			case ACTIVISION_SUD_VERSION:
+				sprintf( PathAcf, "%c:\\TWINSEN\\VIDEO\\VIDEO.HQR", CDDrive ) ;
+				break ;
+
+			default:
+				sprintf( PathAcf, "%c:\\LBA2\\VIDEO\\VIDEO.HQR", CDDrive ) ;
+		}
+
+		if( !FileSize( PathAcf ) )	TheEnd( PROGRAM_OK, MessageNoCD ) ;
+#endif
+#else
+		// default path Acf
+		strcpy( PathAcf, PATH_ACF ) ;
+#endif
+	}
+
+	ListAcf = (char *)LoadMalloc_HQR( RESS_HQR_NAME, RESS_ACFLIST ) ;
+	if( !ListAcf )	TheEndCheckFile( RESS_HQR_NAME ) ;
+
+	EndListAcf = ListAcf + LoadMallocFileSize ;
+
+#ifdef	LBA_EDITOR
+	// dispo Screen,ScreenAux,BufSpeak
+	SmackRegisterMemory( Screen, (ModeDesiredX*ModeDesiredY+RECOVER_AREA)*3 ) ;
+
+	BufferSmack = (U8*)Malloc( SIZE_BUFFER_SMACK ) ;
+	if( !BufferSmack )	TheEnd( NOT_ENOUGH_MEM, "BufferSmack (InitAcf())" ) ;
+
+	SmackRegisterMemory( (void*)BufferSmack, SIZE_BUFFER_SMACK ) ;
+#else
+	SmackRegisterMemory( MainBuffer, SizeOfMemAllocated ) ;
+#endif
+}
+#else
 void	InitAcf( void )
 {
 #if defined(DEBUG_TOOLS)||defined(TEST_TOOLS)
@@ -83,6 +147,7 @@ void	InitAcf( void )
 	SmackRegisterMemory( MainBuffer, SizeOfMemAllocated ) ;
 #endif
 }
+#endif
 
 //---------------------------------------------------------------------------
 

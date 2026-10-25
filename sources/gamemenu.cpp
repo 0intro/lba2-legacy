@@ -540,6 +540,34 @@ void    DrawSingleString( S32 x, S32 y, char *string )
 
 /*──────────────────────────────────────────────────────────────────────────*/
 
+#if LBA2BUILD == 970625
+void	DrawCadreNewGame( void )
+{
+	S32	num = 11 ;
+	S32	dx, dy	;
+	S32	x, y	;
+	U8	*ptr 	;
+
+	switch( DistribVersion )
+	{
+		case ACTIVISION_VERSION:
+		case ACTIVISION_SUD_VERSION:
+			num = 16 ;// Logo Americain
+			break ;
+	}
+
+	ptr = (U8*)HQR_Get( HQRPtrSprite, num ) ;
+
+	GetDxDyGraph( 0, &dx, &dy, ptr ) ;
+
+	DrawCadreSave( 240, 50 ) ;
+
+	x = 320 - dx/2 ;
+	y = 50+(SCREEN_SAVE_HEIGHT)/2 - dy/2 ;
+
+	AffGraph( 0, x, y, ptr ) ;
+}
+#else
 void	DrawCadreNewGame( void )
 {
 	S32	num = 16 ;// Logo Americain
@@ -566,6 +594,7 @@ void	DrawCadreNewGame( void )
 
 	AffGraph( 0, x, y, ptr ) ;
 }
+#endif
 
 /*──────────────────────────────────────────────────────────────────────────*/
 #define NB_GAME_CHOICE  5
