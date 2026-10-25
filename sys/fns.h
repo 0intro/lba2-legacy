@@ -1,0 +1,92 @@
+/* compat.c */
+int	watcomstricmp(const char*, const char*);
+int	watcomstrnicmp(const char*, const char*, size_t);
+char*	watcomstrupr(char*);
+
+/* files.c */
+void	setpref(char*);
+void	setdirs(char*, char**, int, char**, int);
+void	bindcds(char**, int);
+int	bindpath(int, char*, char*, char*, int);
+int	bindfile(int, char*, char*, char*, int);
+int	bindtext(int, char*, const char*, char*, int);
+int	setprogdir(const char*);
+void	bindconfig(char*, const char*);
+int	findhost(const char*, const char*, char*, int);
+void	setwriter(void(*)(int));
+void	writer(void);
+int	stepwrite(void);
+void	endwrites(void);
+
+/* mem.c */
+void	meminit(void);
+
+/* sdl.c */
+void	fatal(char*, ...);
+#ifdef __GNUC__
+__attribute__((noreturn))
+#endif
+void	portexit(int);
+uint64_t	sdlnanos(void);
+void	sdlsleep(uint64_t);
+void	sdlshow(void);
+void	sdlpoll(void);
+void	sdlwave(const uint32_t*, int, int);
+void	sdlcd(const void*, int);
+void	sdlcdstop(void);
+void	sdlcdgain(float);
+void	sdllate(void);
+
+/* timer.c */
+void	LockVMMTimer(void);
+void	clockinit(void);
+void	setpit(uint32_t);
+uint32_t	pitcount(void);
+uint64_t	clocknow(void);
+void	pump(void);
+void	idle(void);
+uint64_t	pumps(void);
+uint32_t	shown(void);
+void	vsync(void);
+void	framesync(void);
+
+/* mss.c: MSS's timer service, at each of the PIT's interrupts */
+void	pitirq(void);
+
+/* cd.c */
+void	cdtick(uint64_t);
+
+/* dig.c */
+const void*	digimage(uint32_t*);
+uint64_t	dignext(void);
+void	digturn(void);
+
+/* replay.c */
+void	recordinput(char*);
+void	playinput(char*);
+int	playing(void);
+void	keyin(int);
+void	wordin(int);
+void	replay(uint64_t);
+void	sumto(char*);
+uint32_t	crc(uint32_t, const uint8_t*, size_t);
+void	shotat(uint32_t, uint32_t, uint32_t);
+void	summed(uint32_t, uint64_t);
+void	summedwave(uint64_t, const uint32_t*, int);
+void	summedcd(uint64_t, const uint8_t*, int);
+void	waveto(char*);
+
+/* keyb.c */
+void	xtcode(int);
+void	biosword(int);
+
+
+/* mouse.c */
+void	mousemoved(int, int, int, int);
+void	mousebutton(int, int);
+
+/* the game's main, which sys/compat.h renames */
+int	lbamain(int, char**);
+
+/* lib386/system/n_malloc.c */
+void*	NormMalloc(uint32_t);

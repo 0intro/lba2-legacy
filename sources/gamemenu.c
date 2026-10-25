@@ -725,7 +725,13 @@ S32     InputPlayerName( S32 choice, char *name )
         while( GetAscii() ) ;
 
 	strcpy( memoplayername, name ) ;
+#ifdef	__WATCOMC__
         strcpy( PlayerName, name ) ;
+#else//	__WATCOMC__
+        // ChoosePlayerName passes PlayerName, which the 386 copied over
+        // itself and left as it was: C leaves such a copy undefined
+        if( name != PlayerName )        strcpy( PlayerName, name ) ;
+#endif//__WATCOMC__
 
         /*
          * FIXED: LBA2.DOS and LBA2.EXE draw the first frame's cursor at
@@ -924,7 +930,14 @@ S32     ChoosePlayerName( S32 mess, S32 flagflip, S32 flagnew )
 //      ptrlist = (char**)Malloc( MAX_PLAYER * sizeof(char*) ) ;
 
         listplayername = (char *)BufSpeak ;
+#ifdef	__WATCOMC__
         ptrlist = (char**)(BufSpeak + MAX_PLAYER*(MAX_SIZE_PLAYER_NAME+1)) ;
+#else//	__WATCOMC__
+        // the list aligned for its pointers: the 386 stored them past the
+        // names at any address, which C leaves undefined where unaligned
+        ptrlist = (char**)(((uintptr_t)(BufSpeak + MAX_PLAYER*(MAX_SIZE_PLAYER_NAME+1))
+                  + sizeof(char*)-1) & ~(uintptr_t)(sizeof(char*)-1)) ;
+#endif//__WATCOMC__
 
 /*      if( !listplayername OR !ptrlist )
         {

@@ -61,7 +61,7 @@ void	Init3DExt( void)
 #endif
 */
 	// Faire pointer sur un autre buffer
-	ListTriExt		= (T_LIST_TRI *)Malloc( sizeof(T_LIST_TRI) * MAX_OBJ_DECORS );
+	ListTriExt		= (T_LIST_TRI *)HostMalloc( sizeof(T_LIST_TRI) * MAX_OBJ_DECORS );
 	if( !ListTriExt )	TheEnd( NOT_ENOUGH_MEM, "ListTriExt (Init3DExt)" ) ;
 
 #ifdef	LBA_EDITOR

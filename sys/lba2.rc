@@ -1,0 +1,28 @@
+/* lba2.manifest, the Windows programs' manifest: RT_MANIFEST (24), CREATEPROCESS_MANIFEST_RESOURCE_ID (1) */
+1 24 "sys/lba2.manifest"
+
+/* lba2.exe's icon, the 1997 LBA2.EXE's: the first, which Explorer shows and SDL gives its window class */
+/* lba2.ico is sources/win/lba2.ico with each entry's planes and bit count read from its image, where the 1997 file holds 0. windres copies them into the group, and Windows picks an image by them: 4, 4, 8 and 8 bits, as in LBA2.EXE */
+1 ICON "sys/icon/lba2.ico"
+
+/* lba2.exe's version information, which Explorer and Task Manager show */
+1 VERSIONINFO
+FILEOS 0x40004	/* VOS_NT_WINDOWS32 */
+FILETYPE 0x1	/* VFT_APP */
+BEGIN
+	BLOCK "StringFileInfo"
+	BEGIN
+		BLOCK "040904B0"
+		BEGIN
+			VALUE "FileDescription", "Little Big Adventure 2"
+			VALUE "ProductName", "Little Big Adventure 2"
+			VALUE "InternalName", "lba2"
+			VALUE "OriginalFilename", "lba2.exe"
+			VALUE "LegalCopyright", "Copyright (c) Adeline Software International 1997"
+		END
+	END
+	BLOCK "VarFileInfo"
+	BEGIN
+		VALUE "Translation", 0x409, 1200
+	END
+END

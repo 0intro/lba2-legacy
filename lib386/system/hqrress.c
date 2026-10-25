@@ -33,7 +33,7 @@ T_HQR_HEADER	*HQR_Init_Ressource(	char	*hqrname,
 	T_HQR_HEADER	*header ;
 	void		*buffer ;
 
-	header = (T_HQR_HEADER*)Malloc(	sizeof(T_HQR_HEADER)		+
+	header = (T_HQR_HEADER*)HostMalloc(	sizeof(T_HQR_HEADER)		+
 					sizeof(T_HQR_BLOC) * maxrsrc	) ;
 
 	if(!header)

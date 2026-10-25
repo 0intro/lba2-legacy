@@ -1,9 +1,11 @@
 name: C
 
 # Every target built in the latest Fedora and tested on the tree alone
-# (make test): asmreplay (test/unit), the oracle's tests without
-# LBA2.DOS's image held to their vectors, for Linux 32 and 64 bits with
-# gcc and clang, and for Windows with mingw, run natively. The 1997
+# (make test): the unit tests (test/unit), asmreplay among them, the
+# oracle's tests without LBA2.DOS's image held to their vectors, and the
+# game's start without its files (test/nodata), Linux with gcc, clang
+# and UBSan, and the Windows builds, with SDL3 as make fetch installs
+# it, run natively, beside one made by MSYS2's UCRT64. The 1997
 # programs, the CD's LBA2.DOS and LBA2.EXE (CC=watcom, the CD's code,
 # and with FIXES=1 its fixes), by Watcom C/C++ 10.6 and 11.0 and MASM
 # 6.11 with its 6.11d patch as they were built, each tool as make fetch
@@ -17,8 +19,8 @@ name: C
 # workflows read by actionlint and zizmor. On a pushed tag v*, once
 # every other job has passed, the release job publishes the tag's GitHub
 # release, named by its tag and without notes: make dist's archives.
-# make check reads the game's files in $LBA2TMP, the EU CD's (cd/eu): it
-# runs where they are.
+# make check reads the game's files in $LBA2TMP: the EU CD's (cd/eu) and
+# the records (e2e/): it runs where they are.
 
 on:
   push:
@@ -51,36 +53,55 @@ jobs:
         - name: linux-386-gcc
           arch: '386'
           cc: gcc
-          packages: glibc-devel.i686 libgcc.i686 libatomic.i686
+          sanitize: ''
+          packages: glibc-devel.i686 libgcc.i686 libatomic.i686 SDL3-devel.i686
         - name: linux-amd64-gcc
           arch: amd64
           cc: gcc
-          packages: ''
+          sanitize: ''
+          packages: SDL3-devel.x86_64
         - name: linux-386-clang
           arch: '386'
           cc: clang
-          packages: clang glibc-devel.i686 libgcc.i686 libatomic.i686
+          sanitize: ''
+          packages: clang glibc-devel.i686 libgcc.i686 libatomic.i686 SDL3-devel.i686
         - name: linux-amd64-clang
           arch: amd64
           cc: clang
-          packages: clang
+          sanitize: ''
+          packages: clang SDL3-devel.x86_64
+        - name: linux-amd64-gcc-ubsan
+          arch: amd64
+          cc: gcc
+          sanitize: ubsan
+          packages: libubsan SDL3-devel.x86_64
     env:
       ARCH: ${{ matrix.arch }}
       CC: ${{ matrix.cc }}
+      SANITIZE: ${{ matrix.sanitize }}
       PACKAGES: ${{ matrix.packages }}
     steps:
     - name: dnf install
-      run: dnf -y install --setopt=install_weak_deps=False make gcc diffutils python3 $PACKAGES
+      run: dnf -y install --setopt=install_weak_deps=False make gcc diffutils python3 pkgconf-pkg-config $PACKAGES
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
     - name: make
-      run: make -j"$(nproc)" replay OS=linux ARCH="$ARCH" CC="$CC"
+      run: make -j"$(nproc)" all replay OS=linux ARCH="$ARCH" CC="$CC" SANITIZE="$SANITIZE"
     - name: make test
-      run: make test OS=linux ARCH="$ARCH" CC="$CC"
+      run: make test OS=linux ARCH="$ARCH" CC="$CC" SANITIZE="$SANITIZE"
     - name: make c99
       if: matrix.arch == '386'
       run: make -j"$(nproc)" c99 OS=linux ARCH=386 CC="$CC"
+    - name: make dist
+      if: matrix.cc == 'gcc' && matrix.sanitize == ''
+      run: make dist OS=linux ARCH="$ARCH"
+    - uses: actions/upload-artifact@v7
+      if: matrix.cc == 'gcc' && matrix.sanitize == ''
+      with:
+        path: dist/lba2-linux-${{ matrix.arch }}-gcc.tar.gz
+        archive: false
+        if-no-files-found: error
 
   mingw:
     name: windows-${{ matrix.arch }}-gcc
@@ -100,20 +121,29 @@ jobs:
       MINGW: ${{ matrix.mingw }}
     steps:
     - name: dnf install
-      run: dnf -y install --setopt=install_weak_deps=False make python3 "$MINGW-gcc"
+      run: dnf -y install --setopt=install_weak_deps=False make python3 pkgconf-pkg-config curl tar gzip "$MINGW-gcc"
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
+    - name: make fetch
+      run: make fetch OS=windows ARCH="$ARCH"
     - name: make
-      run: make -j"$(nproc)" replay OS=windows ARCH="$ARCH" CC=gcc
+      run: make -j"$(nproc)" all replay OS=windows ARCH="$ARCH"
     - name: make c99
       if: matrix.arch == '386'
-      run: make -j"$(nproc)" c99 OS=windows ARCH=386 CC=gcc
+      run: make -j"$(nproc)" c99 OS=windows ARCH=386
+    - name: make dist
+      run: make dist OS=windows ARCH="$ARCH"
+    - uses: actions/upload-artifact@v7
+      with:
+        path: dist/lba2-windows-${{ matrix.arch }}-gcc.zip
+        archive: false
+        if-no-files-found: error
     - name: cp
       run: |
         d=build/lba2-windows-$ARCH
-        mkdir -p "$d"
-        cp "build/windows-$ARCH-gcc/asmreplay.exe" "$d/"
+        cp -R "dist/windows-$ARCH-gcc" "$d"
+        cp "build/windows-$ARCH-gcc/"*test.exe "build/windows-$ARCH-gcc/asmreplay.exe" "$d/"
     - uses: actions/upload-artifact@v7
       with:
         name: lba2-windows-${{ matrix.arch }}
@@ -123,19 +153,40 @@ jobs:
   windows:
     needs: mingw
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: msys2 {0}
     steps:
+    - uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        install: make curl diffutils
+        pacboy: gcc:p pkgconf:p python:p
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
+    # the two test folders, lba2-windows-386 and lba2-windows-amd64: the
+    # archives' names end in .zip
     - uses: actions/download-artifact@v8
       with:
-        pattern: lba2-windows-*
+        pattern: lba2-windows-*[0-9]
         path: build
     - name: test/unit windows-386-gcc
       run: test/unit build/lba2-windows-386
     - name: test/unit windows-amd64-gcc
       run: test/unit build/lba2-windows-amd64
+    - name: test/nodata windows-386-gcc
+      run: test/nodata -x build/lba2-windows-386/lba2.exe
+    - name: test/nodata windows-amd64-gcc
+      run: test/nodata -x build/lba2-windows-amd64/lba2.exe
+    - name: make fetch ucrt64
+      run: make fetch OS=windows
+    - name: make ucrt64
+      run: make -j"$(nproc)" all replay OS=windows CROSS=
+    - name: make test ucrt64
+      run: make test OS=windows CROSS=
 
   watcom:
     name: ${{ matrix.name }}

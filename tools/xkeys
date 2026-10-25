@@ -16,18 +16,21 @@
 #     up keysym...                   release them
 #     shot name                      screenshot into dir/name.png
 #     wait name [geometry] seconds   wait for a screen, then as shot
+#     leave name [geometry] seconds  wait for the screen to leave it, then as shot
 #
 # wait polls until the screen, or its area geometry (WxH+X+Y), matches
 # refdir/name.png (every pixel within 8%: DOSBox scales the same frame the
 # same way, so a frame that is drawn matches exactly, one in a fade does
-# not), and fails after the given seconds. Without a reference
-# it sleeps the seconds instead: run a script once on the original game to
-# make the references, then keep them as refdir. Blank lines and lines
-# starting with # are skipped.
+# not), and fails after the given seconds. leave polls until the screen
+# differs from it: the first screen after a black one, say. Without a
+# reference each sleeps the seconds instead: run a script once on the
+# original game to make the references, then keep them as refdir. Blank
+# lines and lines starting with # are skipped.
 #
-# Each wait prints its name and the seconds since the start. The command is
-# killed when the script ends or a wait fails. -o sets the screenshot
-# directory (default $LBA2TMP/cap/xkeys), -r the reference one.
+# Each wait and leave prints its name and the seconds since the start. The
+# command is killed when the script ends or a wait or leave fails. -o sets
+# the screenshot directory (default $LBA2TMP/cap/xkeys), -r the reference
+# one.
 
 set -Eeuo pipefail
 
@@ -108,9 +111,12 @@ matches() {
 	[[ $d == 0 ]]
 }
 
+# wait_for match|change name [geometry] seconds: the screen polled until
+# it matches name's reference, or until it differs from it
 wait_for() {
-	local name=$1 geom='' secs end
-	if (( $# == 3 )); then geom=$2; secs=$3; else secs=$2; fi
+	local want=$1 name=$2 geom='' secs end m
+	shift 2
+	if (( $# == 2 )); then geom=$1; secs=$2; else secs=$1; fi
 	if [[ -z $ref || ! -e $ref/$name.png ]]; then
 		sleep "$secs"
 		shot "$name"
@@ -118,11 +124,13 @@ wait_for() {
 		return
 	fi
 	end=$(echo "$(date +%s.%N) + $secs" | bc)
-	until matches "$name" "$geom"; do
+	while :; do
+		if matches "$name" "$geom"; then m=match; else m=change; fi
+		[[ $m == "$want" ]] && break
 		if (( $(echo "$(date +%s.%N) > $end" | bc) )); then
 			mv "$out/.cur.png" "$out/$name.png"
-			printf '%s\t%.1f\tno match\n' "$name" "$(elapsed)"
-			echo "xkeys: $name: no match after $secs s" >&2
+			printf '%s\t%.1f\tno %s\n' "$name" "$(elapsed)" "$want"
+			echo "xkeys: $name: no $want after $secs s" >&2
 			exit 1
 		fi
 		sleep 0.2
@@ -141,7 +149,8 @@ while read -r -u 3 cmd args || [[ -n $cmd ]]; do
 	down) focus; xdotool keydown "${a[@]}" ;;
 	up) focus; xdotool keyup "${a[@]}" ;;
 	shot) shot "${a[0]}" ;;
-	wait) wait_for "${a[@]}" ;;
+	wait) wait_for match "${a[@]}" ;;
+	leave) wait_for change "${a[@]}" ;;
 	*) echo "xkeys: $script: unknown command $cmd" >&2; exit 2 ;;
 	esac
 done

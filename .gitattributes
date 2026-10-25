@@ -1,4 +1,5 @@
 # Every file is checked out as it was committed, on every system: under
-# Windows' autocrlf the scripts and the Makefile keep their LF, and
-# SoftFloat's files their CRLF.
+# Windows' autocrlf the scripts and the Makefile keep their LF,
+# SoftFloat's files, sys/lba2.cfg and test/nodata.empty their CRLF,
+# and test/nodata.out its mixed ends.
 * -text

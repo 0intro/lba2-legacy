@@ -4,16 +4,18 @@
 #
 #     test/unit dir
 #
-# dir holds a build's programs: a build's directory, which make replay
-# fills, or the folder CI's Windows runner downloads. Each test of the
-# table below runs from the tree's root with its arguments, DIR among
-# them standing for dir/run/NAME, made empty first: the oracle's tests
-# without LBA2.DOS's image held to the vectors (asmreplay). A Windows
-# build's tests (NAME.exe) run natively under Git Bash or MSYS2, and on
-# Linux under tools/winerun, which starts this script again in its Wine
-# prefix on the project's Xephyr. The paths given to a test are relative
-# to the root, which a Windows test reads as they are, natively and
-# under Wine.
+# dir holds a build's programs: a build's directory, which make all and
+# make replay fill, or the folder CI's Windows runner downloads. Each
+# test of the table below runs from the tree's root with its arguments,
+# DIR among them standing for dir/run/NAME, made empty first: the
+# clock's retraces and ticks (clocktest), lba2.cfg read and written
+# through the port's files (cfgtest), the preferences' files and their
+# writer (filestest) and the oracle's tests without LBA2.DOS's image
+# held to the vectors (asmreplay). A Windows build's tests (NAME.exe)
+# run natively under Git Bash or MSYS2, and on Linux under
+# tools/winerun, which starts this script again in its Wine prefix on
+# the project's Xephyr. The paths given to a test are relative to the
+# root, which a Windows test reads as they are, natively and under Wine.
 
 set -Eeuo pipefail
 
@@ -22,6 +24,9 @@ REPO=$(cd -- "$TEST/.." && pwd)
 
 # a test a line, its name and its arguments
 tests=(
+	'clocktest'
+	'cfgtest DIR DIR'
+	'filestest DIR'
 	'asmreplay tools/oracle/vectors'
 )
 

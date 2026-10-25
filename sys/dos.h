@@ -1,7 +1,8 @@
 /*
  * What Watcom's dos.h gave the 1997 code: the search for files, the
  * drive, and the critical error handler's installation, as the DOS
- * build declared them. Included by compat.h.
+ * build declared them. Included by compat.h and by the port files that
+ * implement these.
  */
 #define _A_NORMAL	0x00
 #define _A_RDONLY	0x01

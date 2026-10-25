@@ -21,6 +21,12 @@
 # XAUTHORITY set, and XRUN_DISPLAY naming the display, so a driver script
 # can run xdotool or import against it and nothing else.
 #
+# The server's keymap is its default with XKB's srvrkeys:none, set when
+# it starts, and on a kept server that lacks it at the next command. The
+# option gives the F-keys two levels: under the default's CTRL+ALT type,
+# xdotool presses Alt with each F-key, which the game reads as a key of
+# its own.
+#
 # -s sets the screen size (default 1280x960, room for a 640x480 window
 # scaled twice), -n gives the command a Xephyr of its own, killed when it
 # exits, and -x stops the kept one.
@@ -78,6 +84,8 @@ start() {
 			sleep 0.1
 		done
 		if [[ -S /tmp/.X11-unix/X$n ]] && kill -0 "$pid" 2>/dev/null; then
+			DISPLAY=:$n XAUTHORITY=$auth setxkbmap -option srvrkeys:none ||
+				{ stop "$n" "$pid"; echo "xrun: setxkbmap fails on :$n" >&2; exit 1; }
 			return
 		fi
 		kill "$pid" 2>/dev/null || true
@@ -136,6 +144,8 @@ else
 			echo "xrun: the kept Xephyr :$n is $ksize, not $size: ask before stopping it (xrun -x)" >&2
 			exit 1
 		fi
+		opts=$(DISPLAY=:$n XAUTHORITY=$auth setxkbmap -query)
+		[[ $opts == *srvrkeys:none* ]] || DISPLAY=:$n XAUTHORITY=$auth setxkbmap -option srvrkeys:none
 	else
 		start
 		printf '%s %s %s\n' "$n" "$pid" "$size" > "$state"

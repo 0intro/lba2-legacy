@@ -1,0 +1,27 @@
+# A new game from the main menu: the logos, the menu's second choice,
+# the introduction's first seconds, skipped, then Twinsen's first steps
+# in his house, forward, a turn, forward again.
+
+sleep 20
+shot menu
+key Down
+sleep 1
+key Return
+sleep 19
+shot intro
+key Escape
+sleep 8
+shot house
+down Up
+sleep 2
+up Up
+sleep 1
+down Left
+sleep 1
+up Left
+sleep 1
+down Up
+sleep 2
+up Up
+sleep 3
+shot end
