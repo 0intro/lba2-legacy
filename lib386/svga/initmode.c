@@ -234,6 +234,7 @@ S32	InitGraphSvga(U32 resx, U32 resy, U32 depth)
 //--------------------------------------------------------------------------
 #else //_WIN32
 
+#ifdef	_DOS4GW
 //--------------------------------------------------------------------------
 static	char	IBM_COMP[]	="IBM COMPATIBLE   ";
 
@@ -472,6 +473,8 @@ static	void	GetBiosInfo(void)
 	}
 }
 
+#endif//_DOS4GW
+
 //--------------------------------------------------------------------------
 S32	InitGraphSvga(U32 resx, U32 resy, U32 depth)
 {
@@ -479,7 +482,9 @@ S32	InitGraphSvga(U32 resx, U32 resy, U32 depth)
 
 	if(!flag)
 	{
+#ifdef	_DOS4GW
 		GetBiosInfo()		;
+#endif//_DOS4GW
 
 		if(!InitVESA())
 		{

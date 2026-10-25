@@ -4,6 +4,7 @@
 # ours, under Wine in our Xephyr (tools/xrun).
 #
 #     winerun [-v eu|us|usoem] [-k] [-q] [exe [args...]]
+#     winerun [-q] -e command [args...]
 #
 # The Wine prefix is $LBA2TMP/wine, never the desktop's. Its L: is a CD-ROM
 # drive over the unpacked CD of the release -v names ($LBA2TMP/cd/REL/files,
@@ -12,6 +13,9 @@
 # a fresh $LBA2TMP/win/run: its directory laid out as tools/dosrun lays the
 # DOS one, with MSS32.DLL and SMACKW32.DLL, English for both languages.
 # -k keeps the last run directory (and its saves). -q mutes Wine's audio.
+# -e runs command in place of an exe, on the same display, in the same
+# prefix and environment: a script that starts Windows programs itself
+# (test/unit), which may run where the CD's files are missing.
 # Under xrun (XRUN_DISPLAY set) it uses that display. Otherwise it starts
 # xrun itself.
 #
@@ -28,18 +32,29 @@ export WINEPREFIX=$LBA2TMP/wine WINEDEBUG=${WINEDEBUG:--all}
 # connection. The 1997 game's DirectDraw needs neither.
 export WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree=;mshtml=;dxgi=d;d3d9=d"
 
+usage() {
+	echo "usage: winerun [-v eu|us|usoem] [-k] [-q] [exe [args...]]" >&2
+	echo "       winerun [-q] -e command [args...]" >&2
+	exit 2
+}
+
 rel=eu
 keep=
 mute=
+cmd=
 while (( $# )); do
 	case $1 in
 	-v) rel=${2:?}; shift 2 ;;
 	-k) keep=1; shift ;;
 	-q) mute=1; shift ;;
-	-*) echo "usage: winerun [-v eu|us|usoem] [-k] [-q] [exe [args...]]" >&2; exit 2 ;;
+	-e) cmd=1; shift; break ;;
+	-*) usage ;;
 	*) break ;;
 	esac
 done
+if [[ -n $cmd ]] && (( $# == 0 )); then
+	usage
+fi
 case $rel in
 eu) dir=LBA2 pe=LBA2.EXE label=LBA2 ;;
 us|usoem) dir=TWINSEN pe=TWINSEN.EXE label=TWINSEN ;;
@@ -47,7 +62,7 @@ us|usoem) dir=TWINSEN pe=TWINSEN.EXE label=TWINSEN ;;
 esac
 
 if [[ -z ${XRUN_DISPLAY:-} ]]; then
-	exec "$TOOLS/xrun" "$TOOLS/winerun" -v "$rel" ${keep:+-k} ${mute:+-q} "$@"
+	exec "$TOOLS/xrun" "$TOOLS/winerun" -v "$rel" ${keep:+-k} ${mute:+-q} ${cmd:+-e} "$@"
 fi
 # Wine's programs die at startup (c0000005 in their C runtime) on some
 # desktop environments, such as a variable whose name holds quotes: run
@@ -55,10 +70,10 @@ fi
 if [[ -z ${WINERUN_CLEAN:-} ]]; then
 	exec env -i WINERUN_CLEAN=1 HOME="$HOME" USER="${USER:-}" PATH=/usr/bin:/bin LANG=C.UTF-8 \
 		DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" XRUN_DISPLAY="$XRUN_DISPLAY" \
-		LBA2TMP="$LBA2TMP" WINEDEBUG="$WINEDEBUG" "$TOOLS/winerun" -v "$rel" ${keep:+-k} ${mute:+-q} "$@"
+		LBA2TMP="$LBA2TMP" WINEDEBUG="$WINEDEBUG" "$TOOLS/winerun" -v "$rel" ${keep:+-k} ${mute:+-q} ${cmd:+-e} "$@"
 fi
 cd=$LBA2TMP/cd/$rel/files
-[[ -d $cd/$dir ]] || { echo "winerun: no $cd/$dir: unpack the CD as $LBA2TMP/SOURCES.md says" >&2; exit 1; }
+[[ -n $cmd || -d $cd/$dir ]] || { echo "winerun: no $cd/$dir: unpack the CD as $LBA2TMP/SOURCES.md says" >&2; exit 1; }
 
 reg=$LBA2TMP/wine.reg
 {
@@ -73,6 +88,9 @@ reg=$LBA2TMP/wine.reg
 } > "$reg"
 wine regedit /S "$reg"
 timeout 60 wineserver -w || true
+if [[ -n $cmd ]]; then
+	exec "$@"
+fi
 printf '%s\n' "$label" > "$cd/.windows-label"
 ln -sfn "$cd" "$WINEPREFIX/dosdevices/l:"
 

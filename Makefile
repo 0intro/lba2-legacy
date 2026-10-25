@@ -4,25 +4,31 @@
 
 # OS, ARCH and CC name the target: dos or windows, 386, and watcom
 # (Watcom C/C++ 10.6 and 11.0, which built them), the CD's LBA2.DOS of
-# July 3, 1997 and its LBA2.EXE of June 25, or linux or windows, 386,
-# and gcc or clang, which check the C as C99 in the port's
+# July 3, 1997 and its LBA2.EXE of June 25, or linux or windows, 386 or
+# amd64, and gcc or clang, which build asmreplay, the oracle's tests
+# without LBA2.DOS's image, and check the C as C99 in the port's
 # configuration.
 OS=dos
 ARCH=386
 CC=watcom
 
-# LBA2TMP holds the downloads and the tools, by default ../lba2-tmp
-# beside the tree, and the scripts the recipes run read it from the
-# environment.
+# LBA2TMP holds the game's files, the downloads and the tools, by
+# default ../lba2-tmp beside the tree, and the scripts the recipes run
+# read it from the environment. GAMEDIR is the game's directory there,
+# the EU CD's LBA2.
 LBA2TMP?=../lba2-tmp
 override LBA2TMP:=$(abspath $(LBA2TMP))
 export LBA2TMP
+GAMEDIR=$(LBA2TMP)/cd/eu/files/LBA2
 
 # TARGETS lists the targets, each named as its directory.
 TARGETS=\
 	linux-386-gcc\
+	linux-amd64-gcc\
 	linux-386-clang\
+	linux-amd64-clang\
 	windows-386-gcc\
+	windows-amd64-gcc\
 	dos-386-watcom\
 	windows-386-watcom\
 
@@ -49,26 +55,31 @@ DATE=1997-07-03T14:37:50Z
 unexport OS ARCH CC
 
 .DELETE_ON_ERROR:
-.PHONY: usage fetch all dist test c99 lint clean
+.PHONY: usage fetch all dist test check c99 replay oracles vectors asan lint clean
 
 # usage lists the goals.
 usage::
-	@echo 'usage: make goal ... [OS=dos|windows|linux] [ARCH=386]'
+	@echo 'usage: make goal ... [OS=dos|windows|linux] [ARCH=386|amd64]'
 	@echo '                     [CC=watcom|gcc|clang]'
 	@echo ''
 	@echo 'the target that OS, ARCH, and CC name (dos, 386, watcom unless given):'
 	@echo '  fetch        install the tools the target needs into LBA2TMP (mk/fetch.mk)'
-	@echo '  all          build the program into build/<os>-<arch>-<cc> (watcom)'
+	@echo '  all          build the programs into build/<os>-<arch>-<cc>'
 	@echo '  dist         build its distribution into dist/<os>-<arch>-<cc>, the program'
 	@echo '               and its licence, and the archive of that folder (watcom)'
-	@echo '  test         run the tests that need the tree alone (watcom)'
+	@echo '  test         run the tests that need the tree alone'
+	@echo "  check        run lint and test, then the tests on the game's files in LBA2TMP"
 	@echo "  c99          compile the C as C99, by the port's compiler or OpenWatcom's"
+	@echo "  replay       build asmreplay, the oracle's tests without LBA2.DOS's image"
 	@echo ''
 	@echo 'the targets:'
-	@echo '  $(wordlist 1,3,$(TARGETS))'
-	@echo '  $(wordlist 4,5,$(TARGETS))'
+	@echo '  $(wordlist 1,4,$(TARGETS))'
+	@echo '  $(wordlist 5,8,$(TARGETS))'
 	@echo ''
 	@echo 'the tree:'
+	@echo '  oracles      build asmoracle into build/oracle'
+	@echo "  vectors      record the oracle's digests in tools/oracle/vectors (dos-386-watcom)"
+	@echo '  asan         build asmoracle-asan, asmoracle under AddressSanitizer, into build/oracle'
 	@echo "  lint         check the tree's rules a program can"
 	@echo '  clean        remove build/ and dist/'
 
@@ -539,7 +550,8 @@ EXT=\
 # The modules of a program's build: libmods l p gives library l's in
 # program p's (dos, windows), MODS_p every module of p's, the game's,
 # 3DEXT's, the libraries' and LBA2.DOS's MSS and Smacker, and of them
-# C99MODS_p those in C.
+# C99MODS_p those in C. XLATMODS are LBA2.DOS's modules in assembly with
+# their translation into C beside.
 libmods=$(addprefix lib386/$(1)/,$(LIB_$(1)) $(LIB_$(1)_$(2)))
 MODS_dos=$(sort $(GAME_dos:%=sources/%) $(EXT:%=sources/3dext/%)\
 	$(foreach l,$(LIBS),$(call libmods,$(l),dos))\
@@ -549,44 +561,116 @@ MODS_windows=$(sort $(GAME_windows:%=sources/%) $(EXT:%=sources/3dext/%)\
 c99mods=$(foreach m,$(1),$(if $(wildcard $(m).asm),,$(if $(wildcard $(m).c),$(m))))
 C99MODS_dos=$(call c99mods,$(MODS_dos))
 C99MODS_windows=$(call c99mods,$(MODS_windows))
+XLATMODS=$(foreach m,$(MODS_dos),$(if $(wildcard $(m).asm),$(if $(wildcard $(m).c),$(m))))
 
-# DOSHW are LBA2.DOS's modules that drive DOS's hardware, which a port
-# stands for, and PORTMODS the modules a port builds, LBA2.DOS's others.
+# PRAGMAMODS hold the code of the pragmas Watcom put in place of each
+# call, as C. DOSHW are LBA2.DOS's modules that drive DOS's hardware,
+# which a port stands for, and PORTMODS the modules a port builds:
+# LBA2.DOS's others, the assembly's in their C, and the pragmas' code.
+PRAGMAMODS=\
+	lib386/3d/pragma\
+	lib386/pol_work/pragma\
+	lib386/system/pragma\
+	sources/3dext/pragma\
+
 DOSHW=\
 	lib386/svga/inimouse\
 	lib386/svga/mousedos\
 	lib386/system/initimer\
 	lib386/system/initkeyb\
-	sources/scan\
 
-PORTMODS=$(filter-out $(DOSHW),$(C99MODS_dos))
+PORTMODS=$(filter-out $(DOSHW),$(C99MODS_dos)) $(XLATMODS) $(PRAGMAMODS)
 
 # a module's defines in the port, LBA2.DOS's less DOS4GW
 c99defs=$(if $(filter sources/3dext/%,$(1)),-DONE_GAME_DIRECTORY -DCDROM\
 	-DLBA_GAME,$(if $(filter sources/%,$(1)),-DONE_GAME_DIRECTORY\
 	-DCDROM,-D_BUILDING_LIB -DLIB_LOCAL))
 
+# SoftFloat 3e (sys/softfloat), on which the translations' 387 and MMX
+# run, builds as published, its warnings off. SOFTFLOATAPI gives its
+# softfloat.h's declarations as its platform.h builds them:
+# extFloat80_t's fields in little-endian order, the 64-bit functions.
+SOFTFLOAT=$(patsubst %.c,%,$(sort $(wildcard sys/softfloat/*.c)))
+SOFTFLOATFLAGS=-w -DSOFTFLOAT_FAST_INT64 -DSOFTFLOAT_ROUND_ODD -DINLINE_LEVEL=5\
+	-DSOFTFLOAT_FAST_DIV32TO16 -DSOFTFLOAT_FAST_DIV64TO32 -Isys/softfloat
+SOFTFLOATAPI=-DLITTLEENDIAN -DSOFTFLOAT_FAST_INT64
+
+# The oracle (tools/oracle): its own modules, its tests, and the models
+# of the 387, MMX and Watcom's library as the game runs it, which the
+# translations call. HEADERS are the headers whose pragmas the calls
+# into the assembly are made from (tools/oracle/thunks.py), and the C
+# files whose code a pragma holds.
+ORACLEMAIN=\
+	tools/oracle/asmoracle\
+	tools/oracle/abi\
+	tools/oracle/fault\
+	tools/oracle/fpu\
+	tools/oracle/awatcom\
+	tools/oracle/low\
+	tools/oracle/arena\
+
+ORACLETESTS=\
+	tools/oracle/a3d\
+	tools/oracle/aanim\
+	tools/oracle/amss\
+	tools/oracle/aobj\
+	tools/oracle/apoly\
+	tools/oracle/apragma\
+	tools/oracle/asmk\
+	tools/oracle/asrc\
+	tools/oracle/asvga\
+	tools/oracle/asys\
+	tools/oracle/atimer\
+	tools/oracle/cpu\
+	tools/oracle/hqr\
+	tools/oracle/initmode\
+	tools/oracle/vesa\
+
+MODELS=\
+	sys/x87\
+	sys/mmx\
+	sys/watcom\
+
+HEADERS=$(sort $(wildcard lib386/h/*.h lib386/h/*/*.h sources/*.h sources/3dext/*.h))\
+	lib386/system/hqrress.c sources/3dext/terrain.c
+
+# ORACLE holds asmoracle. VECTORS is its record: each test's digest from
+# the seeds 1 to 3 on LBA2.DOS's image, and those on the game's data
+# where LBA2TMP holds the EU CD's files, GAMEDIR. make vectors writes it
+# from dos-386-watcom alone.
+ORACLE=build/oracle
+VECTORS=tools/oracle/vectors
+GAMEFLAG=$(if $(wildcard $(GAMEDIR)),-g $(GAMEDIR))
+ifneq ($(filter vectors,$(MAKECMDGOALS)),)
+ifneq ($(OS)-$(CC),dos-watcom)
+$(error make vectors reads LBA2.DOS: give OS=dos ARCH=386 CC=watcom)
+endif
+endif
+
 # The rules: the tools make fetches, the CD's programs by the 1997
-# compilers or the check of the C as C99 by gcc and clang.
+# compilers or asmreplay and the check of the C as C99 by gcc and
+# clang, then the oracle.
 include mk/fetch.mk
 ifeq ($(CC),watcom)
 include mk/watcom.mk
 else
 include mk/port.mk
 endif
+include mk/oracle.mk
 
 # lint holds the tree's text in UTF-8, its literals in code page 437
-# (tools/encoding.py), and tools/lint.py's rules: the new C, the port's
-# configuration, in The Practice of Programming's layout, the tools
-# opening on their manuals and importing the standard library alone,
-# LBA2BUILD around whole functions and declarations, and each file free
-# of dashes and of names of the docs directory's files, but a list of
-# commits' subjects (placed). Its shell scripts are clean under
-# shellcheck.
+# (tools/encoding.py), and tools/lint.py's rules: the new C, the
+# oracle's, the pragmas' and the translations of the assembly, in The
+# Practice of Programming's layout, the tools opening on their manuals
+# and importing the standard library alone, LBA2BUILD around whole
+# functions and declarations, and each file free of dashes and of names
+# of the docs directory's files, but a list of commits' subjects
+# (placed). Its shell scripts are clean under shellcheck.
 lint:
 	python3 -I tools/encoding.py check
 	python3 -I tools/lint.py\
-		-c $(wildcard sys/*.c sys/*.h)\
+		-c $(wildcard sys/*.c sys/*.h test/*.c tools/oracle/*.c tools/oracle/*.h)\
+			$(XLATMODS:=.c) $(PRAGMAMODS:=.c)\
 		-p $$(git ls-files -co --exclude-standard '*.py')\
 		-b $$(git ls-files -co --exclude-standard '*.c' '*.h')\
 		-- $$(git ls-files -co --exclude-standard ':!*/placed')

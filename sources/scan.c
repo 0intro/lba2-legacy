@@ -150,6 +150,7 @@ T_KEY   ScanUnknown[] = {
         { 0, 0 }        // End
         } ;
 
+#ifdef	DOS4GW
 //──────────────────────────────────────────────────────────────────────────
 #define DisableKeyb()   keyboard_cmd(0xAD)
 
@@ -227,6 +228,8 @@ void    ForceScanCode(U8 scan)
         while(Int15Trans)       ;
 }
 
+#endif//DOS4GW
+
 //──────────────────────────────────────────────────────────────────────────
 S32     ScanToAscii(S32 scan)
 {
@@ -243,6 +246,7 @@ S32     ScanToAscii(S32 scan)
 
         return 0 ;
 
+#ifdef	DOS4GW
         scan &= 0xFF            ;       // ignore high bits
 
         memoasciimode = AsciiMode;      // backup AsciiMode
@@ -325,6 +329,7 @@ S32     ScanToAscii(S32 scan)
         while(GetAscii())       ;       // empty Keyb buffer
 
         return(res)             ;       // return Ascii only
+#endif//DOS4GW
 }
 
 //──────────────────────────────────────────────────────────────────────────
