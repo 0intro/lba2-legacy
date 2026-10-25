@@ -1,17 +1,22 @@
 name: C
 
 # Every target built in the latest Fedora and tested on the tree alone
-# (make test): the 1997 programs, the CD's LBA2.DOS and LBA2.EXE
-# (CC=watcom), by Watcom C/C++ 10.6 and 11.0 and MASM 6.11 with its
-# 6.11d patch as they were built, each tool as make fetch installs it
-# (mk/fetch.mk), run under Wine and, for the steps that write the time,
-# in DOSBox, against their sums (dos/lba2.sums and win/lba2.sums). The C
-# held to C99 (make c99) by OpenWatcom 2's C compiler and by gcc, clang
-# and mingw in each 386 port's configuration, the tree's rules (make
-# lint), and the workflows read by actionlint and zizmor. On a pushed
-# tag v*, once every other job has passed, the release job publishes the
-# tag's GitHub release, named by its tag and without notes: make dist's
-# archives.
+# (make test): asmreplay (test/unit), the oracle's tests without
+# LBA2.DOS's image held to their vectors, for Linux 32 and 64 bits with
+# gcc and clang, and for Windows with mingw, run natively. The 1997
+# programs, the CD's LBA2.DOS and LBA2.EXE (CC=watcom), by Watcom C/C++
+# 10.6 and 11.0 and MASM 6.11 with its 6.11d patch as they were built,
+# each tool as make fetch installs it (mk/fetch.mk), run under Wine and,
+# for the steps that write the time, in DOSBox, against their sums
+# (dos/lba2.sums and win/lba2.sums), and for DOS asmoracle, the assembly
+# against its translations into C, held to its vectors
+# (tools/oracle/vectors). The C held to C99 (make c99) by OpenWatcom 2's
+# C compiler and by gcc, clang and mingw in each 386 port's
+# configuration, the tree's rules (make lint), and the workflows read by
+# actionlint and zizmor. On a pushed tag v*, once every other job has
+# passed, the release job publishes the tag's GitHub release, named by
+# its tag and without notes: make dist's archives. make check reads the
+# game's files in $LBA2TMP, the EU CD's (cd/eu): it runs where they are.
 
 on:
   push:
@@ -42,36 +47,93 @@ jobs:
       matrix:
         include:
         - name: linux-386-gcc
+          arch: '386'
           cc: gcc
-          packages: glibc-devel.i686
+          packages: glibc-devel.i686 libgcc.i686 libatomic.i686
+        - name: linux-amd64-gcc
+          arch: amd64
+          cc: gcc
+          packages: ''
         - name: linux-386-clang
+          arch: '386'
           cc: clang
-          packages: clang glibc-devel.i686
+          packages: clang glibc-devel.i686 libgcc.i686 libatomic.i686
+        - name: linux-amd64-clang
+          arch: amd64
+          cc: clang
+          packages: clang
     env:
+      ARCH: ${{ matrix.arch }}
       CC: ${{ matrix.cc }}
       PACKAGES: ${{ matrix.packages }}
     steps:
     - name: dnf install
-      run: dnf -y install --setopt=install_weak_deps=False make gcc $PACKAGES
+      run: dnf -y install --setopt=install_weak_deps=False make gcc diffutils python3 $PACKAGES
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
+    - name: make
+      run: make -j"$(nproc)" replay OS=linux ARCH="$ARCH" CC="$CC"
+    - name: make test
+      run: make test OS=linux ARCH="$ARCH" CC="$CC"
     - name: make c99
+      if: matrix.arch == '386'
       run: make -j"$(nproc)" c99 OS=linux ARCH=386 CC="$CC"
 
   mingw:
-    name: windows-386-gcc
+    name: windows-${{ matrix.arch }}-gcc
     runs-on: ubuntu-latest
     container: quay.io/fedora/fedora:latest # zizmor: ignore[unpinned-images] the latest Fedora, by choice
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - arch: '386'
+          mingw: mingw32
+        - arch: amd64
+          mingw: mingw64
+    env:
+      ARCH: ${{ matrix.arch }}
+      MINGW: ${{ matrix.mingw }}
     steps:
     - name: dnf install
-      run: dnf -y install --setopt=install_weak_deps=False make mingw32-gcc
+      run: dnf -y install --setopt=install_weak_deps=False make python3 "$MINGW-gcc"
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
+    - name: make
+      run: make -j"$(nproc)" replay OS=windows ARCH="$ARCH" CC=gcc
     - name: make c99
+      if: matrix.arch == '386'
       run: make -j"$(nproc)" c99 OS=windows ARCH=386 CC=gcc
+    - name: cp
+      run: |
+        d=build/lba2-windows-$ARCH
+        mkdir -p "$d"
+        cp "build/windows-$ARCH-gcc/asmreplay.exe" "$d/"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: lba2-windows-${{ matrix.arch }}
+        path: build/lba2-windows-${{ matrix.arch }}
+        if-no-files-found: error
+
+  windows:
+    needs: mingw
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: lba2-windows-*
+        path: build
+    - name: test/unit windows-386-gcc
+      run: test/unit build/lba2-windows-386
+    - name: test/unit windows-amd64-gcc
+      run: test/unit build/lba2-windows-amd64
 
   watcom:
     name: ${{ matrix.name }}
@@ -90,7 +152,7 @@ jobs:
       OS: ${{ matrix.os }}
     steps:
     - name: dnf install
-      run: dnf -y install --setopt=install_weak_deps=False make diffutils findutils python3 curl tar xz 7zip wine-core wine-common dosbox-staging mesa-libEGL mesa-dri-drivers
+      run: dnf -y install --setopt=install_weak_deps=False make gcc glibc-devel.i686 libgcc.i686 libatomic.i686 diffutils findutils gawk python3 curl tar xz 7zip wine-core wine-common dosbox-staging mesa-libEGL mesa-dri-drivers
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
@@ -147,7 +209,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, mingw, watcom, lint, actions]
+    needs: [linux, mingw, windows, watcom, lint, actions]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

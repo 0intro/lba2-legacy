@@ -1,0 +1,441 @@
+x87 1 654881755d0cefa3
+mmx 1 5040a0b978efbbbf
+tables 1 bed52787e7262a4c
+mulmat 1 86d3a94b0f9247cf
+copymat 1 d436c4d2bdc213c7
+imattra 1 cfd2fe27a24feaf8
+imatstd 1 1d5aea0df21f3349
+imat3ds 1 72341cd90a4b9df9
+imat 1 8a09d242c05cf457
+lrot3d 1 a438fc7dd8245395
+rot3d 1 2a82aebf91759d79
+lirot3d 1 6c408a7d00a2d8a4
+irot3d 1 a7f10f877ea618f4
+lrot2d 1 b8e9755fb4b46a35
+rot2d 1 a145c0fe073b5ac3
+distance 1 0411abb5b085c72d
+getang2d 1 3a4fcf901fa45aab
+getang3d 1 bbf97df9fcd05a24
+rotmat 1 c1bc554101f00c18
+rotvect 1 6a3ebf81abce20a2
+light 1 819018f791b48377
+camera 1 4e9714aee036b8e3
+lproj3d 1 6e0b7f99f6d0cc3d
+lprojiso 1 e8476a2e501a57cb
+lrpro3d 1 6165217206bee76e
+lrprois 1 30554e2667541341
+lrpro 1 fcdc3de0570c24bf
+prli3d 1 4fd367f6cb1f3984
+lprli3d 1 9c4c1b0e137907c1
+prliiso 1 2f3babe895417d36
+proj 1 7ccb732dd2765c22
+litlist 1 9ad05417c9003d90
+rotrali 1 491c73b8775aaccc
+sqr 1 ee7693e6713eaa49
+regle3 1 dcfd122a90d9cc6f
+move 1 04fe9428d21ba4bd
+muldiv 1 5a22dd049a2acfab
+minmax 1 9e3113460e2d9c1f
+mask 1 d076a46550a8649a
+hqrbloc 1 79a561aaabf502b2
+rand 1 bae709aad7d734e8
+qsort 1 82c6662ebea8bd4b
+timer 1 85fc7920c8281cae
+polyset 1 336d0240aa235725
+flatfill 1 8096922f444b69ce
+polyflat 1 48aa2cd84624bca5
+gourfill 1 6d1ff3760ab92fd3
+polygour 1 147987b3d693491d
+textfill 1 529702446b09e1f9
+polytext 1 8075c80a2d1d4743
+tzfill 1 f7eff24e38921b04
+polytexz 1 d45f46969f04835f
+tzgfill 1 90792643d1961663
+polytzg 1 d9362fa405c7ea85
+tzffill 1 05382cc8c75183bc
+polytzf 1 c23081197bfb50a7
+polybody 1 39eb9f63e3710943 d
+gtexfill 1 a37ef7e75debedac
+polygtex 1 3c7d778a8e1aa21d
+edgeclip 1 0aa53b38a226732d
+testvue 1 70083715e3d7a6cd
+clipperz 1 3e9aa7695583f25f
+sphere 1 000d976c2a736292
+line 1 4e613297e3ce7eed
+mouse 1 49d15092ffde175b
+clip 1 7ca5948dafd9b031
+box 1 e8e5f5a5e1e784dd
+affstr 1 43851be4beb498ac
+copybox 1 a7b13a7db40a3b58
+clrbox 1 1835bd513ba0ff7c
+blitbox 1 242828a6fbfd3246
+bov 1 9e3de153e73fedb1
+graph 1 c86a7bac71283bef
+calcmask 1 e4332581a8152dc4
+affmask 1 353be5b4d9886079
+copymask 1 951ec1f20de0191f
+font 1 6665c44a457756c5
+cpyblock 1 9920fbaccf8955f3
+block 1 076385fd24ed3ad3
+scalebox 1 d3e0bd2d47a032db
+scalespt 1 e6d37d866b8da390
+sprites 1 063b49665f1c52d5 d
+fastcpy 1 f1d8263c758208e3
+lz 1 ca072bd9a8053024
+lzdata 1 27429a82617874c9 d
+anim 1 f9e92af75a52fffd
+initobj 1 f6f0d24070b987de
+animdata 1 ec82efed85fa06c1 d
+searchcol 1 67b6f9bdb282a57a
+searchcolgame 1 d25611df0ca176c1 d
+copyframe 1 165dbfb0889cef0a
+fire 1 16b0db3c444b0ccc
+firegame 1 d1890a5ca497f4cf d
+plasma 1 b31ac246358ec773
+plasmagame 1 8e5aa8aecdb63878 d
+flow 1 49ffdb6ddbeb55a8
+flowgame 1 f35c8a495789880b d
+lzss 1 e9f9da426a025bf9
+lzssgame 1 58fd80533f2c9300 d
+grille 1 071d51fcef95348e
+grillegame 1 43ec829fcf29e533 d
+zbuf 1 84a0133c6a1d35d5
+rain 1 b98725818ff32158
+xcf 1 21ecf44f7291423c
+affobj 1 1864b9076a053854
+affgame 1 553e34ded604ee7a d
+mixmerge 1 1e75192646f7d16e
+mixdecode 1 a150e36208ad05d0
+mixout 1 28281887dd32e195
+mixsample 1 da935d770cb37592
+mixcopy 1 56858ca2cea71348
+mixclear 1 27d2de3a384b3301
+mixmusic 1 12093bc2cd9c5c61 d
+mssfile 1 e02c145c4ea21681
+msstimers 1 7e0cff4c661c522e
+mssclock 1 12b0c3314f95d26c
+mssticks 1 6d8b275921cd0fd1
+mssstartup 1 08465d5d2018357e
+msssprintf 1 23ffc5e065317ef7
+msstrace 1 941210c68d93d9e7
+mssdrivers 1 c22bd704f8c8a64e
+mssini 1 bd487b754c7c66d2
+mssdigital 1 55c5ff5d3f95a979
+mssgamesamples 1 541a2baac1a62f9b d
+mssstreams 1 62df8658abfaad5f
+mssgamestreams 1 9a1e02542dcd4bf3 d
+mssredbook 1 10a154d010e7421a
+mssmidi 1 dbb5514fb9a91ea2
+msswave 1 2bfa094bdd85ff01
+mssquick 1 f7b910362ba732cc
+mssmidifixed 1 3a0dc0ec5e5412bd
+mssgamemidi 1 1b3241288079b272 d
+smkdata 1 f26bbf3be71418fc
+smkrows 1 6033c6c2edf50325
+smkrects 1 74e2f2d29c8d2915
+smksound 1 d6c8c8c90b3bce3c
+smkrings 1 577e79ed2fc8dfb1
+smkapi 1 2813253e61eccc1b
+smkpalette 1 5c462891f1537071
+smkstate 1 6169b9bd3facd4cf
+smkread 1 d4c69535f93893af
+smktrees 1 63b040114539f279
+smkvideo 1 325bbf1605889623 d
+smkmovies 1 0e25e17831653ce3 d
+smkopen 1 ab7792c7375fa680 d
+smkcorrupt 1 cbf29ce484222325 d
+smkmss 1 5252fe6d71489cea
+x87 2 4734c1205a854ed5
+mmx 2 cc1dc73dcca086b3
+tables 2 bed52787e7262a4c
+mulmat 2 9111b24e3807c211
+copymat 2 c8312a697e023d5b
+imattra 2 417ab3bce5102994
+imatstd 2 e7234d12ba5942fc
+imat3ds 2 d96a36e677470c28
+imat 2 4c7f50d251de9239
+lrot3d 2 48373500539df798
+rot3d 2 8d1d7644fff99230
+lirot3d 2 cf09359651d6e689
+irot3d 2 ab35e3b1cca8c92d
+lrot2d 2 868b6f9ee49f7b0c
+rot2d 2 f62baf3c0c309a4c
+distance 2 17affaa70e77325f
+getang2d 2 af4750a6af6aa20b
+getang3d 2 1d4af93246bc51d9
+rotmat 2 93b5dacf2e7aebed
+rotvect 2 da72c94d6fe884c1
+light 2 440889aef43f69dd
+camera 2 1905681a20b65a0b
+lproj3d 2 5aaad05fcd4c6ec6
+lprojiso 2 a4f00fa26e350364
+lrpro3d 2 a679823e241da02d
+lrprois 2 85ebe2263481258b
+lrpro 2 ac4f3b809151c8f9
+prli3d 2 a570e43835dbd863
+lprli3d 2 0a9c4f790bada281
+prliiso 2 fc8bfa5b855afd20
+proj 2 cbb711868ed37f26
+litlist 2 1ac4b425d25c2a83
+rotrali 2 860a65fb0007bce6
+sqr 2 fb1c620f15f4e6d2
+regle3 2 1c316dc2c9614a2f
+move 2 e55b2782a46a1feb
+muldiv 2 fd4e9a0b4c7d21a7
+minmax 2 efdae6468d1afade
+mask 2 5a68166f23592fb7
+hqrbloc 2 d67e8c220c6e89ae
+rand 2 38ec9cea00e1c759
+qsort 2 6a198a7a76935433
+timer 2 b1087386982a4a90
+polyset 2 9432ceb28b4859db
+flatfill 2 30d4faaa71d5d704
+polyflat 2 aa67ff01beecd103
+gourfill 2 2b3a37f379a7709c
+polygour 2 3093c258fcea7ee2
+textfill 2 4b4644df06537707
+polytext 2 74fa937ecaf17220
+tzfill 2 d40e1fa31780c4d6
+polytexz 2 a5f1286f5b37c61c
+tzgfill 2 c82b06b02163ba2b
+polytzg 2 4b0491f30e8c91b5
+tzffill 2 dd58bdd0b035bef1
+polytzf 2 566aff6c7ac05508
+polybody 2 dce2be38d40f5e3a d
+gtexfill 2 d05bd636525aae96
+polygtex 2 6f0c0ab257f95ab4
+edgeclip 2 2a1c8a851a439aee
+testvue 2 5d95e8fb85a49e66
+clipperz 2 5718c82ab3c3aa41
+sphere 2 3e72888c36788f6c
+line 2 4c0021d0f37220bb
+mouse 2 49d15092ffde175b
+clip 2 93b728a2595cf8e4
+box 2 e4092caf617e8689
+affstr 2 8220c95a82b6549f
+copybox 2 d5681cc3a0dda629
+clrbox 2 a376fd3ad97611b6
+blitbox 2 fd4c54ad63a7601d
+bov 2 a78420fbe705f455
+graph 2 8f1aa3aed56b3cac
+calcmask 2 b05d2ab078d56789
+affmask 2 880d38c92173df1d
+copymask 2 19e51c4839fe59a7
+font 2 490b59146dd72f4c
+cpyblock 2 85adb1a88edbddce
+block 2 a004ef212c4c985f
+scalebox 2 5d069aafda522d45
+scalespt 2 57def3498bd2eca3
+sprites 2 a2d393c2746ddbb0 d
+fastcpy 2 56999f197b7ca479
+lz 2 8667a5d1b44e0e95
+lzdata 2 8637bf8ef6a8e9ba d
+anim 2 b1a21289fc782f2b
+initobj 2 0b5a270274ba6cf9
+animdata 2 11a5b9c0aace927d d
+searchcol 2 0ff74510c20f0603
+searchcolgame 2 88a06440bb60b152 d
+copyframe 2 5ef49a8c007a9b5e
+fire 2 ea0f9531f9aac1a4
+firegame 2 d1890a5ca497f4cf d
+plasma 2 59f0c6bef08f590f
+plasmagame 2 1a77cfd6839ac8b7 d
+flow 2 aac0965ba81b9d6a
+flowgame 2 f8820b678e9f5895 d
+lzss 2 7083b2a7cd8cabcc
+lzssgame 2 849661d540774b23 d
+grille 2 7e47b5d2f5289192
+grillegame 2 9db14a2bbcb49489 d
+zbuf 2 5ac4ff7a58162a22
+rain 2 8461efe493b7aa37
+xcf 2 1d9304e8e8998855
+affobj 2 1f0a1fc4fabe8e07
+affgame 2 a4b7a54725a7e4e9 d
+mixmerge 2 807953f4d1fa8ac2
+mixdecode 2 3eacd0f17d8cd702
+mixout 2 0407a781554e8afe
+mixsample 2 88492b09704e3976
+mixcopy 2 103872c8fc9dd0cb
+mixclear 2 e769db3d69ddf75b
+mixmusic 2 6af812509b79b742 d
+mssfile 2 8d707e04dbe3e69d
+msstimers 2 20f86347d2bd768e
+mssclock 2 a5f54222222aaf30
+mssticks 2 76367cb23b58d986
+mssstartup 2 a9d32e0b5b4cfd4d
+msssprintf 2 427ffd8f80a88d0c
+msstrace 2 f3497f8705fecc41
+mssdrivers 2 66f65bf878642a8d
+mssini 2 cc06f6cbf61d903f
+mssdigital 2 51e82d8f1436e84c
+mssgamesamples 2 bc29d7d9fa21122d d
+mssstreams 2 4c13f5d6debb395b
+mssgamestreams 2 ea3dfe6145a5be40 d
+mssredbook 2 3a16f62705400eb6
+mssmidi 2 5634f9c76539d726
+msswave 2 9265ca5e07fcfe39
+mssquick 2 4c1e5e71a32a997c
+mssmidifixed 2 3a0dc0ec5e5412bd
+mssgamemidi 2 789f0e93b258ea56 d
+smkdata 2 f26bbf3be71418fc
+smkrows 2 6033c6c2edf50325
+smkrects 2 84b2e2716d737606
+smksound 2 dca3fa23737cc558
+smkrings 2 137fc4fa4dc5cf1a
+smkapi 2 09ef6a55d2bc24d5
+smkpalette 2 9bb91ef526a8cd5f
+smkstate 2 657659e480adcdbc
+smkread 2 18d9027e32116670
+smktrees 2 0bfaca46655ef032
+smkvideo 2 91ce7f4cf25c88ef d
+smkmovies 2 af04e3bcf15bfdc9 d
+smkopen 2 3259a2622f2d2211 d
+smkcorrupt 2 cbf29ce484222325 d
+smkmss 2 d24e61d66efc3a31
+x87 3 13665838e0266dcc
+mmx 3 f5db56c0cc5e2ff0
+tables 3 bed52787e7262a4c
+mulmat 3 ed90121032078cb2
+copymat 3 81736a0734676a4d
+imattra 3 3fa8d78e20f20ea4
+imatstd 3 28b8610fc077e7b2
+imat3ds 3 656132fed18d27f5
+imat 3 225ae0be787d72b8
+lrot3d 3 6d92910d601465a0
+rot3d 3 ac5abe961c57f8e8
+lirot3d 3 d14f99a421538442
+irot3d 3 229614b438001c09
+lrot2d 3 bbb3052c0c071405
+rot2d 3 ff6bf25f12f37cda
+distance 3 658c35317cc1baee
+getang2d 3 4e16828fcf8369f0
+getang3d 3 1d6b23fa9ec2f28c
+rotmat 3 004893fb7b226517
+rotvect 3 59e487ae6d88a73a
+light 3 931c23f750d0bbdd
+camera 3 2158219ddf53a577
+lproj3d 3 228ffe165f806611
+lprojiso 3 3c871d97463daa6c
+lrpro3d 3 341d27dd5c2668f5
+lrprois 3 2c89720d0eb94f2a
+lrpro 3 640f6515764cd56f
+prli3d 3 1163740fe3fd4b99
+lprli3d 3 4a4e8e2456bba67f
+prliiso 3 4fcd718d234ed2e9
+proj 3 6efc7767a0907ef6
+litlist 3 7551536cd7650eb1
+rotrali 3 9a6457f85968e912
+sqr 3 2e0b143195ed0fe3
+regle3 3 679df077901fd9a7
+move 3 ba193096cfd21149
+muldiv 3 ab2ec25ace85dda1
+minmax 3 4743d5958082ce78
+mask 3 7ea3c2c42b83bbb1
+hqrbloc 3 4421b33ad404408b
+rand 3 292228867cf7677d
+qsort 3 1fd89e2d8ea071f5
+timer 3 24499a5e7d503deb
+polyset 3 de2c164cddf4c851
+flatfill 3 fbd3de9a9d4cc320
+polyflat 3 17831c26bf258d69
+gourfill 3 0ef761bb6a53bca3
+polygour 3 9e5377990ed7436e
+textfill 3 77a212f0e138bda5
+polytext 3 3cab9718a19f07e1
+tzfill 3 8d3f0ae2b11ba836
+polytexz 3 16298465e42f4100
+tzgfill 3 5fc979971b2a7cbb
+polytzg 3 6ef50bbb559c5dcb
+tzffill 3 d417d9665821a47f
+polytzf 3 0225dbe400fb2a64
+polybody 3 aaf71d6f66b54633 d
+gtexfill 3 b3b67e68ad1e3e84
+polygtex 3 e8b8eeaeb0fc5ab4
+edgeclip 3 6204e98c60d46377
+testvue 3 05c2189537329da5
+clipperz 3 cba38c464dd3426e
+sphere 3 45f5162a3dc50a06
+line 3 b21ada68763b0f61
+mouse 3 49d15092ffde175b
+clip 3 e7bf02f87c65b0f3
+box 3 09b31f1d6d81da39
+affstr 3 0e6ea3830c876207
+copybox 3 db3bd3e161026b2d
+clrbox 3 3b9edc269298bf7d
+blitbox 3 dbda0bd898c2655e
+bov 3 afa147be5a62b2c7
+graph 3 7fa130a771c68ade
+calcmask 3 2974e9e0b611aa4d
+affmask 3 478c2cea53103350
+copymask 3 2c367e2c752ca86e
+font 3 51e96a4649039521
+cpyblock 3 b68f61138a1a7825
+block 3 206b677ec324b354
+scalebox 3 98a59dd7e3ef0f00
+scalespt 3 f442c198b3a44faf
+sprites 3 d1d160b2f6f2b995 d
+fastcpy 3 d54a8ae72fa2f389
+lz 3 f6be0364458891e2
+lzdata 3 31592d024f8b809a d
+anim 3 51ea12b306298f64
+initobj 3 71d8276091ea9a4a
+animdata 3 e4930331c9f94338 d
+searchcol 3 67a92dd07971aa2f
+searchcolgame 3 c9d7a50eb28710c4 d
+copyframe 3 9e8cc07e2afbf495
+fire 3 d530803fc3777827
+firegame 3 d1890a5ca497f4cf d
+plasma 3 d26013d6edb27673
+plasmagame 3 7bd2b99a406c8f7f d
+flow 3 e082a5165dd27803
+flowgame 3 e02800d3cae1bd90 d
+lzss 3 69c11b636f7e53ad
+lzssgame 3 ef98b4691b89d27f d
+grille 3 a941a97f61125db2
+grillegame 3 25b44874e552ebcc d
+zbuf 3 4e666b5d76061f27
+rain 3 d3c278548b97464c
+xcf 3 735a53ac4789e878
+affobj 3 e6876571c55148e8
+affgame 3 3386e12c875ff80d d
+mixmerge 3 8ff6ef2dfdddf04f
+mixdecode 3 3c808584d4547934
+mixout 3 5012367dd0f2ff2b
+mixsample 3 6aead0fbabb651bd
+mixcopy 3 f9564db43e11ae7a
+mixclear 3 069e9d96a83e1cfb
+mixmusic 3 afcba7c0805017e3 d
+mssfile 3 c46b497820cae930
+msstimers 3 9cf3b24e9d535e3c
+mssclock 3 afb07a6fdaeee9b0
+mssticks 3 ea39f4f3e2c10a78
+mssstartup 3 a2bbbe74ca15e5ee
+msssprintf 3 6971d15cce3719e5
+msstrace 3 eea79612b7a29dd7
+mssdrivers 3 32f21bd58214520b
+mssini 3 b9c54a1102f0eef7
+mssdigital 3 00511261165f86f6
+mssgamesamples 3 52677134a37641bb d
+mssstreams 3 06dd679b028738d3
+mssgamestreams 3 a16deff1b4d3eaff d
+mssredbook 3 7c51418dc7a3e49c
+mssmidi 3 125efe68a3b7023a
+msswave 3 b62a0fde8705a179
+mssquick 3 b4262fc093d847e7
+mssmidifixed 3 3a0dc0ec5e5412bd
+mssgamemidi 3 8ba0026df7e31648 d
+smkdata 3 f26bbf3be71418fc
+smkrows 3 6033c6c2edf50325
+smkrects 3 73ab14c04a708cb4
+smksound 3 59111edefb3ffa5c
+smkrings 3 690c349abfec351a
+smkapi 3 529da66d5af73978
+smkpalette 3 bfb9505a012ef1dd
+smkstate 3 67c851809d2e660e
+smkread 3 fde46dd5e70bb5e4
+smktrees 3 0712aea273fd8f7c
+smkvideo 3 e2c8c1d04d7e2f8b d
+smkmovies 3 05abb4c71b85d028 d
+smkopen 3 5c08abe257325bdb d
+smkcorrupt 3 cbf29ce484222325 d
+smkmss 3 22a81729196488cf

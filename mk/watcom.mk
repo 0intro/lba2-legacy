@@ -117,9 +117,10 @@ $(ARCHIVE): $(D)/$(notdir $(PROGRAM)) tools/pack.py
 # dist builds the distribution and its archive.
 dist: $(D)/$(notdir $(PROGRAM)) $(ARCHIVE)
 
-# the game, 3DEXT, LIB386, each object assembled from its .asm or
-# compiled from its .c, where make runs, the tools reading its paths
-# on Wine's Z:
+# the game, 3DEXT, LIB386, each object assembled from its .asm where the
+# tree has one, as the CD's programs link the assembly beside its
+# translation into C, and compiled from its .c otherwise, where make runs,
+# the tools reading its paths on Wine's Z:
 $(O)/sources/%.obj: sources/%.asm $(ML_OK)
 	@mkdir -p $(@D)
 	WTOOL_INCLUDE=lib386/h $(W) ml $(GAMEA) -Fo$@ $<
@@ -341,10 +342,44 @@ endif
 
 c99: $(C99OK)
 
-# SUMS holds the CD's SHA-256 of the program.
+# SUMS holds the CD's SHA-256 of the program. LBA2.DOS also comes with
+# its map's symbols and its image as tools/le2elf.py lays it out, on
+# which the oracle runs: oraclerun flags holds each test's digest from
+# seed 1 to the vectors, with flags given to asmoracle, those on the
+# game's data where flags give it.
 SUMS_dos=dos/lba2.sums
 SUMS_windows=win/lba2.sums
 
-# test holds the program to its sums.
-test: all
+ifeq ($(OS),dos)
+$(O)/lba0.sym: $(PROGRAM) tools/wmap2sym.py
+	python3 -I tools/wmap2sym.py $(O)/LBA0.map $(PROGRAM) > $@.tmp
+	mv $@.tmp $@
+
+$(O)/lba0.elf: $(PROGRAM) $(O)/lba0.sym tools/le2elf.py
+	python3 -I tools/le2elf.py -s $(O)/lba0.sym -f $(O)/lba0.fix -o $@\
+		$(PROGRAM)
+
+ORACLEDEPS=$(ORACLE)/asmoracle $(O)/lba0.elf $(O)/lba0.sym
+oraclerun=rm -f $(O)/vectors.1 && $(ORACLE)/asmoracle $(1)\
+	-w $(O)/vectors.1 $(O)/lba0.elf $(O)/lba0.sym &&\
+	awk -v g=$(if $(1),1,0) '$$2 == 1 && (g || $$4 != "d")'\
+	$(VECTORS) | diff - $(O)/vectors.1
+
+# vectors records the oracle's digests, seeds 1 to 3, with the game's
+# data where LBA2TMP holds it.
+vectors: $(ORACLEDEPS)
+	rm -f $(VECTORS).tmp
+	for s in 1 2 3; do $(ORACLE)/asmoracle -s $$s $(GAMEFLAG)\
+		-w $(VECTORS).tmp $(O)/lba0.elf $(O)/lba0.sym || exit 1; done
+	mv $(VECTORS).tmp $(VECTORS)
+endif
+
+# test holds the program to its sums, and LBA2.DOS to the vectors of
+# seed 1 on its image alone.
+test: all $(ORACLEDEPS)
 	cd $(O) && sha256sum $(notdir $(PROGRAM)) | diff ../../$(SUMS_$(OS)) -
+	$(call oraclerun,)
+
+# check adds lint, and the vectors on the game's data.
+check: lint test
+	$(if $(ORACLEDEPS),$(call oraclerun,$(GAMEFLAG)))

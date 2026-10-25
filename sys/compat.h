@@ -2,8 +2,9 @@
  * What the 1997 code had from Watcom's headers and keywords, given
  * otherwise for the port. The Makefile includes this first in each old
  * file (-include), so it stands alone and includes the headers it
- * needs: the C library's, first, so that the names renamed below rename
- * only the old files' calls, then dos.h.
+ * needs: the C library's that declare the names renamed below, first, so
+ * that the names rename only the old files' calls (mingw declares
+ * _splitpath as imported from its DLL), then dos.h.
  */
 #include <stddef.h>
 #include <stdint.h>
@@ -54,9 +55,13 @@
 
 /*
  * Functions of Watcom's library, under names of ours: the C libraries
- * lack them, or give their names other meanings (POSIX's mkdir takes a
- * mode).
+ * lack them, give their names other meanings (POSIX's mkdir takes a
+ * mode), or compute them otherwise (rand's numbers, the order qsort
+ * leaves equal elements in: sys/watcom.c).
  */
+#define rand		watcomrand
+#define srand		watcomsrand
+#define qsort		watcomqsort
 #define stricmp		watcomstricmp
 #define strcmpi		watcomstricmp
 #define strnicmp	watcomstrnicmp
@@ -71,6 +76,9 @@
 #define chdir		watcomchdir
 #define mkdir		watcommkdir
 
+int	watcomrand(void);
+void	watcomsrand(unsigned);
+void	watcomqsort(void*, size_t, size_t, int (*)(const void*, const void*));
 int	watcomstricmp(const char*, const char*);
 int	watcomstrnicmp(const char*, const char*, size_t);
 int	watcommemicmp(const void*, const void*, size_t);
