@@ -28,12 +28,12 @@
 #endif//_BUILDING_LIB
 
 //──────────────────────────────────────────────────────────────────────────
-#include <SYSTEM\ADELINE.H>
+#include <system/adeline.h>
 
 //──────────────────────────────────────────────────────────────────────────
-#include <POLYGON\POLY.H>
-#include <POLYGON\TESTVUE.H>
-#include <POLYGON\CLIPPERZ.H>
+#include <polygon/poly.h>
+#include <polygon/testvue.h>
+#include <polygon/clipperz.h>
 
 //──────────────────────────────────────────────────────────────────────────
 #endif//LIB_POLYGON

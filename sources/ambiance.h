@@ -19,7 +19,7 @@ extern U32  HQ_MixSample(S32 numsample,S32 frequence,S32 decalage,S32 repeat,S32
 /*--------------------------------------------------------------------------*/
 extern U32  HQ_RestartSample( S32 numsample, S32 frequence, S32 repeat, S32 pan, S32 volume ) ;
 /*--------------------------------------------------------------------------*/
-extern void HQ_StopSample();
+extern void HQ_StopSample(void);
 /*--------------------------------------------------------------------------*/
 #define	HQ_StopOneSample(num)	StopOneSample(num)
 /*--------------------------------------------------------------------------*/

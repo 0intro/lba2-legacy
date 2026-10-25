@@ -187,7 +187,7 @@ extern	CACHE	ProcessorL2Cache		;
 #pragma	aux	ProcessorL2Cache		"*"
 
 //──────────────────────────────────────────────────────────────────────────
-extern	U32	ProcessorIdentification()	;
+extern	U32	ProcessorIdentification(void)	;
 
 #pragma	aux	ProcessorIdentification	"*"	\
 	modify	[eax ebx ecx edx esi edi]

@@ -60,7 +60,7 @@ void	*NormDosMshrink(void *ptr, U32 size)	;
 
 #else //_WIN32
 
-extern	U32	DosAvailableMem()		;
+extern	U32	DosAvailableMem(void)		;
 
 #pragma aux	DosAvailableMem	"*"		\
 	modify 		[eax ebx ecx edx esi edi]

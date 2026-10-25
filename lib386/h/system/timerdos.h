@@ -43,13 +43,13 @@ void	SetDivisor(U32 counter)	;
 #define	ManageTime()
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	SaveTimer()	;
+extern	void	SaveTimer(void)	;
 
 #pragma aux SaveTimer	"*"	\
 	modify	[eax ecx edx]
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	RestoreTimer()	;
+extern	void	RestoreTimer(void)	;
 
 #pragma aux RestoreTimer "*"	\
 	modify	[eax edx]

@@ -36,9 +36,9 @@ extern	void	ScanTextureAnimation( U8 *ptrtex, S32 nbscanlines ) ;
 /*--------------------------------------------------------------------------*/
 extern	void	InitTextureAnimation( void ) ;
 /*--------------------------------------------------------------------------*/
-extern	void	DoTextureAnimation() ;
+extern	void	DoTextureAnimation(void) ;
 /*--------------------------------------------------------------------------*/
-extern	void	InitPlasmaMenu() ;
+extern	void	InitPlasmaMenu(void) ;
 /*--------------------------------------------------------------------------*/
 extern	void	SelectPlasmaBank( U8 bank ) ;
 /*--------------------------------------------------------------------------*/

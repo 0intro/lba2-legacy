@@ -51,8 +51,8 @@ typedef struct {
 			S32		Beta			;
 			S32		Gamma			;
 
-			T_PTR_NUM	Body;			;	// ->.O3D
-			T_PTR_NUM	NextBody;               ;	// ->.O3D
+			T_PTR_NUM	Body			;	// ->.O3D
+			T_PTR_NUM	NextBody                ;	// ->.O3D
 			T_PTR_NUM	Anim                    ;	// ->.A3D
 
 			void		*Texture		;	//

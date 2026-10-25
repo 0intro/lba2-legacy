@@ -23,7 +23,7 @@ extern	VOID_FUNC	InitAIL		;
 //	Returns	: 			Boolean
 //--------------------------------------------------------------------------
 
-extern	S32	InitTimerAIL()		;
+extern	S32	InitTimerAIL(void)		;
 
 //--------------------------------------------------------------------------
 #endif//_WIN32

@@ -12,7 +12,7 @@ extern "C" {
 //
 //	Returns	:			nothing
 //--------------------------------------------------------------------------
-void	OpenStream()			;
+void	OpenStream(void)			;
 
 //--------------------------------------------------------------------------
 //	PlayStream :			start a stream
@@ -39,28 +39,28 @@ void	ChangeVolumeStream(S32 volume)	;
 //
 //	Returns	:			stream volume (0-127)
 //--------------------------------------------------------------------------
-S32	GetVolumeStream()		;
+S32	GetVolumeStream(void)		;
 
 //--------------------------------------------------------------------------
 //	StopStream :			stop playing stream
 //
 //	Returns	:			nothing
 //--------------------------------------------------------------------------
-void	StopStream()			;
+void	StopStream(void)			;
 
 //--------------------------------------------------------------------------
 //	PauseStream :			pause playing stream
 //
 //	Returns	:			nothing
 //--------------------------------------------------------------------------
-void	PauseStream()			;
+void	PauseStream(void)			;
 
 //--------------------------------------------------------------------------
 //	ResumeStream :			resume playing stream
 //
 //	Returns	:			nothing
 //--------------------------------------------------------------------------
-void	ResumeStream()			;
+void	ResumeStream(void)			;
 
 //--------------------------------------------------------------------------
 //	IsStreamPlaying :		return TRUE if a stream is playing
@@ -69,7 +69,7 @@ void	ResumeStream()			;
 //
 //	Returns	:			TRUE/FALSE
 //--------------------------------------------------------------------------
-S32	IsStreamPlaying()		;
+S32	IsStreamPlaying(void)		;
 
 //--------------------------------------------------------------------------
 //	StreamName :			return the name of the playing stream
@@ -77,7 +77,7 @@ S32	IsStreamPlaying()		;
 //
 //	Returns	:			pathname
 //--------------------------------------------------------------------------
-char	*StreamName()			;
+char	*StreamName(void)			;
 
 //--------------------------------------------------------------------------
 #ifdef __cplusplus

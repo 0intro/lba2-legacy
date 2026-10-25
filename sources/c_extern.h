@@ -29,7 +29,13 @@ extern	char	NewGameTxt[20] 	;// ATTENTION: max 19 chars
 extern	U8	FlagSlideShow ;
 #endif
 
-extern "C" U8   *BufSpeak       ;
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern U8   *BufSpeak       ;
+#ifdef __cplusplus
+}
+#endif
 
 #pragma	aux	BufSpeak	"*"	;
 

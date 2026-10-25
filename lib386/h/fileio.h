@@ -26,8 +26,8 @@
 #endif//_BUILDING_LIB
 
 //──────────────────────────────────────────────────────────────────────────
-#include	<FILEIO\LOADPCX.H>
-#include	<FILEIO\SAVEPCX.H>
+#include	<fileio/loadpcx.h>
+#include	<fileio/savepcx.h>
 
 //──────────────────────────────────────────────────────────────────────────
 #endif//LIB_FILEIO

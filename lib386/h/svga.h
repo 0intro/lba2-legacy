@@ -54,47 +54,47 @@
 #endif//_BUILDING_LIB
 
 //──────────────────────────────────────────────────────────────────────────
-#include <SYSTEM\ADELINE.H>
+#include <system/adeline.h>
 
 //──────────────────────────────────────────────────────────────────────────
-#include <POLYGON.H>
+#include <polygon.h>
 
 //──────────────────────────────────────────────────────────────────────────
-#include <SVGA\SCREENXY.H>
-#include <SVGA\COPYBOX.H>
-#include <SVGA\COPYBOV.H>
-#include <SVGA\BLITBOX.H>
-#include <SVGA\BLITBOV.H>
-#include <SVGA\CLRBOX.H>
-#include <SVGA\CLEABOV.H>
-#include <SVGA\DIRTYBOX.H>
-#include <SVGA\LOGPHYS.H>
-#include <SVGA\INITMODE.H>
-#include <SVGA\VESA.H>
-#include <SVGA\DDRAW.H>
-#include <SVGA\AFFSTR.H>
-#include <SVGA\MASK.H>
-#include <SVGA\CALCMASK.H>
-#include <SVGA\COPYMASK.H>
-#include <SVGA\GRAPH.H>
-#include <SVGA\FONT.H>
-#include <SVGA\GPRINTF.H>
-#include <SVGA\CLIP.H>
-#include <SVGA\SHADE.H>
-#include <SVGA\CPYBLOCK.H>
-#include <SVGA\CPYBLOCI.H>
-#include <SVGA\RESBLOCK.H>
-#include <SVGA\SAVBLOCK.H>
-#include <SVGA\BOX.H>
-#include <SVGA\FIL_LINE.H>
-#include <SVGA\RECT.H>
-#include <SVGA\PLOT.H>
-#include <SVGA\SCALEBOX.H>
-#include <SVGA\SCALESPT.H>
-#include <SVGA\SCALESPI.H>
-#include <SVGA\INIMOUSE.H>
-#include <SVGA\MOUSE.H>
-#include <SVGA\PAL.H>
+#include <svga/screenxy.h>
+#include <svga/copybox.h>
+#include <svga/copybov.h>
+#include <svga/blitbox.h>
+#include <svga/blitbov.h>
+#include <svga/clrbox.h>
+#include <svga/cleabov.h>
+#include <svga/dirtybox.h>
+#include <svga/logphys.h>
+#include <svga/initmode.h>
+#include <svga/vesa.h>
+#include <svga/ddraw.h>
+#include <svga/affstr.h>
+#include <svga/mask.h>
+#include <svga/calcmask.h>
+#include <svga/copymask.h>
+#include <svga/graph.h>
+#include <svga/font.h>
+#include <svga/gprintf.h>
+#include <svga/clip.h>
+#include <svga/shade.h>
+#include <svga/cpyblock.h>
+#include <svga/cpybloci.h>
+#include <svga/resblock.h>
+#include <svga/savblock.h>
+#include <svga/box.h>
+#include <svga/fil_line.h>
+#include <svga/rect.h>
+#include <svga/plot.h>
+#include <svga/scalebox.h>
+#include <svga/scalespt.h>
+#include <svga/scalespi.h>
+#include <svga/inimouse.h>
+#include <svga/mouse.h>
+#include <svga/pal.h>
 
 //──────────────────────────────────────────────────────────────────────────
 #endif//LIB_SVGA

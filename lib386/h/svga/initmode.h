@@ -33,13 +33,13 @@ extern	void	*MemoScreen		;
 #pragma	aux	MemoScreen	"*"
 
 //--------------------------------------------------------------------------
-extern	S32	ParamsSvga()		;
+extern	S32	ParamsSvga(void)		;
 
 //--------------------------------------------------------------------------
 extern	S32	InitGraphSvga(U32 resx, U32 resy, U32 depth)	;
 
 //--------------------------------------------------------------------------
-extern	void	ClearGraphSvga()				;
+extern	void	ClearGraphSvga(void)				;
 
 //--------------------------------------------------------------------------
 #ifdef	__cplusplus

@@ -33,10 +33,10 @@ extern void	SetMouseSpeed( S32 dx, S32 dy )			;
 extern void	SetMousePos( S32 x, S32 y )			;
 
 //──────────────────────────────────────────────────────────────────────────
-extern void	GetMouseDep()	;
+extern void	GetMouseDep(void)	;
 
 //──────────────────────────────────────────────────────────────────────────
-extern void 	UpdateMouseRes();
+extern void 	UpdateMouseRes(void);
 
 //──────────────────────────────────────────────────────────────────────────
 #ifdef	__cplusplus

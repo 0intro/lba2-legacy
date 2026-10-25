@@ -38,19 +38,19 @@ void	SetClipWindow(S32 x0, S32 y0, S32 x1, S32 y1)	;
 	parm caller	[eax] [ebx] [ecx] [edx]
 
 //--------------------------------------------------------------------------
-void	UnsetClipWindow()				;
+void	UnsetClipWindow(void)				;
 
 #pragma aux UnsetClipWindow	"*"	\
 	modify	[eax ebx]
 
 //--------------------------------------------------------------------------
-void	MemoClipWindow()				;
+void	MemoClipWindow(void)				;
 
 #pragma aux MemoClipWindow	"*"	\
 	modify	[eax ebx]
 
 //--------------------------------------------------------------------------
-void	RestoreClipWindow()				;
+void	RestoreClipWindow(void)				;
 
 #pragma aux RestoreClipWindow	"*"	\
 	modify	[eax ebx ecx edx]
@@ -62,19 +62,19 @@ void	SetClip(S32 x0, S32 y0, S32 x1, S32 y1)		;
 	parm caller	[eax] [ebx] [ecx] [edx]
 
 //--------------------------------------------------------------------------
-void	UnsetClip()					;
+void	UnsetClip(void)					;
 
 #pragma aux UnsetClip		"*"	\
 	modify	[eax ebx]
 
 //--------------------------------------------------------------------------
-void	MemoClip()					;
+void	MemoClip(void)					;
 
 #pragma aux MemoClip		"*"	\
 	modify	[eax ebx]
 
 //--------------------------------------------------------------------------
-void	RestoreClip()					;
+void	RestoreClip(void)					;
 
 #pragma aux RestoreClip		"*"	\
 	modify	[eax ebx ecx edx]
@@ -88,4 +88,3 @@ void	RestoreClip()					;
 #endif//LIB_SVGA_CLIP
 
 //--------------------------------------------------------------------------
-

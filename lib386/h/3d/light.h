@@ -43,7 +43,7 @@ void	SetLightVector( S32 alpha, S32 beta, S32 gamma ) ;
 #define	SetLightIntensity(intensity)	(LightNormalUnit = (intensity))
 
 //****************************************************************************
-void	RecomputeLight() ;	// SHOULD NOT BE USED
+void	RecomputeLight(void) ;	// SHOULD NOT BE USED
 
 #pragma aux RecomputeLight	"*"		\
 	modify		[eax ebx ecx edx esi edi]

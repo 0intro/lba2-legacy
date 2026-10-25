@@ -1,9 +1,13 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
+#ifdef	__WATCOMC__
 #include <mem.h>
+#endif//__WATCOMC__
 #include <string.h>
+#ifdef	__WATCOMC__
 #include <dos.h>
+#endif//__WATCOMC__
 
 #include <system.h>
 #include <svga.h>

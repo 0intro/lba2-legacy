@@ -19,10 +19,10 @@ extern 	char		PathConfigFile[_MAX_PATH]	;
 extern	U32	RegisterInitClear(PTR_VOID_FUNC init, PTR_VOID_FUNC clear);
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	ClearAll()			;
+extern	void	ClearAll(void)			;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	InitAll()			;
+extern	void	InitAll(void)			;
 
 //──────────────────────────────────────────────────────────────────────────
 extern	S32	AdelineSystem(char *command)	;

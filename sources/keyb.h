@@ -35,7 +35,7 @@ extern	void	keyboard_write(U8 cmd)	;
 	modify	[eax ecx]
 
 //──────────────────────────────────────────────────────────────────────────
-extern	S32	keyboard_read()	;
+extern	S32	keyboard_read(void)	;
 
 #pragma aux	keyboard_read	"*"	\
 	modify	[eax ecx]

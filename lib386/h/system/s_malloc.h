@@ -8,7 +8,7 @@ extern	"C"	{
 #endif
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	SafeErrorMallocMsg()				;
+extern	void	SafeErrorMallocMsg(void)				;
 
 //──────────────────────────────────────────────────────────────────────────
 extern	void	SafeFree( void *ptr, char *file, U32 line )	;

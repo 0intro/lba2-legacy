@@ -3,7 +3,7 @@
 #define LIB_SYSTEM_HQFILE
 
 //──────────────────────────────────────────────────────────────────────────
-#include	<system\files.h>
+#include	<system/files.h>
 
 //──────────────────────────────────────────────────────────────────────────
 #ifdef	__cplusplus
@@ -17,7 +17,7 @@ extern	S32	HQF_File			;
 extern	U32	HQF_Init(char *name, S32 index)	;
 
 //──────────────────────────────────────────────────────────────────────────
-extern	void	HQF_Close()			;
+extern	void	HQF_Close(void)			;
 
 //──────────────────────────────────────────────────────────────────────────
 extern	U32	HQF_LoadClose(void *ptr)	;

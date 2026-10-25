@@ -35,19 +35,19 @@
 #define	INFO_ANIM		2	// ??????
 
 //──────────────────────────────────────────────────────────────────────────
-#include	<OBJECT.H>
+#include	<object.h>
 
 //──────────────────────────────────────────────────────────────────────────
-#include	<ANIM\ANIM.H>
-#include	<ANIM\BODY.H>
-#include	<ANIM\CLEAR.H>
-#include	<ANIM\FRAME.H>
-#include	<ANIM\INTANIM.H>
-#include	<ANIM\INTERDEP.H>
-#include	<ANIM\INTFRAME.H>
-#include	<ANIM\LIBINIT.H>
-#include	<ANIM\STOFRAME.H>
-#include	<ANIM\TEXTURE.H>
+#include	<anim/anim.h>
+#include	<anim/body.h>
+#include	<anim/clear.h>
+#include	<anim/frame.h>
+#include	<anim/intanim.h>
+#include	<anim/interdep.h>
+#include	<anim/intframe.h>
+#include	<anim/libinit.h>
+#include	<anim/stoframe.h>
+#include	<anim/texture.h>
 
 //──────────────────────────────────────────────────────────────────────────
 #endif//LIB_ANIM

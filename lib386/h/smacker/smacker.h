@@ -8,13 +8,13 @@ extern "C" {
 #endif
 
 //--------------------------------------------------------------------------
-extern	void	InitSmacker()	;
+extern	void	InitSmacker(void)	;
 
 //--------------------------------------------------------------------------
 extern	void	SmackRegisterMemory(void *ptr, U32 size)	;
 
 //--------------------------------------------------------------------------
-extern	void	SmackResetMemory()	;
+extern	void	SmackResetMemory(void)	;
 
 //--------------------------------------------------------------------------
 #ifdef __cplusplus
