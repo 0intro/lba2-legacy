@@ -1381,6 +1381,10 @@ typedef	struct
 #define	DIAL_INT	(1<<4)	// Resonnance de la voix en interieur
 #define	DIAL_EXT	(1<<5)	// Resonnance de la voix en exterieur
 #define	DIAL_CAV	(1<<6)	// Resonnance de la voix en cave
+#ifndef	__WATCOMC__
+// FEATURE: the language page's test voice, which leaves the music at its volume, TLBA2C.exe's bit 8. Taken from the Classic 3.2.4.
+#define	DIAL_TEST	(1<<8)
+#endif
 
 //======================== Commandes des fiches 3D (fiche.cpp)
 #define	F_NOP			0

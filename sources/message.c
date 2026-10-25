@@ -171,6 +171,10 @@ static char     FileText[256]   ;
 
 S32     Language = 1    ;               // English
 S32     LastFileInit=-1 ;
+#ifndef	__WATCOMC__
+// FEATURE: the texts' language of the bank InitDial read last, TLBA2C.exe 0x856040. Taken from the Classic 3.2.4.
+static	S32	LastLanguageInit = -1 ;
+#endif
 
 char    *TabLanguage[] = {
                         //      Ne pas toucher l'ordre cause HQR
@@ -483,6 +487,28 @@ void    InitLanguage(void)
                 FlagDisplayText = TRUE ;
         }
 #endif
+}
+#endif
+
+#ifndef	__WATCOMC__
+/*-------------------------------------------------------------------------*/
+/*
+ * FEATURE: SaveLanguageConfig is TLBA2C.exe 0x473710: the texts' language
+ * and the voices', None while they are off, written to lba2.cfg by the
+ * language page of AdvancedOptions, read first into the deffile's own
+ * block, where the Classic's deffile holds it from the game's start. The
+ * names are 1997's, which InitLanguage reads, where the Classic writes
+ * French and Spanish, which its own reading alone takes. Taken from the
+ * Classic 3.2.4.
+ */
+void    SaveLanguageConfig( void )
+{
+        if( !DefFileBufferInit( PathConfigFile, NULL, 0 ) )     return ;
+
+        DefFileBufferWriteString( "Language", TabLanguage[Language] ) ;
+
+        if( !FlagSpeak )        DefFileBufferWriteString( "LanguageCD", "None" ) ;
+        else                    DefFileBufferWriteString( "LanguageCD", TabLanguage[LanguageCD] ) ;
 }
 #endif
 
@@ -1431,7 +1457,12 @@ S32    Speak( S32 text )
                 }
                 else
                 {
+#ifdef	__WATCOMC__
                         if( !(FlagDial&DIAL_SAY) )              // Say Message
+#else
+                        // FEATURE: the language page's test voice leaves the music at its volume, with AdvancedOptions. Taken from the Classic 3.2.4.
+                        if( !(FlagDial&(DIAL_SAY|DIAL_TEST)) )  // Say Message
+#endif
                         {
                                 // baisse volume music
                                 SetVolumeCD( CDVolume/2 )       ;
@@ -1499,7 +1530,24 @@ void    InitDial( S32 file )
 {
         NormalWinDial() ;//     By Security
 
+#ifdef	__WATCOMC__
         if ( LastFileInit == file )     return  ;
+#else
+        /*
+         * FEATURE: a bank read again in another language, which the
+         * language page of AdvancedOptions sets, and GetMultiText's text
+         * of the language before forgotten, as TLBA2C.exe's InitDial
+         * (0x472a10) reads them. The Classic forgets the text at each
+         * bank it reads, so that GetMultiText reads it again through
+         * GetText, which sets FlagDial, where 1997's gives the text it
+         * kept: the port forgets it at a change of language alone. Taken
+         * from the Classic 3.2.4.
+         */
+        if ( LastFileInit == file
+        AND  LastLanguageInit == Language )     return  ;
+        if ( LastLanguageInit != Language )     NumMultiText = -1 ;
+        LastLanguageInit = Language             ;
+#endif
         LastFileInit = file                     ;
 
 #ifdef  LBA_EDITOR

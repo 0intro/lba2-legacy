@@ -67,21 +67,39 @@ U16     GameOptionMenu[] = {
 #ifndef	__WATCOMC__
 /*
  * FEATURE: the option menu's first page with AdvancedOptions, TLBA2C.exe
- * 0x855328: the volumes, the keys and the Advanced options, the
- * Classic's text 10, which holds the switches of 1997's menu. Taken from
- * the Classic 3.2.4, whose Controls page, keys and gamepad, stands here
- * as 1997's Configure keyboard.
+ * 0x855328: the volumes, Choose language, the Classic's text 0, the keys
+ * and the Advanced options, its text 10, which holds the switches of
+ * 1997's menu. Taken from the Classic 3.2.4, whose Controls page, keys
+ * and gamepad, stands here as 1997's Configure keyboard.
  */
 U16     GameOptionPage[] = {
 			0,      // selected
-			4,      // nb entries
+			5,      // nb entries
 			260,    // y center
 			0,      // .dia num
 
 			0, 26,  // menu precedent
 			0, 11,  // reglage volumes
+			0, 0x1000,	// Choose language
 			0, 14,  // Configuration Clavier
 			0, 0x100A,	// Advanced options
+				} ;
+
+/*
+ * FEATURE: the language page with AdvancedOptions, TLBA2C.exe 0x855454:
+ * the texts' language and the voices', the Classic's texts 1 and 2, in
+ * entries of types 8 and 9, which Return and the arrows step. Taken
+ * from the Classic 3.2.4.
+ */
+U16     GameLanguageMenu[] = {
+			0,      // selected
+			3,      // nb entries
+			260,    // y center
+			0,      // .dia num
+
+			0, 26,  // menu precedent
+			8, 0x1001,	// Texts: language
+			9, 0x1002,	// Voices: language or None
 				} ;
 
 #define MENU_ADV_STEREO         1
@@ -1645,9 +1663,28 @@ void    DrawOneChoice( S32 x, S32 y, S32 type, S32 num, S32 select )
 #else
         /*
          * FEATURE: a text numbered from 0x1000 is one the port takes from
-         * the Classic, in the game's language. Taken from the Classic 3.2.4.
+         * the Classic, in the game's language, the language page's of
+         * types 8 and 9, with AdvancedOptions, naming the texts' language
+         * and the voices', or None while the voices are off. Taken from
+         * the Classic 3.2.4.
+         *
+         * FIXED: the Classic names the languages by a table of its own,
+         * Spanish in English beside the others' own names. The page names
+         * them by TabLanguage, Español among them.
          */
-        if( num & 0x1000 )      strcpy( string, GetPortText( num ) ) ;
+        if( num & 0x1000 )
+        {
+                if( type==8 )
+                {
+                        snprintf( string, sizeof string, GetPortText( num ), TabLanguage[Language] ) ;
+                }
+                else if( type==9 )
+                {
+                        snprintf( string, sizeof string, GetPortText( num ),
+                                FlagSpeak ? TabLanguage[LanguageCD] : GetPortText( 0x1003 ) ) ;
+                }
+                else    strcpy( string, GetPortText( num ) ) ;
+        }
         else                    GetMultiText( num, string ) ;
 #endif
 
@@ -2002,6 +2039,46 @@ S32     DoGameMenu( U16 *ptrmenu )
                                         InitWaitNoKey() ;
                                 }
                                 break ;
+#ifndef	__WATCOMC__
+
+                        /*
+                         * FEATURE: with AdvancedOptions, the arrows step
+                         * the language page's languages back or forward,
+                         * the texts' or the voices'. Taken from the
+                         * Classic 3.2.4.
+                         */
+                        case 8: // langue des textes
+
+                                if( Input & I_LEFT OR MyKey==K_GRAY_LEFT )
+                                {
+                                        ChangeLanguage( Language-1 ) ;
+                                        InitWaitNoInput( I_LEFT ) ;
+                                        InitWaitNoKey() ;
+                                }
+                                else if( Input & I_RIGHT OR MyKey==K_GRAY_RIGHT )
+                                {
+                                        ChangeLanguage( Language+1 ) ;
+                                        InitWaitNoInput( I_RIGHT ) ;
+                                        InitWaitNoKey() ;
+                                }
+                                break ;
+
+                        case 9: // langue des voix
+
+                                if( Input & I_LEFT OR MyKey==K_GRAY_LEFT )
+                                {
+                                        ChangeLanguageCD( LanguageCD-1 ) ;
+                                        InitWaitNoInput( I_LEFT ) ;
+                                        InitWaitNoKey() ;
+                                }
+                                else if( Input & I_RIGHT OR MyKey==K_GRAY_RIGHT )
+                                {
+                                        ChangeLanguageCD( LanguageCD+1 ) ;
+                                        InitWaitNoInput( I_RIGHT ) ;
+                                        InitWaitNoKey() ;
+                                }
+                                break ;
+#endif
                 }
 
                 if( flag == 1 )
@@ -2209,6 +2286,180 @@ S32     GereVolumeMenu( void )
 /*──────────────────────────────────────────────────────────────────────────*/
 
 /*
+ * FEATURE: the language page with AdvancedOptions, the texts' language
+ * and the voices' chosen apart, written to lba2.cfg. Taken from the
+ * Classic 3.2.4.
+ */
+
+// the page's background, which ChangeLanguageCD puts back after a transfer of voices
+static  U8      LanguageBack[640*480] ;
+
+/*──────────────────────────────────────────────────────────────────────────*/
+
+/*
+ * ChangeLanguage is TLBA2C.exe 0x45deb0: the texts' language set to n,
+ * wrapped over the six, the behaviours' names and bank 0 read in it, and
+ * the page drawn again.
+ */
+void    ChangeLanguage( S32 n )
+{
+        if( n>=6 )      Language = 0 ;
+        else if( n<0 )  Language = 5 ;
+        else            Language = n ;
+
+        InitSysText() ;
+        InitDial( 0 ) ;
+
+        /*
+         * FIXED: the Classic reads New game's name in the saves' list at
+         * the game's start alone, so that the list keeps the start's
+         * language. It is read again, and the voices' transfer's title
+         * with it, which 1997's game shows as it copies voices from the
+         * CD, where the Classic reads them from the disk.
+         */
+        GetMultiText( 49, PleaseWait ) ;
+        GetMultiText( 71, NewGameTxt ) ;
+
+        DrawGameMenu( GameLanguageMenu, FALSE ) ;
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
+
+/*
+ * ChangeLanguageCD is TLBA2C.exe 0x45df00: the voices' language set to n
+ * among the CD's three, None past either end, and from None the first
+ * forward or the last back, then text 100 of bank 3 spoken as their
+ * test, over the music at its volume (DIAL_TEST).
+ */
+void    ChangeLanguageCD( S32 n )
+{
+        /*
+         * FIXED: the Classic turns the voices on without a sound driver,
+         * where 1997's InitLanguage keeps them off. They stay off.
+         */
+        if( !SamplesEnable )    return ;
+
+        LanguageCD = n ;
+
+        if( !FlagSpeak )
+        {
+                LanguageCD = 0 ;
+                FlagSpeak = TRUE ;
+                if( n<0 )       LanguageCD = 2 ;
+        }
+        else if( n<0 OR n>2 )
+        {
+                LanguageCD = 0 ;
+                FlagSpeak = FALSE ;
+
+                /*
+                 * FIXED: the Classic leaves the texts as they were, so that
+                 * with Don't display text the dialogues show and say
+                 * nothing until the next start, whose InitLanguage shows
+                 * them, and the Advanced options lack the entry. They are
+                 * shown, as InitLanguage shows them without the voices.
+                 */
+                FlagDisplayText = TRUE ;
+                return ;
+        }
+
+        FlagDial |= DIAL_TEST ;
+        InitDial( 3 ) ;
+        Speak( 100 ) ;
+        InitDial( 0 ) ;
+        FlagDial &= ~DIAL_TEST ;
+
+        /*
+         * FIXED: a bank of voices the disk lacks is copied from the CD
+         * behind 1997's transfer screen, which leaves the screen black,
+         * where the Classic reads its voices from the disk. The page's
+         * background, kept as the page opened, is put back, and the page
+         * drawn whole and faded in.
+         */
+        if( FlagBlackPal )
+        {
+                CopyScreen( LanguageBack, Screen ) ;
+                CopyScreen( Screen, Log ) ;
+                BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
+                if( FlagShadeMenu )     ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+                DrawGameMenu( GameLanguageMenu, FALSE ) ;
+                FadeToPal( PtrPalNormal ) ;
+        }
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
+
+/*
+ * LanguageMenu is TLBA2C.exe 0x461860: the language page over the
+ * option menu shaded, Return on an entry stepping its language forward,
+ * the arrows either way in DoGameMenu, and on leaving a changed choice
+ * written to lba2.cfg.
+ */
+S32     LanguageMenu( void )
+{
+        S32     select ;
+        S32     memolanguage = Language ;
+        S32     memolanguagecd = LanguageCD ;
+        S32     memoflagspeak = FlagSpeak ;
+
+        CopyScreen( Screen, LanguageBack ) ;
+        CopyScreen( Screen, Log ) ;
+        BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
+
+        if( FlagShadeMenu )
+        {
+                ShadeBoxBlk( 0, 0, 639, 479, SCREEN_SHADE_LVL ) ;
+        }
+
+#ifdef  CDROM
+        if( IsStreamPlaying() ) StopMusic() ;
+        PlayMusic( CD_TRACK_MENU, TRUE ) ;
+#endif
+
+        do
+        {
+                ManageEvents() ;
+                ManageTime() ;
+
+                select = DoGameMenu( GameLanguageMenu ) ;
+
+                switch( select )        // num mess
+                {
+                        case 0x1001:    // Texts
+                                ChangeLanguage( Language+1 ) ;
+                                break ;
+
+                        case 0x1002:    // Voices
+                                ChangeLanguageCD( LanguageCD+1 ) ;
+                                break ;
+                }
+        }
+        while( select!=26 AND select!=1000 ) ;
+
+        /*
+         * FIXED: the voices turned off from English, or on to English,
+         * leave LanguageCD at 0, so that the Classic writes nothing and
+         * the next start gives the voices back as they were. Whether the
+         * voices speak is compared too.
+         */
+        if( Language!=memolanguage
+        OR  LanguageCD!=memolanguagecd
+        OR  FlagSpeak!=memoflagspeak )
+        {
+                SaveLanguageConfig() ;
+        }
+
+        CopyScreen( Screen, Log ) ;
+        BoxStaticAdd( 0, 0, ModeDesiredX-1, ModeDesiredY-1 ) ;
+
+        WaitNoInput() ;
+
+        return FALSE ;
+}
+
+/*──────────────────────────────────────────────────────────────────────────*/
+
+/*
  * FEATURE: the Advanced options with AdvancedOptions, DoAdvancedOptions
  * TLBA2C.exe 0x45ed60: the switches over the option menu shaded, Display
  * text offered with the voices alone, as 1997's menu offers it, and the
@@ -2397,6 +2648,11 @@ S32     OptionsMenu( S32 flagflip )
 				VideoFullScreen ^= 1 ;
                                 break ;
 #ifndef	__WATCOMC__
+
+                        // FEATURE: the language page of AdvancedOptions' first page. Taken from the Classic 3.2.4.
+                        case 0x1000:    // Choose language
+                                LanguageMenu() ;
+                                break ;
 
                         // FEATURE: the Advanced options of AdvancedOptions' first page. Taken from the Classic 3.2.4.
                         case 0x100A:    // Advanced options
