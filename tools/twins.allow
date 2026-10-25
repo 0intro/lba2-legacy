@@ -250,6 +250,7 @@ sys/compat.c watcomultoa lba1	game: the C library calls each game makes
 sys/compat.c watcomvbprintf lba2	game: the C library calls each game makes
 sys/compat.h * lba1	game: the C library, Watcom's names and DOS's calls each game's code was written for
 sys/compat.h * lba2	game: the C library, Watcom's names and DOS's calls each game's code was written for
+sys/compat.h decl gamekey apart	game: each game's reader of its settings, LBA1's of a file by its name, LBA2's of deffile.c's buffer
 sys/dat.h * apart	game: each port's data, its game's modules' among them, which follow their files
 sys/dat.h * lba1	game: each port's data, its game's modules' among them, which follow their files
 sys/dat.h * lba2	game: each port's data, its game's modules' among them, which follow their files
@@ -460,6 +461,7 @@ sys/sdl.c voicestream lba1	game: the Classic's music's streams
 sys/sdl.c wavegain lba1	game: LBA1's mixer chip's gains
 sys/sys.c #include <stdio.h> lba1	game: LBA1's sys.c stands for lib386's adeline.c
 sys/sys.c #include <system/adeline.h> lba2	game: LBA2's sys.c stands for dossys.c's ManageEvents
+sys/sys.c #include <system/deffile.h> lba2	game: LBA2 reads the keys of lba2.cfg through the game's deffile
 sys/sys.c #include <system/dossys.h> lba2	game: LBA2's sys.c stands for dossys.c's ManageEvents
 sys/sys.c #include <time.h> lba1	game: LBA1's sys.c stands for lib386's adeline.c
 sys/sys.c ClearAdelineSystem lba1	game: LBA1's sys.c stands for lib386's adeline.c
@@ -469,6 +471,11 @@ sys/sys.c ManageEvents lba2	game: LBA2's sys.c stands for dossys.c's ManageEvent
 sys/sys.c ManageProc lba2	game: LBA2's sys.c stands for dossys.c's ManageEvents
 sys/sys.c MidiFM lba1	game: LBA1's sys.c stands for lib386's adeline.c
 sys/sys.c PathConfigFile lba1	game: LBA1's sys.c stands for lib386's adeline.c
+sys/sys.c gamekey lba2	game: the game's own keys, LBA2's spelt 1 and 0 in sys.c, LBA1's ON and OFF in modes.c beside its own
+sys/sys.c gamekeyname lba2	game: the game's own keys, LBA2's spelt 1 and 0 in sys.c, LBA1's ON and OFF in modes.c beside its own
+sys/sys.c gamekeys lba2	game: the game's own keys, LBA2's spelt 1 and 0 in sys.c, LBA1's ON and OFF in modes.c beside its own
+sys/sys.c struct Gamekey lba2	game: the game's own keys, LBA2's spelt 1 and 0 in sys.c, LBA1's ON and OFF in modes.c beside its own
+sys/sys.c typedef Gamekey lba2	game: the game's own keys, LBA2's spelt 1 and 0 in sys.c, LBA1's ON and OFF in modes.c beside its own
 sys/timer.c CmptFrame lba1	game: timer_a.asm's counts at the PIT's 50 Hz
 sys/timer.c Cmpt_18 lba1	game: timer_a.asm's counts at the PIT's 50 Hz
 sys/timer.c LockVMMTimer lba2	game: MSS's PIT and its interrupts
@@ -585,9 +592,9 @@ sys/video.c typedef Rect lba1	game: lib_svga's own routines and mode 13h, agains
 sys/video.c vbeinfo lba2	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c videoinit lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
 sys/video.c writewide lba1	game: lib_svga's own routines and mode 13h, against the 1997 library over a VESA BIOS
-test/cfgtest.c * apart	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with LBA1's port's keys
-test/cfgtest.c * lba1	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with LBA1's port's keys
-test/cfgtest.c * lba2	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with LBA1's port's keys
+test/cfgtest.c * apart	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with each port's keys
+test/cfgtest.c * lba1	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with each port's keys
+test/cfgtest.c * lba2	game: each game's reader of its settings, def_file.c's lba.cfg of ON and OFF and deffile.c's lba2.cfg of 0 and 1, with each port's keys
 test/clocktest.c FlagGamePad lba1	game: LBA1's 50 Hz ticks and its two modes' frames, LBA2's milliseconds and MSS's interrupts
 test/clocktest.c ReadInputs lba1	game: LBA1's 50 Hz ticks and its two modes' frames, LBA2's milliseconds and MSS's interrupts
 test/clocktest.c TimerSystem lba1	game: LBA1's 50 Hz ticks and its two modes' frames, LBA2's milliseconds and MSS's interrupts

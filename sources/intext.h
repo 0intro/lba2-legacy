@@ -68,6 +68,22 @@ extern	S32	PtrProjectPoint( S32 xw, S32 yw, S32 zw ) ;
 /*--------------------------------------------------------------------------*/
 extern	void	CameraCenter( S32 flagbeta ) ;
 
+#ifndef	__WATCOMC__
+/*--------------------------------------------------------------------------*/
+// FEATURE: the camera's centring in the exteriors, with AutoCameraCenter. Taken from the Classic 3.2.4.
+typedef	struct
+{
+	S32	Alpha, Beta, Gamma ;
+	S32	Distance ;
+	S32	X, Y, Z ;
+}	T_CAMERA ;
+
+extern	S32	LastCameraCenter ;
+
+extern	void	CameraChangeCube( S32 dx, S32 dz ) ;
+extern	void	ResetCamera(void) ;
+#endif
+
 /*--------------------------------------------------------------------------*/
 extern	void	FlyCamera( 	S32 offx, S32 offy, S32 offz,
 				S32 alpha, S32 beta, S32 gamma, S32 distance,

@@ -202,6 +202,9 @@ extern  S32    Planet  ;
 
 extern	S32    AllCameras ;
 extern	S32    ReverseStereo ;
+#ifndef	__WATCOMC__
+extern	S32    AutoCameraCenter ;
+#endif
 
 extern	S32    ScaleFactorSprite ;
 
@@ -333,6 +336,9 @@ extern	MOVE		RealShifting ;
 extern	S32		StepShifting ;
 extern  U8    		NumObjFollow ;
 extern  U8    		CameraZone ;
+#ifndef	__WATCOMC__
+extern	T_ZONE		*AutoCameraZone ;
+#endif
 extern  S32    		StartXCube ;
 extern  S32    		StartYCube ;
 extern  S32    		StartZCube ;
