@@ -105,6 +105,7 @@ PORTGAME=\
 	sys/wide\
 
 PORTOWN=\
+	sys/cdimage\
 	sys/compat\
 	sys/cpu\
 	sys/decode\
@@ -144,6 +145,7 @@ TESTS=\
 	keybtest\
 	widetest\
 	clocktest\
+	cdimagetest\
 	scaletest\
 
 TESTS_linux=\
@@ -165,6 +167,7 @@ CFGTEST=\
 	sys/files.o\
 	sys/mem.o\
 	sys/compat.o\
+	sys/cdimage.o\
 	sys/decode.o\
 	sys/lba2cfg.o\
 
@@ -174,6 +177,7 @@ FILESTEST=\
 	test/filestest.o\
 	sys/files.o\
 	sys/compat.o\
+	sys/cdimage.o\
 	sys/decode.o\
 
 # syskeystest: sys/syskeys.c's answers to Alt+F4 and the Windows keys,
@@ -203,6 +207,14 @@ CLOCKTEST=\
 	test/clocktest.o\
 	sys/timer.o\
 	lib386/system/timerdos.o\
+
+# cdimagetest: a CD's image read as the CD.
+CDIMAGETEST=\
+	test/cdimagetest.o\
+	sys/files.o\
+	sys/compat.o\
+	sys/cdimage.o\
+	sys/decode.o\
 
 # scaletest: SDL's renderers' scale modes, which sys/sdl.c gives the
 # screen, held to what each must give (test/scaletest.c).
@@ -318,6 +330,9 @@ $(O)/widetest$(EXE): $(addprefix $(O)/,$(WIDETEST)) $(MANIFEST)
 
 $(O)/clocktest$(EXE): $(addprefix $(O)/,$(CLOCKTEST)) $(MANIFEST)
 	$(LINK)
+
+$(O)/cdimagetest$(EXE): $(addprefix $(O)/,$(CDIMAGETEST) $(DECODE)) $(MANIFEST)
+	$(LINK) -lm
 
 $(O)/padtest$(EXE): $(addprefix $(O)/,$(PADTEST)) $(MANIFEST)
 	$(LINK) $(SDLLIBS)
@@ -491,18 +506,30 @@ test: all replay
 
 # check runs lint and test, then the tests on the game's files in
 # LBA2TMP, the EU CD's game directory named and failed where missing:
-# cfgtest on it, asmreplay on the vectors of the game's data, and the
-# records (test/e2e check), each test of the tree's in a directory of
-# its own in C.
+# cfgtest on it, asmreplay on the vectors of the game's data, on Linux
+# cdimagetest on the CDs' images that LBA2TMP holds, whose names hold
+# blanks, each against its files as tools/isocat.py copies them and its
+# tracks as tools/cdtracks.py cuts them, and the records (test/e2e
+# check), each test of the tree's in a directory of its own in C.
+CDIMAGES=\
+	'cd/eu/Little Big Adventure 2.cue|cd/eu/rip|cd/eu'\
+	"cd/us/image/Twinsen's Odyssey (USA).cue|cd/us/files|cd/us"\
+	'gog/lba2/Speedrun/Windows/LBA2.DAT|gog/lba2-cd/files|gog/lba2-cd'
 C=$(O)/run/check
+CDIMAGETEST_linux=set --; for i in $(CDIMAGES); do\
+	image=$(LBA2TMP)/$${i%%|*}; rest=$${i\#*|};\
+	[ -f "$$image" ] && set -- "$$@" "$$image" $(LBA2TMP)/$${rest%%|*}\
+		$(LBA2TMP)/$${rest\#*|};\
+	done; $(O)/cdimagetest $(C)/cdimagetest "$$@"
 
 check: lint test
 	for d in $(GAMEDIR); do\
 		[ -d "$$d" ] || { echo "make: no $$d: check runs on the game's files" >&2; exit 1; };\
 	done
-	rm -rf $(C) && mkdir -p $(C)/cfgtest
+	rm -rf $(C) && mkdir -p $(C)/cfgtest $(C)/cdimagetest
 	$(RUN) $(O)/cfgtest$(EXE) $(call HOSTPATH,$(C)/cfgtest) $(call HOSTPATH,$(GAMEDIR))
 	$(RUN) $(O)/asmreplay$(EXE) -d -g $(call HOSTPATH,$(GAMEDIR)) $(call HOSTPATH,$(VECTORS))
+	$(CDIMAGETEST_$(OS))
 	test/e2e check -x $(O)/lba2$(EXE)
 
 -include $(wildcard $(O)/*.d $(O)/*/*.d $(O)/*/*/*.d $(O)/*/*/*/*.d $(O)/*/*/*/*/*.d)

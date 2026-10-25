@@ -1266,28 +1266,28 @@ sdlpoll(void)
 static void
 usage(void)
 {
-	fprintf(stderr, "usage: lba2 [-g gamedir]... [-c cddir]... [-p prefdir] [-D WxH] [-R hz] [-r record | -i record] [-s sums] [-S n[-m[/k]]] [-w wave] [param...]\n");
+	fprintf(stderr, "usage: lba2 [-g gamedir]... [-c cd]... [-p prefdir] [-D WxH] [-R hz] [-r record | -i record] [-s sums] [-S n[-m[/k]]] [-w wave] [param...]\n");
 	exit(2);
 }
 
 /*
  * The directories: the game's (LBA2.CFG and the HQR files), one or more,
- * read in the order given, the CDs, each its root's directory, read in
- * the order given (its LBA2 directory holds the movies, the voices and
- * the music), and the preferences, where everything written goes. By
- * default the game's is the current one, the CD the first game
- * directory's parent, and the preferences SDL's. The configuration file
- * is read after them from the program's directory (files.c). The input
- * can be recorded (-r) or played from a record (-i), the screens shown
- * summed (-s), the nth, or the nth to the mth (every kth), written as
- * lba2n.bmp (-S), and the samples mixed (-w) written raw: replay.c. The
- * wide screen takes its shape from the display, -D's, else a record's,
- * else the desktop's, and DisplaySync its pace and its presents' vsync
- * from the display's refresh in hertz, -R's, 1 to 1000 or 0 for
- * unknown, the pace else a record's, else the window's display's, and
- * vsync else the window's display's. The game runs as C:\LBA2\LBA2.EXE,
- * the parameters after the flags its own (/CPU and its kin, which
- * dispcpu.c reads).
+ * read in the order given, the CDs, each its root's directory or its
+ * image, a cue sheet or an ISO, read in the order given (its LBA2
+ * directory holds the movies, the voices and the music), and the
+ * preferences, where everything written goes. By default the game's is
+ * the current one, the CD the first game directory's parent, and the
+ * preferences SDL's. The configuration file is read after them from the
+ * program's directory (files.c). The input can be recorded (-r) or
+ * played from a record (-i), the screens shown summed (-s), the nth, or
+ * the nth to the mth (every kth), written as lba2n.bmp (-S), and the
+ * samples mixed (-w) written raw: replay.c. The wide screen takes its
+ * shape from the display, -D's, else a record's, else the desktop's,
+ * and DisplaySync its pace and its presents' vsync from the display's
+ * refresh in hertz, -R's, 1 to 1000 or 0 for unknown, the pace else a
+ * record's, else the window's display's, and vsync else the window's
+ * display's. The game runs as C:\LBA2\LBA2.EXE, the parameters after
+ * the flags its own (/CPU and its kin, which dispcpu.c reads).
  */
 int
 main(int argc, char *argv[])

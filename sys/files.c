@@ -36,26 +36,27 @@
  * before it lack a file, and besides a file alone, decoded where it
  * stands for a WAV file (bindfile), and a text of the port's
  * (bindtext). D: is the CDs' roots bound in turn (bindcds), each a
- * directory, whose audio tracks are TRACK02.WAV and on at its root, WAV
- * files of 16-bit stereo at 44100 Hz, as tools/cdtracks.py writes them.
- * Each part of a path is found whatever its case. A file opened to
- * write is the preferences', the directories leading to it made, held
- * in memory while open, a handle of the port's own, its bytes the
- * file's, the game's copied, or empty with O_TRUNC, and goes to the
- * disk whole at its close, as LBA1's port puts its own: a job writes a
- * file's bytes to a private name beside it, syncs them and renames that
- * over the file, or removes a file. With a writer (setwriter, its
- * thread sdl.c's), the jobs wait for it in the order asked, and each
- * directory of the preferences is read once, at its first use, into a
- * view that every lookup of it answers from, so that the game sees its
- * writes at once and waits neither on the disk nor on a directory,
- * which a rename holds while ext4 flushes the file's data. Without a
- * writer each job is done at once and the disk answers. A stream fopen
- * opens to write goes to the disk at once, the bytes on their way
- * first, and the view takes its file's size and date at its close. C:\
- * holds LBA2 alone, and the other drives nothing. The old code calls
- * the C library's functions that take a path, or a handle these give,
- * through sys/compat.h's names for these.
+ * directory or a CD's image (cdimage.c), whose files are read through
+ * handles of the port's own, Hport and on, and whose audio tracks are
+ * TRACK02.WAV and on at its root, WAV files of 16-bit stereo at 44100
+ * Hz, as tools/cdtracks.py writes them. Each part of a path is found
+ * whatever its case. A file opened to write is the preferences', the
+ * directories leading to it made, held in memory while open, a handle
+ * of the port's own, its bytes the file's, the game's copied, or empty
+ * with O_TRUNC, and goes to the disk whole at its close, as LBA1's port
+ * puts its own: a job writes a file's bytes to a private name beside
+ * it, syncs them and renames that over the file, or removes a file.
+ * With a writer (setwriter, its thread sdl.c's), the jobs wait for it
+ * in the order asked, and each directory of the preferences is read
+ * once, at its first use, into a view that every lookup of it answers
+ * from, so that the game sees its writes at once and waits neither on
+ * the disk nor on a directory, which a rename holds while ext4 flushes
+ * the file's data. Without a writer each job is done at once and the
+ * disk answers. A stream fopen opens to write goes to the disk at once,
+ * the bytes on their way first, and the view takes its file's size and
+ * date at its close. C:\ holds LBA2 alone, and the other drives
+ * nothing. The old code calls the C library's functions that take a
+ * path, or a handle these give, through sys/compat.h's names for these.
  */
 
 #ifndef O_BINARY
@@ -79,6 +80,7 @@ enum
 	Nbind = Ngame + Ncd + 2,	/* -g's and -c's, then lba.cfg's file and text */
 	Nport = 16,	/* the files of the port's own handles open at once */
 	Hport = 0x6000,	/* the first of those handles, past the host's */
+	Raw = 2352,	/* an audio frame's bytes */
 	Wavhead = 44,	/* a WAV file's bytes before its samples */
 	Ncoded = 4096,	/* the frames of a decoded file held at once */
 };
@@ -102,39 +104,46 @@ typedef struct Job Job;
 typedef struct Stream Stream;
 
 /*
- * What is bound at a game path: a host's directory, the files below the
- * path read from it, or a file alone, the path's own.
+ * What is bound at a game path: a host's directory or a CD's image, the
+ * files below the path read from it, or a file alone, the path's own.
  */
 struct Bind
 {
 	int	cd;	/* the path is on the CD, else in C:\LBA2 */
 	char	path[Ndos];	/* below there, its parts separated by /, "" for the top */
-	char	dir[Npath];	/* the host's directory or file */
+	char	dir[Npath];	/* the host's directory, image or file */
+	Image	*img;	/* dir's image, else NULL */
 	int	file;	/* dir a file bound alone */
 	int	coded;	/* that file read as a WAV file, decoded */
 	const char	*text;	/* the port's text bound alone, else NULL */
 };
 
 /*
- * Where a game path's file lies: on the host, as it is or as a file to
- * decode, or in a text of the port's.
+ * Where a game path's file lies: on the host, or in a CD's image as a
+ * file or an audio track, or on the host as a file to decode.
  */
 struct Place
 {
-	char	path[Npath];	/* the host's */
+	char	path[Npath];	/* the host's, img NULL */
+	Image	*img;
+	uint32_t	start;	/* the image's file's first sector */
 	uint32_t	size;	/* its bytes */
+	int32_t	track;	/* the image's audio track TRACKnn.WAV names, else 0 */
 	int	coded;	/* path an MP3 or Ogg Vorbis file, read as a WAV file */
 	const char	*text;	/* the port's text, else NULL */
 	int	dir;	/* a directory */
 };
 
 /*
- * A file of the port's own open: a text of the port's, a file decoded,
- * as a WAV file, or a file of the preferences in memory.
+ * A file of a CD's image open, or one of its audio tracks or a file
+ * decoded, as a WAV file, or a file of the preferences in memory.
  */
 struct Pfile
 {
 	int	open;
+	Image	*img;
+	uint32_t	start;	/* the file's first sector */
+	int32_t	track;	/* the track's number, else 0 */
 	const char	*text;	/* the port's text, else NULL */
 	Decoder	*dec;	/* a file decoded, else NULL */
 	uint32_t	channels;	/* its samples' */
@@ -529,13 +538,18 @@ freeview(Entry *d)
 	d->listed = 0;
 }
 
-/* setpref: the preferences, where everything written goes, read again at their next use, the binds cleared. */
+/* setpref: the preferences, where everything written goes, read again at their next use, the binds cleared, each one's image closed. */
 void
 setpref(char *pref)
 {
+	Bind *b;
+
 	if (strlen(pref) >= sizeof dirs.pref)
 		fatal("%s: too long a path", pref);
 	snprintf(dirs.pref, sizeof dirs.pref, "%s", pref);
+	for (b = dirs.bind; b < dirs.bind + dirs.nbind; b++)
+		if (b->img != NULL)
+			imageclose(b->img);
 	dirs.nbind = 0;
 	freeview(&top);
 }
@@ -543,7 +557,7 @@ setpref(char *pref)
 /*
  * setdirs: the preferences, the game's directories, ngame of them,
  * bound at C:\LBA2's top in turn, and the CDs' roots, ncd of them, each
- * a directory, bound at D:'s in turn.
+ * a directory or a CD's image, bound at D:'s in turn.
  */
 void
 setdirs(char *pref, char **game, int ngame, char **cd, int ncd)
@@ -558,7 +572,7 @@ setdirs(char *pref, char **game, int ngame, char **cd, int ncd)
 	bindcds(cd, ncd);
 }
 
-/* bindcds: the ncd CDs of cd, each a directory, bound in turn at D:'s root. */
+/* bindcds: the ncd CDs of cd, each a directory or a CD's image, bound in turn at D:'s root. */
 void
 bindcds(char **cd, int ncd)
 {
@@ -600,14 +614,21 @@ newbind(int cd, char *path, char *dir, char *err, int nerr)
 /*
  * bindpath binds dir at path, a game path on the CD's drive with cd set
  * and in C:\LBA2 otherwise, "" for the top: the files below path are
- * read from dir after the binds made before. 0, or -1 with the reason in
- * err.
+ * read from dir after the binds made before. On the CD's drive a file is
+ * a CD's image, read as the CD. 0, or -1 with the reason in err.
  */
 int
 bindpath(int cd, char *path, char *dir, char *err, int nerr)
 {
-	if (newbind(cd, path, dir, err, nerr) == NULL)
+	Bind *b;
+
+	if ((b = newbind(cd, path, dir, err, nerr)) == NULL)
 		return -1;
+	if (cd && isfile(dir)) {
+		b->img = imageopen(dir, err, nerr);
+		if (b->img == NULL)
+			return -1;
+	}
 	dirs.nbind++;
 	return 0;
 }
@@ -973,12 +994,16 @@ below(const char *path, const char *rel)
 static int
 locate(int cd, const char *rel, Place *p)
 {
+	char r[Ndos];
 	const char *q;
+	uint32_t n;
 	Bind *b;
 
 	for (b = dirs.bind; b < dirs.bind + dirs.nbind; b++) {
 		if (b->cd != cd || (q = below(b->path, rel)) == NULL)
 			continue;
+		p->img = b->img;
+		p->track = 0;
 		p->coded = 0;
 		p->text = NULL;
 		if (b->file) {
@@ -995,8 +1020,25 @@ locate(int cd, const char *rel, Place *p)
 			p->coded = b->coded;
 			return 0;
 		}
-		if (under(b->dir, q, p->path, sizeof p->path, 0) == 0) {
-			p->dir = isdir(p->path);
+		if (b->img == NULL) {
+			if (under(b->dir, q, p->path, sizeof p->path, 0) == 0) {
+				p->dir = isdir(p->path);
+				return 0;
+			}
+			continue;
+		}
+		snprintf(r, sizeof r, "%s", q);
+		p->dir = 0;
+		if ((p->track = tracknum(r)) != 0 && (n = imageaudio(b->img, p->track)) != 0
+		&& n <= (UINT32_MAX - Wavhead) / Raw) {
+			p->size = Wavhead + n*Raw;
+			return 0;
+		}
+		p->track = 0;
+		if (imagefile(b->img, r, &p->start, &p->size) == 0)
+			return 0;
+		if (imagedir(b->img, r)) {
+			p->dir = 1;
 			return 0;
 		}
 	}
@@ -1008,6 +1050,8 @@ static int
 ingame(const char *rel, Place *p)
 {
 	if (under(dirs.pref, rel, p->path, sizeof p->path, 0) == 0) {
+		p->img = NULL;
+		p->track = 0;
 		p->coded = 0;
 		p->text = NULL;
 		p->dir = isdir(p->path);
@@ -1080,6 +1124,9 @@ pfopen(Pfile *f, Place *p)
 	uint64_t frames, n;
 
 	memset(f, 0, sizeof *f);
+	f->img = p->img;
+	f->start = p->start;
+	f->track = p->track;
 	f->text = p->text;
 	f->size = p->size;
 	if (p->coded) {
@@ -1096,7 +1143,8 @@ pfopen(Pfile *f, Place *p)
 		}
 		f->size = Wavhead + (uint32_t)n;
 		wavhead(f->head, f->channels, rate, (uint32_t)n);
-	}
+	} else if (f->track != 0)
+		wavhead(f->head, 2, 44100, f->size - Wavhead);
 	f->open = 1;
 	return 0;
 }
@@ -1149,7 +1197,7 @@ codedread(Pfile *f, uint32_t at, uint8_t *buf, uint32_t n)
 	return done;
 }
 
-/* n bytes of the port's file f from its place on into buf: the count read, short only at its end or where the decoder fails. */
+/* n bytes of the port's file f from its place on into buf: the count read, short only at its end or where the image or the decoder fails. */
 static uint32_t
 pfread(Pfile *f, uint8_t *buf, uint32_t n)
 {
@@ -1165,7 +1213,9 @@ pfread(Pfile *f, uint8_t *buf, uint32_t n)
 	} else if (f->text != NULL) {
 		memcpy(buf, f->text + f->pos, n);
 		k = n;
-	} else {
+	} else if (f->track == 0 && f->dec == NULL)
+		k = imageread(f->img, f->start, f->pos, buf, n);
+	else {
 		k = 0;
 		if (f->pos < Wavhead) {
 			k = Wavhead - f->pos;
@@ -1173,8 +1223,10 @@ pfread(Pfile *f, uint8_t *buf, uint32_t n)
 				k = n;
 			memcpy(buf, f->head + f->pos, k);
 		}
-		if (k < n)
+		if (k < n && f->dec != NULL)
 			k += codedread(f, f->pos + k - Wavhead, buf + k, n - k);
+		else if (k < n)
+			k += imagetrackread(f->img, f->track, f->pos + k - Wavhead, buf + k, n - k);
 	}
 	f->pos += k;
 	return k;
@@ -1191,7 +1243,7 @@ copyplace(Place *p, const char *to)
 	int r;
 
 	f = NULL;
-	if (!p->coded && p->text == NULL && (f = fopen(p->path, "rb")) == NULL)
+	if (p->img == NULL && !p->coded && p->text == NULL && (f = fopen(p->path, "rb")) == NULL)
 		return -1;
 	if (f == NULL && pfopen(&pf, p) < 0)
 		return -1;
@@ -1692,7 +1744,7 @@ placebytes(Place *p, uint32_t *len)
 	uint8_t *b;
 	Pfile f;
 
-	if (!p->coded && p->text == NULL)
+	if (p->img == NULL && !p->coded && p->text == NULL)
 		return slurp(p->path, len);
 	if (pfopen(&f, p) < 0)
 		return NULL;
@@ -1814,7 +1866,7 @@ porthandle(Place *p, const char *name)
 static int
 decoded(Pfile *f)
 {
-	return f->open && f->dec != NULL;
+	return f->open && (f->dec != NULL || (f->track != 0 && imagecoded(f->img, f->track)));
 }
 
 /* The port's file of handle fd, or NULL. */
@@ -1858,7 +1910,7 @@ portopen(const char *name, int flags, ...)
 			errno = ENOENT;
 			return -1;
 		}
-		if (p.coded || p.text != NULL)
+		if (p.img != NULL || p.coded || p.text != NULL)
 			return porthandle(&p, name);
 		return open(p.path, flags|O_BINARY);
 	}
@@ -2022,10 +2074,10 @@ portclose(int fd)
 /*
  * portfopen is the C library's fopen for the 1997 code, a stream on the
  * disk's file: one to read found as portopen finds it, its bytes on
- * their way written first, one decoded or a text of the port's opening
- * through portopen alone, and one to write the preferences', the game's
- * copied first to append to or to update, whose size and date the view
- * takes at its open and its close.
+ * their way written first, a file of a CD's image, one decoded or a text
+ * of the port's opening through portopen alone, and one to write the
+ * preferences', the game's copied first to append to or to update,
+ * whose size and date the view takes at its open and its close.
  */
 FILE*
 portfopen(const char *name, const char *mode)
@@ -2040,7 +2092,7 @@ portfopen(const char *name, const char *mode)
 	if (strpbrk(mode, "wa+") == NULL) {
 		if (ispref(name, rel, sizeof rel) && keeping())
 			settle(rel);
-		if (readplace(name, &p) < 0 || p.dir || p.coded || p.text != NULL) {
+		if (readplace(name, &p) < 0 || p.dir || p.img != NULL || p.coded || p.text != NULL) {
 			errno = ENOENT;
 			return NULL;
 		}
@@ -2360,7 +2412,7 @@ warmgame(void)
 		return;
 	for (k = 0; k < dirs.nbind; k++) {
 		b = &dirs.bind[k];
-		if (b->cd || b->path[0] != '\0' || b->file || b->text != NULL)
+		if (b->cd || b->path[0] != '\0' || b->img != NULL || b->file || b->text != NULL)
 			continue;
 		d = opendir(b->dir);
 		if (d == NULL)
@@ -2540,8 +2592,8 @@ keepfound(const char *name, uint8_t attrib, uint32_t size, uint16_t date, uint16
 
 /*
  * An entry of the host's found, kept as keepfound keeps one, its year
- * within DOS's 1980 to 2107, and a time localtime cannot give, as
- * mingw's before 1970, DOS's first day.
+ * within DOS's 1980 to 2107, as cdimage.c's listed keeps an image's, and
+ * a time localtime cannot give, as mingw's before 1970, DOS's first day.
  */
 static void
 addfound(const char *name, uint8_t attrib, uint32_t size, time_t mtime)
@@ -2593,6 +2645,27 @@ scan(const char *dir, const char *pat, int subdirs)
 	closedir(d);
 }
 
+typedef struct Search Search;
+
+/* A search's pattern, whether it takes directories, and its longest name, given to the entries of a CD's image. */
+struct Search
+{
+	const char	*pat;
+	int	subdirs;
+};
+
+/* An entry of a CD's image, kept where the search takes it. */
+static void
+imagefound(void *arg, char *name, int dir, uint32_t size, uint16_t date, uint16_t time)
+{
+	Search *s;
+
+	s = arg;
+	if (!isdos(name) || !dosmatch(s->pat, name) || (dir && !s->subdirs))
+		return;
+	keepfound(name, dir ? _A_SUBDIR : _A_ARCH, size, date, time);
+}
+
 /* The entries of the view's directory d whose names match pat, as scan finds them on the disk. */
 static void
 scanview(Entry *d, const char *pat, int subdirs)
@@ -2633,11 +2706,14 @@ entryof(const char *path, const char *rel)
 static void
 scanbinds(int cd, const char *rel, const char *pat, int subdirs)
 {
-	char host[Npath];
+	char r[Ndos], host[Npath];
 	const char *q, *e;
 	struct stat st;
+	Search s;
 	Bind *b;
 
+	s.pat = pat;
+	s.subdirs = subdirs;
 	for (b = dirs.bind; b < dirs.bind + dirs.nbind; b++) {
 		if (b->cd != cd)
 			continue;
@@ -2651,20 +2727,25 @@ scanbinds(int cd, const char *rel, const char *pat, int subdirs)
 		}
 		if (b->file || (q = below(b->path, rel)) == NULL)
 			continue;
-		if (under(b->dir, q, host, sizeof host, 0) == 0)
+		if (b->img != NULL) {
+			snprintf(r, sizeof r, "%s", q);
+			imagelist(b->img, r, imagefound, &s);
+		} else if (under(b->dir, q, host, sizeof host, 0) == 0)
 			scan(host, pat, subdirs);
 	}
 }
 
 /*
  * The CD's volume as DOS names it, 8 characters and an extension of 3:
- * the first CD bound at D:'s root's, LBA2 unless it holds a TWINSEN
- * directory and no LBA2, as the EU's and the US's CDs name theirs.
+ * the first CD bound at D:'s root, its image's, or for a directory LBA2
+ * unless it holds a TWINSEN directory and no LBA2, as the EU's and the
+ * US's CDs name theirs.
  */
 static void
 cdlabel(char *s, size_t n)
 {
 	char path[Npath];
+	const char *l;
 	Bind *b;
 
 	snprintf(s, n, "LBA2");
@@ -2673,6 +2754,14 @@ cdlabel(char *s, size_t n)
 			break;
 	if (b == dirs.bind + dirs.nbind)
 		return;
+	if (b->img != NULL) {
+		l = imagelabel(b->img);
+		if (strlen(l) > 8)
+			snprintf(s, n, "%.8s.%.3s", l, l + 8);
+		else
+			snprintf(s, n, "%s", l);
+		return;
+	}
 	if (under(b->dir, "TWINSEN", path, sizeof path, 0) == 0 && isdir(path)
 	&& (under(b->dir, "LBA2", path, sizeof path, 0) < 0 || !isdir(path)))
 		snprintf(s, n, "TWINSEN");
