@@ -3,7 +3,7 @@
 # dosrun: run the 1997 game, or a build of ours, in DOSBox, in our Xephyr
 # (xrun).
 #
-#     dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-e exe] [-c dosbox-command]...
+#     dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-d dir] [-e exe] [-c dosbox-command]...
 #
 # C: is a hard disk install made as the CD's installer makes one, from the
 # release -v names (eu, the default, is the EU CD's LBA2 directory, and us
@@ -27,7 +27,9 @@
 # prompt when the game ends. Screenshots (Ctrl+F5) go to $LBA2TMP/cap/dos.
 # Under xrun (XRUN_DISPLAY set) DOSBox uses that display, otherwise dosrun
 # starts xrun itself. -n draws on no display, through SDL's offscreen
-# video and the mouse left free, for a run that needs no keys.
+# video and the mouse left free, for a run that needs no keys. -d makes
+# C: dir as it stands, where the commands run, and leaves D: empty: a
+# run of a tool, without the game.
 #
 # LBA2TMP is ../lba2-tmp beside the tree unless set.
 
@@ -44,6 +46,7 @@ nodisplay=
 prompt=
 sound=sb16
 exe=
+dir=
 cmds=()
 argv=("$@")	# for the run under xrun: the loop below shifts them away
 while (( $# )); do
@@ -62,32 +65,39 @@ while (( $# )); do
 		soundset=1
 		shift 2
 		;;
+	-d) dir=${2:?}; shift 2 ;;
 	-e) exe=${2:?}; shift 2 ;;
 	-c) cmds+=("${2:?}"); shift 2 ;;
-	*) echo "usage: dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-e exe] [-c dosbox-command]..." >&2; exit 2 ;;
+	*) echo "usage: dosrun [-v eu|us|usoem] [-k] [-p] [-q] [-n] [-s sb16|sbpro|none] [-d dir] [-e exe] [-c dosbox-command]..." >&2; exit 2 ;;
 	esac
 done
 [[ -z $keep || -z ${soundset:-} ]] || { echo "dosrun: -k keeps the last install's sound: -s sets a fresh one's" >&2; exit 2; }
 
 case $rel in
 eu)
-	src=$LBA2TMP/cd/eu/files/LBA2 dir=LBA2 pe=LBA2.EXE
+	src=$LBA2TMP/cd/eu/files/LBA2 sub=LBA2 pe=LBA2.EXE
 	img=$LBA2TMP/gog/lba2/Speedrun/Windows/LBA2.GOG
 	trk=$LBA2TMP/cd/eu/track02.wav ;;
 us|usoem)
-	src=$LBA2TMP/cd/$rel/files/TWINSEN dir=TWINSEN pe=TWINSEN.EXE
+	src=$LBA2TMP/cd/$rel/files/TWINSEN sub=TWINSEN pe=TWINSEN.EXE
 	img='' trk='' ;;
 *) echo "dosrun: the release is eu, us or usoem" >&2; exit 2 ;;
 esac
-[[ -d $src ]] || { echo "dosrun: no $src: unpack the CD as $LBA2TMP/SOURCES.md says" >&2; exit 1; }
+[[ -n $dir || -d $src ]] || { echo "dosrun: no $src: unpack the CD as $LBA2TMP/SOURCES.md says" >&2; exit 1; }
 
 if [[ -z $nodisplay && -z ${XRUN_DISPLAY:-} ]]; then
 	exec "$TOOLS/xrun" "$TOOLS/dosrun" "${argv[@]}"
 fi
 
-hd=$LBA2TMP/dos/run
-run=$hd/$dir
-if [[ -z $keep || ! -d $run ]]; then
+if [[ -n $dir ]]; then
+	[[ -d $dir ]] || { echo "dosrun: no $dir" >&2; exit 1; }
+	hd=$(cd -- "$dir" && pwd)
+	run=$hd
+else
+	hd=$LBA2TMP/dos/run
+	run=$hd/$sub
+fi
+if [[ -z $dir ]] && [[ -z $keep || ! -d $run ]]; then
 	rm -rf -- "${hd:?}"
 	mkdir -p "$run/SAVE/SHOOT" "$run/VOX" "$run/DRIVERS"
 	for f in "$src"/*.CFG "$src"/*.BAT "$src"/*.HQR "$src"/*.ILE "$src"/*.OBL \
@@ -113,24 +123,34 @@ if [[ -z $keep || ! -d $run ]]; then
 	*) echo "dosrun: sound is sb16, sbpro or none" >&2; exit 2 ;;
 	esac
 fi
-[[ -n $exe ]] && cp -- "$exe" "$run/LBA2.DOS"
+[[ -z $dir && -n $exe ]] && cp -- "$exe" "$run/LBA2.DOS"
 
-mkdir -p "$LBA2TMP/cap/dos"
-conf=$hd.conf
+mkdir -p "$LBA2TMP/cap/dos" "$LBA2TMP/dos"
+# a run in a directory takes a configuration of its own, removed after
+if [[ -n $dir ]]; then
+	conf=$(mktemp "$LBA2TMP/dos/dir.XXXXXX")
+	trap 'rm -f -- "$conf"' EXIT
+else
+	conf=$hd.conf
+fi
 cue=$hd.cue
-if [[ $rel == eu ]]; then
+if [[ -z $dir && $rel == eu ]]; then
 	printf 'FILE "%s" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\nFILE "%s" WAVE\n  TRACK 02 AUDIO\n    PREGAP 00:02:00\n    INDEX 01 00:00:00\n' \
 		"$img" "$trk" > "$cue"
-else
+elif [[ -z $dir ]]; then
 	cp -- "$LBA2TMP/cd/$rel"/image/*.cue "$cue"
 	sed -i "s#FILE \"#FILE \"$LBA2TMP/cd/$rel/image/#" "$cue"
 fi
 {
 	printf '[capture]\ncapture_dir = %s\n' "$LBA2TMP/cap/dos"
 	[[ -n $nodisplay ]] && printf '[mouse]\nmouse_capture = nomouse\n'
-	printf '[autoexec]\nmount c "%s"\nimgmount d "%s" -t cdrom\nc:\ncd \\%s\n' "$hd" "$cue" "$dir"
+	if [[ -n $dir ]]; then
+		printf '[autoexec]\nmount c "%s"\nc:\n' "$hd"
+	else
+		printf '[autoexec]\nmount c "%s"\nimgmount d "%s" -t cdrom\nc:\ncd \\%s\n' "$hd" "$cue" "$sub"
+	fi
 	(( ${#cmds[@]} )) && printf '%s\n' "${cmds[@]}"
-	printf '%s\n' "${pe%.EXE}"
+	[[ -n $dir ]] || printf '%s\n' "${pe%.EXE}"
 	[[ -n $prompt ]] || printf 'exit\n'
 } > "$conf"
 [[ -n $mute ]] && export SDL_AUDIODRIVER=dummy
@@ -139,4 +159,4 @@ fi
 # second, as a probe does
 end=()
 [[ -n $prompt ]] || end=(--exit)
-exec dosbox --noprimaryconf --nolocalconf --conf "$TOOLS/dosbox.conf" --conf "$conf" "${end[@]}"
+dosbox --noprimaryconf --nolocalconf --conf "$TOOLS/dosbox.conf" --conf "$conf" "${end[@]}"

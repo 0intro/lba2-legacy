@@ -1,0 +1,3 @@
+# Every file is checked out as it was committed, on every system: under
+# Windows' autocrlf the scripts and the Makefile keep their LF.
+* -text

@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+#
+# toolchain: install a tool of the 1997 builds in $LBA2TMP/tools from
+# the archive WinWorld keeps, as make fetch runs it (mk/fetch.mk).
+#
+#     toolchain w106 archive
+#     toolchain w110 archive
+#     toolchain masm archive update
+#
+# w106 copies Watcom C/C++ 10.6's CD to tools/watcom/w106/cd (BINNT,
+# BINW, H, LIB386), its H also to w106/hl with every name in lower case,
+# and w110 copies 11.0's to w110/cd (BINNT, H), through tools/isocat.py.
+# masm copies MASM 6.11's first floppy to tools/masm/611/raw/disk1, its
+# ML.EXE, ML.ERR and DOSXNT expanded by the floppy's DECOMP.EXE to
+# tools/masm/611/bin, and 6.11d, 6.11 patched by the ML611D.EXE that the
+# 6.14 update's archive carries, to tools/masm/611d/bin, each ML.EXE held
+# to its SHA-256: both programs run in DOSBox through tools/dosrun. 7z
+# reads the archives and the floppy's image. LBA2TMP is ../lba2-tmp
+# beside the tree unless set.
+
+set -Eeuo pipefail
+
+TOOLS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+TOP=$(cd -- "$TOOLS/../.." && pwd)
+LBA2TMP=${LBA2TMP:-$TOP/lba2-tmp}
+mkdir -p "$LBA2TMP/tools"
+LBA2TMP=$(cd -- "$LBA2TMP" && pwd)
+export LBA2TMP
+t=$LBA2TMP/tools
+
+usage() {
+	echo "usage: toolchain w106|w110 archive" >&2
+	echo "       toolchain masm archive update" >&2
+	exit 2
+}
+
+# cd_ archive dir path...: the CD image in archive, its paths copied to dir
+cd_() {
+	local archive=$1 dir=$2 iso
+	shift 2
+	rm -rf -- "$dir" "$dir.7z"
+	mkdir -p "$dir.7z"
+	7z x -y -bd -o"$dir.7z" "$archive" > /dev/null
+	iso=$(find "$dir.7z" -iname '*.iso' | head -1)
+	[[ -n $iso ]] || { echo "toolchain: no CD image in $archive" >&2; exit 1; }
+	python3 -I "$TOOLS/isocat.py" -r "$dir" "$iso" "$@"
+	rm -rf -- "$dir.7z"
+}
+
+# w106 archive: Watcom C/C++ 10.6, its headers named in lower case in hl
+w106() {
+	local h=$t/watcom/w106/hl f l
+	cd_ "$1" "$t/watcom/w106/cd" BINNT BINW H LIB386
+	rm -rf -- "$h"
+	(cd -- "$t/watcom/w106/cd/H" && find . -type f) | while IFS= read -r f; do
+		l=$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')
+		mkdir -p -- "$h/$(dirname -- "$l")"
+		cp -p -- "$t/watcom/w106/cd/H/$f" "$h/$l"
+	done
+}
+
+# w110 archive: Watcom C/C++ 11.0
+w110() {
+	cd_ "$1" "$t/watcom/w110/cd" BINNT H
+}
+
+# masm archive update: MASM 6.11 and 6.11d
+masm() {
+	local m=$t/masm img patch f
+	rm -rf -- "$m/611" "$m/611d" "$m/upd"
+	mkdir -p "$m/611/disks" "$m/611/raw/disk1" "$m/611/bin" "$m/611d/bin" "$m/611d/zip" "$m/upd"
+	7z x -y -bd -o"$m/611/disks" "$1" > /dev/null
+	img=$(find "$m/611/disks" -iname 'disk1.img' | head -1)
+	7z x -y -bd -o"$m/611/raw/disk1" "$img" > /dev/null
+	for f in ML.EX\$ ML.ER\$ DOSXNT.EX\$ DOSXNT.38\$; do
+		cp -- "$m/611/raw/disk1/BIN/$f" "$m/611/bin/"
+	done
+	cp -- "$m/611/raw/disk1/DECOMP.EXE" "$m/611/bin/"
+	"$TOOLS/dosrun" -n -q -d "$m/611/bin" \
+		-c 'decomp ML.EX$ ML.EXE' -c 'decomp ML.ER$ ML.ERR' \
+		-c 'decomp DOSXNT.EX$ DOSXNT.EXE' -c 'decomp DOSXNT.38$ DOSXNT.386' \
+		> "$m/611/decomp.log" 2>&1
+
+	7z x -y -bd -o"$m/upd" "$2" > /dev/null
+	patch=$(find "$m/upd" -iname 'ml611d.exe' | head -1)
+	7z x -y -bd -o"$m/611d/zip" "$patch" > /dev/null
+	for f in ML.EXE ML.ERR DOSXNT.EXE DOSXNT.386; do
+		cp -- "$m/611/bin/$f" "$m/611d/bin/"
+	done
+	cp -- "$m/611d/zip/PATCH.EXE" "$m/611d/zip/PATCH.RTP" "$m/611d/bin/"
+	"$TOOLS/dosrun" -n -q -d "$m/611d/bin" -c 'PATCH.EXE PATCH.RTP > PATCH.LOG' \
+		> "$m/611d/patch.log" 2>&1
+	sha256sum -c --quiet <<EOF
+94595b9ccc09dbcaf6b877aa11a35576f78de2ab0eb39546abfde430b79dce2f  $m/611/bin/ML.EXE
+33455c7e38348ffda7b73eb66b818f0c00e5d8d52f08eae665616e3a5c9c9b8b  $m/611d/bin/ML.EXE
+EOF
+}
+
+case ${1:-} in
+w106|w110)
+	(( $# == 2 )) || usage
+	"$1" "$2"
+	;;
+masm)
+	(( $# == 3 )) || usage
+	masm "$2" "$3"
+	;;
+*)
+	usage
+	;;
+esac

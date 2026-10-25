@@ -50,7 +50,7 @@ PUBLIC	SYSCALL		ClipperZ
 ;			*** INCLUDE ***
 ;			***************
 
-INCLUDE			F:\PROJET\LIB386\H\FILLER.INC
+INCLUDE			FILLER.INC
 INCLUDE			IAMMX.INC
 
 
@@ -252,9 +252,6 @@ ClipperZ		PROC
 			mov	dword ptr [edi].V_MapU,edx
 			mov	dword ptr [edi].V_Light,eax
 
-		mov	ax,[esi].V_Dummy
-		mov	[edi].V_Dummy,ax
-
 
 			inc	ecx
 			add	edi,Size STRUC_CLIPVERTEX
@@ -348,9 +345,6 @@ ClipperZ		PROC
 
 			mov	dword ptr [edi].V_MapU,edx
 			mov	dword ptr [edi].V_Light,eax
-
-		mov	ax,[esi].V_Dummy
-		mov	[edi].V_Dummy,ax
 
 
 			inc	ecx
@@ -468,11 +462,6 @@ Clipping_Z		PROC
 			add	ebp,eax
 			mov	[edi].V_MapV,bp
 
-
-			; dummy (index point)
-
-			mov	ax,word ptr [esi].V_Dummy
-			mov	[edi].V_Dummy, ax
 
 					; *** Light ***
 			mov	eax,dword ptr [esi].V_Light
@@ -668,10 +657,6 @@ Clipping_ZFPU::
 
 			mov	dword ptr [edi].V_MapU,eax
 
-
-		; dummy (index point)
-		mov	ax,word ptr [esi].V_Dummy
-		mov	[edi].V_Dummy, ax
 
 
 
