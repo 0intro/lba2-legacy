@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+#
+# winerun: run the 1997 Windows game, the Classic, or a Windows build of
+# ours, under Wine in our Xephyr (tools/xrun).
+#
+#     winerun [-v eu|us|usoem] [-k] [-q] [exe [args...]]
+#
+# The Wine prefix is $LBA2TMP/wine, never the desktop's. Its L: is a CD-ROM
+# drive over the unpacked CD of the release -v names ($LBA2TMP/cd/REL/files,
+# labelled LBA2 for eu, the default, and TWINSEN for us and usoem, as the
+# game checks). Without an executable, the release's Windows game runs from
+# a fresh $LBA2TMP/win/run: its directory laid out as tools/dosrun lays the
+# DOS one, with MSS32.DLL and SMACKW32.DLL, English for both languages.
+# -k keeps the last run directory (and its saves). -q mutes Wine's audio.
+# Under xrun (XRUN_DISPLAY set) it uses that display. Otherwise it starts
+# xrun itself.
+#
+# LBA2TMP is ../lba2-tmp beside the tree unless set.
+
+set -Eeuo pipefail
+
+TOOLS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+TOP=$(cd -- "$TOOLS/../.." && pwd)
+LBA2TMP=${LBA2TMP:-$TOP/lba2-tmp}
+export WINEPREFIX=$LBA2TMP/wine WINEDEBUG=${WINEDEBUG:--all}
+# No DXGI nor Direct3D 9: Fedora installs the 64-bit DXVK as Wine's, whose
+# DXGI finds no outputs on Xephyr and whose Direct3D 9 breaks Xephyr's
+# connection. The 1997 game's DirectDraw needs neither.
+export WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree=;mshtml=;dxgi=d;d3d9=d"
+
+rel=eu
+keep=
+mute=
+while (( $# )); do
+	case $1 in
+	-v) rel=${2:?}; shift 2 ;;
+	-k) keep=1; shift ;;
+	-q) mute=1; shift ;;
+	-*) echo "usage: winerun [-v eu|us|usoem] [-k] [-q] [exe [args...]]" >&2; exit 2 ;;
+	*) break ;;
+	esac
+done
+case $rel in
+eu) dir=LBA2 pe=LBA2.EXE label=LBA2 ;;
+us|usoem) dir=TWINSEN pe=TWINSEN.EXE label=TWINSEN ;;
+*) echo "winerun: the release is eu, us or usoem" >&2; exit 2 ;;
+esac
+
+if [[ -z ${XRUN_DISPLAY:-} ]]; then
+	exec "$TOOLS/xrun" "$TOOLS/winerun" -v "$rel" ${keep:+-k} ${mute:+-q} "$@"
+fi
+# Wine's programs die at startup (c0000005 in their C runtime) on some
+# desktop environments, such as a variable whose name holds quotes: run
+# Wine with only what it needs.
+if [[ -z ${WINERUN_CLEAN:-} ]]; then
+	exec env -i WINERUN_CLEAN=1 HOME="$HOME" USER="${USER:-}" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+		DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" XRUN_DISPLAY="$XRUN_DISPLAY" \
+		LBA2TMP="$LBA2TMP" WINEDEBUG="$WINEDEBUG" "$TOOLS/winerun" -v "$rel" ${keep:+-k} ${mute:+-q} "$@"
+fi
+cd=$LBA2TMP/cd/$rel/files
+[[ -d $cd/$dir ]] || { echo "winerun: no $cd/$dir: unpack the CD as $LBA2TMP/SOURCES.md says" >&2; exit 1; }
+
+reg=$LBA2TMP/wine.reg
+{
+	printf 'REGEDIT4\n\n'
+	printf '[HKEY_CURRENT_USER\\Software\\Wine\\WineDbg]\n"ShowCrashDialog"=dword:00000000\n\n'
+	printf '[HKEY_LOCAL_MACHINE\\Software\\Wine\\Drives]\n"l:"="cdrom"\n\n'
+	if [[ -n $mute ]]; then
+		printf '[HKEY_CURRENT_USER\\Software\\Wine\\Drivers]\n"Audio"=""\n'
+	else
+		printf '[HKEY_CURRENT_USER\\Software\\Wine\\Drivers]\n"Audio"=-\n'
+	fi
+} > "$reg"
+wine regedit /S "$reg"
+timeout 60 wineserver -w || true
+printf '%s\n' "$label" > "$cd/.windows-label"
+ln -sfn "$cd" "$WINEPREFIX/dosdevices/l:"
+
+if (( $# )); then
+	exe=$1; shift
+	cd -- "$(dirname -- "$exe")"
+	exec wine "./$(basename -- "$exe")" "$@"
+fi
+
+src=$cd/$dir
+run=$LBA2TMP/win/run
+if [[ -z $keep || ! -d $run ]]; then
+	rm -rf -- "${run:?}"
+	mkdir -p "$run/SAVE/SHOOT" "$run/VOX"
+	for f in "$src"/*.CFG "$src"/*.HQR "$src"/*.ILE "$src"/*.OBL "$src/$pe" \
+		"$src/MSS32.DLL" "$src/SMACKW32.DLL"; do
+		[[ -e $f ]] && cp -- "$f" "$run/"
+	done
+	cp -- "$src/VOX/EN_000.VOX" "$src/VOX/EN_GAM.VOX" "$run/VOX/"
+	chmod -R u+w "$run"
+	cfg=$run/LBA2.CFG
+	sed -i 's/^Language:.*$/Language: English\r/; s/^LanguageCD:.*$/LanguageCD: English\r/' "$cfg"
+fi
+cd -- "$run"
+exec wine "./$pe"
