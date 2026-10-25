@@ -28,6 +28,7 @@ void	setpref(char*);
 void	setdirs(char*, char**, int, char**, int);
 void	bindcds(char**, int);
 int	bindpath(int, char*, char*, char*, int);
+int	bindimage(int, char*, char*, char*, char*, int);
 int	bindfile(int, char*, char*, int, char*, int);
 int	bindtext(int, char*, const char*, char*, int);
 int	setprogdir(const char*);
@@ -39,6 +40,13 @@ void	setwriter(void(*)(int));
 void	writer(void);
 int	stepwrite(void);
 void	endwrites(void);
+
+/* install.c */
+char*	startin(char*, const char*, char**, int, const char*);
+void	setdrives(int);
+#ifndef _WIN32
+int	cdmount(char*, char*, int);
+#endif
 
 /* mem.c */
 void	meminit(void);

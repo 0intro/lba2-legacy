@@ -14,6 +14,7 @@ enum
 	Vgah = 480,
 	Ngame = 8,	/* the game's directories, at most */
 	Ncd = 8,	/* the CDs */
+	Nrow = 6,	/* an install's binds of its own folders at most (install.c) */
 };
 
 typedef struct Vga Vga;
