@@ -34,7 +34,7 @@ void	SaveValidePos( void )
 #ifdef	DEBUG_TOOLS
 	if( SizeOfBufferValidePos>=SIZE_BUFFER_VALIDE_POS )
 	{
-		Message( "Warning: BufferValidePos trop petit (ça a dû patché) !", TRUE ) ;
+		Message( "Warning: BufferValidePos trop petit (\207a a d\226 patch\202) !", TRUE ) ;
 	}
 #endif
 }

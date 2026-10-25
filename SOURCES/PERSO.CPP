@@ -453,7 +453,7 @@ startloop:
                 if( ptrobj->Obj.Alpha!=0
                 OR  ptrobj->Obj.Gamma!=0 )
                 {
-                        Message( "STOP: 'j'ai trouvé le Patch_Alpha' !", TRUE ) ;
+                        Message( "STOP: 'j'ai trouv\202 le Patch_Alpha' !", TRUE ) ;
                 }
 
 /*-------------------------------------------------------------------------*/
@@ -2322,7 +2322,7 @@ int main(S32 argc, char *argv[])
         {
                 HCls() ;
                 HBox( 10, 10, 70, 14, HINV, HBOX_DOUBLE ) ;
-                HCentre( 10, "╣ LBA2 GAME INTEGRATED HERCULE DEBUGGER ╠" ) ;
+                HCentre( 10, "\271 LBA2 GAME INTEGRATED HERCULE DEBUGGER \314" ) ;
                 HCentreC( 12, HINV|HBLIND, "Please Wait while Initialising LBA2 ..." ) ;
         }
 #endif
